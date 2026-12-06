@@ -143,7 +143,8 @@
   <dialog id="player" aria-labelledby="player-title">
     <div class="player-bar">
       <strong id="player-title"></strong>
-      <button type="button" class="btn" id="player-sound"><svg class="ico"><use href="#i-sound"/></svg><span>On</span></button>
+      <button type="button" class="btn" id="player-sound"><svg class="ico"><use href="#i-sound"/></svg></button>
+      <input type="range" id="player-volume" min="0" max="100" step="5" value="100" aria-label="Volume">
       <span id="player-sound-note"></span>
       <a id="player-open" href="#" target="_blank" rel="noopener">New tab</a>
       <button id="player-close" type="button" class="btn" aria-label="Close game">X</button>

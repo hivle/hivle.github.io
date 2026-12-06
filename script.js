@@ -47,6 +47,7 @@
 
     var silent = card && card.dataset.sound === 'none';
     soundButton.hidden = silent;
+    volumeSlider.hidden = silent;
     soundNote.textContent = silent ? 'No sound' : '';
 
     toast.classList.remove('show');
@@ -85,24 +86,34 @@
   try { saved = localStorage.getItem('playerScale'); } catch (e) {}
   setScale(dialog.querySelector('[data-scale="' + saved + '"]') ? saved : '1');
 
-  // Sound on/off. The games are pages of this same site, so this page can
+  // Sound on/off and volume. The games are pages of this same site, so this page can
   // reach into the game's window: every sound the game sends to the speakers
   // is passed through a volume control we own (see hookSound).
   var soundButton = document.getElementById('player-sound');
   var soundNote = document.getElementById('player-sound-note');
+  var volumeSlider = document.getElementById('player-volume');
   var soundOn = true;
-  try { soundOn = localStorage.getItem('playerSound') !== 'off'; } catch (e) {}
+  var volume = 1;         // 0 to 1
+  try {
+    soundOn = localStorage.getItem('playerSound') !== 'off';
+    var savedVolume = parseFloat(localStorage.getItem('playerVolume'));
+    if (savedVolume >= 0 && savedVolume <= 1) volume = savedVolume;
+  } catch (e) {}
+  volumeSlider.value = Math.round(volume * 100);
+
+  // How loud the game should be right now. A game kept while closed stays silent.
+  function level() {
+    return soundOn && dialog.open ? volume : 0;
+  }
   var hooked = [];        // game windows whose sound we control
 
   function applySound() {
-    soundButton.querySelector('span').textContent = soundOn ? 'On' : 'Off';
     soundButton.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute');
     soundButton.setAttribute('aria-label', soundOn ? 'Sound is on. Turn sound off' : 'Sound is off. Turn sound on');
-    var audible = soundOn && dialog.open;   // a game kept while closed stays silent
     hooked.forEach(function (win) {
       try {
-        win.__gains.forEach(function (gain) { gain.gain.value = audible ? 1 : 0; });
-        win.__media.forEach(function (element) { element.muted = !audible; });
+        win.__gains.forEach(function (gain) { gain.gain.value = level(); });
+        win.__media.forEach(win.__applyMedia);
       } catch (e) {}
     });
   }
@@ -120,7 +131,7 @@
         if (target === context.destination && this !== context.__master) {
           if (!context.__master) {
             context.__master = context.createGain();
-            context.__master.gain.value = soundOn && dialog.open ? 1 : 0;
+            context.__master.gain.value = level();
             connect.call(context.__master, context.destination);
             win.__gains.push(context.__master);
           }
@@ -129,12 +140,24 @@
         return connect.apply(this, arguments);
       };
     }
-    // <audio> elements: muted as they start playing
-    var play = win.HTMLMediaElement && win.HTMLMediaElement.prototype.play;
-    if (play) {
-      win.HTMLMediaElement.prototype.play = function () {
+    // <audio> elements: the game sets the volume it wants; the element really
+    // gets that multiplied by our level.
+    var media = win.HTMLMediaElement && win.HTMLMediaElement.prototype;
+    var real = media && Object.getOwnPropertyDescriptor(media, 'volume');
+    win.__applyMedia = function (element) {
+      if (element.__wanted === undefined) element.__wanted = real.get.call(element);
+      real.set.call(element, element.__wanted * level());
+    };
+    if (real) {
+      Object.defineProperty(media, 'volume', {
+        configurable: true,
+        get: function () { return this.__wanted === undefined ? real.get.call(this) : this.__wanted; },
+        set: function (value) { this.__wanted = value; real.set.call(this, value * level()); }
+      });
+      var play = media.play;
+      media.play = function () {
         if (win.__media.indexOf(this) < 0) win.__media.push(this);
-        this.muted = !(soundOn && dialog.open);
+        win.__applyMedia(this);
         return play.apply(this, arguments);
       };
     }
@@ -151,6 +174,16 @@
       } catch (e) {}          // a game on another site can't be reached
     }, 30);
   }
+
+  volumeSlider.addEventListener('input', function () {
+    volume = volumeSlider.value / 100;
+    if (volume > 0) soundOn = true;       // moving the slider up turns sound back on
+    try {
+      localStorage.setItem('playerVolume', volume);
+      localStorage.setItem('playerSound', soundOn ? 'on' : 'off');
+    } catch (e) {}
+    applySound();
+  });
 
   soundButton.addEventListener('click', function () {
     soundOn = !soundOn;
