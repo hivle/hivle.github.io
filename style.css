@@ -247,7 +247,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
 }
 .player-settings span { margin-right: 4px; }
 #player-sound-note { color: var(--dim); }
-#player-full { margin-left: auto; }
+.player-settings .btn { padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
+.player-settings .btn:active { transform: translateY(3px); box-shadow: none; }
+.player-settings .btn[aria-pressed="true"] { background: var(--green); color: #000; }
+#player-restart { margin-left: auto; }
 
 .player-guide { padding: 12px 14px 16px; border-top: 1px solid var(--dark); }
 .player-guide h2 {

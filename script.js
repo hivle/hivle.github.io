@@ -1,5 +1,7 @@
-// "▶ Play" buttons: open the game in a pop-up player. The iframe is created on
-// click (games are big downloads) and removed on close, which stops the game.
+// "Play" buttons: open the game in a pop-up player. The iframe is created on
+// click (games are big downloads). Closing the player only hides the game, so
+// opening it again carries on where you left off; Restart starts it afresh.
+// Only one game is kept at a time: playing another one replaces it.
 // Without JavaScript the buttons are plain links to the game's own page.
 (function () {
   var dialog = document.getElementById('player');
@@ -29,18 +31,32 @@
     if (controls) controlsList.appendChild(controls.content.cloneNode(true));
     guide.hidden = !controls;
 
-    var frame = document.createElement('iframe');
-    frame.src = link.href;
-    frame.title = link.dataset.title || 'Game';
-    frame.allow = 'autoplay; fullscreen; gamepad';
-    stage.appendChild(frame);
-    watchSound(frame);
+    var frame = stage.querySelector('iframe');
+    if (!frame || frame.dataset.game !== link.href) {
+      if (frame) frame.remove();
+      hooked = [];
+      frame = document.createElement('iframe');
+      frame.dataset.game = link.href;
+      frame.src = link.href;
+      frame.title = link.dataset.title || 'Game';
+      frame.allow = 'autoplay; fullscreen; gamepad';
+      stage.appendChild(frame);
+      watchSound(frame);
+    }
 
     var silent = card && card.dataset.sound === 'none';
     soundButton.hidden = silent;
     soundNote.textContent = silent ? 'No sound' : '';
 
     dialog.showModal();
+    applySound();           // un-mutes a game that was kept while closed
+    frame.focus();
+  });
+
+  document.getElementById('player-restart').addEventListener('click', function () {
+    var frame = stage.querySelector('iframe');
+    if (!frame) return;
+    frame.src = frame.dataset.game;     // loads the game again from the start
     frame.focus();
   });
 
@@ -80,10 +96,11 @@
     soundButton.querySelector('span').textContent = soundOn ? 'On' : 'Off';
     soundButton.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute');
     soundButton.setAttribute('aria-label', soundOn ? 'Sound is on. Turn sound off' : 'Sound is off. Turn sound on');
+    var audible = soundOn && dialog.open;   // a game kept while closed stays silent
     hooked.forEach(function (win) {
       try {
-        win.__gains.forEach(function (gain) { gain.gain.value = soundOn ? 1 : 0; });
-        win.__media.forEach(function (element) { element.muted = !soundOn; });
+        win.__gains.forEach(function (gain) { gain.gain.value = audible ? 1 : 0; });
+        win.__media.forEach(function (element) { element.muted = !audible; });
       } catch (e) {}
     });
   }
@@ -101,7 +118,7 @@
         if (target === context.destination && this !== context.__master) {
           if (!context.__master) {
             context.__master = context.createGain();
-            context.__master.gain.value = soundOn ? 1 : 0;
+            context.__master.gain.value = soundOn && dialog.open ? 1 : 0;
             connect.call(context.__master, context.destination);
             win.__gains.push(context.__master);
           }
@@ -115,7 +132,7 @@
     if (play) {
       win.HTMLMediaElement.prototype.play = function () {
         if (win.__media.indexOf(this) < 0) win.__media.push(this);
-        this.muted = !soundOn;
+        this.muted = !(soundOn && dialog.open);
         return play.apply(this, arguments);
       };
     }
@@ -130,7 +147,7 @@
         var win = frame.contentWindow;
         if (win && win.location.href !== 'about:blank') hookSound(win);
       } catch (e) {}          // a game on another site can't be reached
-    }, 15);
+    }, 30);
   }
 
   soundButton.addEventListener('click', function () {
@@ -154,12 +171,8 @@
     dialog.close();
   });
 
-  // Also runs when the dialog is closed with Esc.
-  dialog.addEventListener('close', function () {
-    var frame = stage.querySelector('iframe');
-    if (frame) frame.remove();
-    hooked = [];
-  });
+  // Also runs when the dialog is closed with Esc. The game stays loaded, muted.
+  dialog.addEventListener('close', applySound);
 })();
 
 // Falling green code in the background. Paused while a game is open or the
