@@ -223,6 +223,8 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
   white-space: nowrap;
 }
 
+.buttons .btn .ico.os { width: 20px; height: 20px; }   /* system logo on a download button */
+
 /* Download button that opens a Windows / Mac / Linux menu */
 .download { position: relative; flex: 1 1 50px; display: flex; }
 .download summary { list-style: none; width: 100%; }
