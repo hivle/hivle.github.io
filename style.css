@@ -177,6 +177,17 @@ section + section { margin-top: 72px; }
 .shot-play .ico { width: 96px; height: 96px; filter: drop-shadow(0 0 14px var(--green)); }
 a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 
+/* Drawn tile used where a tool has no screenshot */
+.shot.tile {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--green);
+  background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.25) 2px 4px), radial-gradient(circle, #06400f, #010a03 75%);
+}
+.shot.tile > .ico { width: 45%; height: 45%; filter: drop-shadow(0 0 18px var(--green)); }
+.shot.tile::after { content: none; }
+
 .body { display: flex; flex-direction: column; flex: 1; padding: 20px; }
 .body h3 {
   margin: 0 0 8px;

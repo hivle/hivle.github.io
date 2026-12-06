@@ -44,7 +44,7 @@ payment card on file (charged only above 10 GB).
       `main`, publish a release, then add the Windows / Mac / Linux menu to
       its card.
 - [ ] **Card tag**: change "Web game" to "Plays in browser", or remove it.
-- [ ] **Tools section**: add the tool cards.
+- [ ] **Tools section**: YT Downloader is added (still needs a real screenshot); add the other tools.
 - [ ] **Own domain**: connect it (Settings > Pages > Custom domain, plus DNS).
 - [ ] **Chess**: merge the new screenshots branch
       (`claude/fix-bugs-improve-gameplay-BrbMT`) so the README shows them.
