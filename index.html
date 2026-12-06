@@ -52,7 +52,7 @@
               <li><svg class="ico"><use href="#i-actions"/></svg>GitHub Actions</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
+              <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
               <a class="btn" href="https://github.com/hivle/chess">Code</a>
               <a class="btn" href="https://github.com/hivle/chess/actions/workflows/build-apps.yml">Download</a>
             </div>
@@ -86,7 +86,7 @@
               <li><svg class="ico"><use href="#i-actions"/></svg>GitHub Actions</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="/plane-war/" data-play data-title="Plane War" data-width="450" data-height="700" data-size="15–25 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
+              <a class="btn play" href="/plane-war/" data-play data-title="Plane War" data-width="450" data-height="700" data-size="15–25 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
               <a class="btn" href="https://github.com/hivle/plane-war">Code</a>
             </div>
           </div>
@@ -117,7 +117,7 @@
               <li><svg class="ico"><use href="#i-pygame"/></svg>pygame</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="/GAME/" data-play data-title="Game Name" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
+              <a class="btn play" href="/GAME/" data-play data-title="Game Name" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
               <a class="btn" href="https://github.com/hivle/REPO">Code</a>
               <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
             </div>
@@ -166,6 +166,9 @@
       <dl id="player-controls"></dl>
     </div>
   </dialog>
+
+  <!-- Short message shown when a game is kept -->
+  <div id="toast" role="status"></div>
 
   <script src="/script.js"></script>
 </body>

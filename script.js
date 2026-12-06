@@ -31,6 +31,7 @@
     if (controls) controlsList.appendChild(controls.content.cloneNode(true));
     guide.hidden = !controls;
 
+    markKept(false);        // being played again, or replaced by another game
     var frame = stage.querySelector('iframe');
     if (!frame || frame.dataset.game !== link.href) {
       if (frame) frame.remove();
@@ -48,6 +49,7 @@
     soundButton.hidden = silent;
     soundNote.textContent = silent ? 'No sound' : '';
 
+    toast.classList.remove('show');
     dialog.showModal();
     applySound();           // un-mutes a game that was kept while closed
     frame.focus();
@@ -171,8 +173,37 @@
     dialog.close();
   });
 
+  // Show which game is being kept: its card gets a "Paused" label and its Play
+  // button says "Resume"; a short message confirms it when the player closes.
+  var toast = document.getElementById('toast');
+  var toastTimer;
+
+  function markKept(kept) {
+    var frame = stage.querySelector('iframe');
+    document.querySelectorAll('a[data-play]').forEach(function (link) {
+      var on = kept && frame && link.href === frame.dataset.game;
+      var card = link.closest('.card');
+      if (card) card.classList.toggle('kept', !!on);
+      var label = link.querySelector('.play-label');
+      if (label) label.textContent = on ? 'Resume' : 'Play';
+      var tag = link.querySelector('.tag');
+      if (tag) {
+        if (!tag.dataset.text) tag.dataset.text = tag.textContent;
+        tag.textContent = on ? 'Paused - game kept' : tag.dataset.text;
+      }
+    });
+  }
+
   // Also runs when the dialog is closed with Esc. The game stays loaded, muted.
-  dialog.addEventListener('close', applySound);
+  dialog.addEventListener('close', function () {
+    applySound();
+    if (!stage.querySelector('iframe')) return;
+    markKept(true);
+    toast.textContent = title.textContent + ' kept. Press Resume to carry on.';
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 4000);
+  });
 })();
 
 // Falling green code in the background. Paused while a game is open or the
