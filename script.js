@@ -306,3 +306,23 @@
     })
     .catch(function () {});     // service unreachable: no counter shown
 })();
+
+// Download menus: mark the visitor's own system, and close the menu after a
+// choice or a click elsewhere.
+(function () {
+  var agent = navigator.userAgent;
+  var os = /Windows/.test(agent) ? 'win' : /Macintosh|Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent) ? 'mac' :
+           /Linux/.test(agent) && !/Android/.test(agent) ? 'linux' : '';
+  document.querySelectorAll('.download a[data-os="' + os + '"]').forEach(function (link) {
+    link.classList.add('yours');
+  });
+  document.addEventListener('click', function (event) {
+    document.querySelectorAll('.download[open]').forEach(function (menu) {
+      if (!menu.contains(event.target) || event.target.closest('.menu a')) menu.open = false;
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.download[open]').forEach(function (menu) { menu.open = false; });
+  });
+})();

@@ -59,7 +59,15 @@
             <div class="buttons">
               <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
               <a class="btn" href="https://github.com/hivle/chess">Code</a>
-              <a class="btn" href="https://github.com/hivle/chess/actions/workflows/build-apps.yml">Download</a>
+              <!-- Download menu: direct links to the files of the repo's latest release -->
+              <details class="download">
+                <summary class="btn">Download</summary>
+                <div class="menu">
+                  <a href="https://github.com/hivle/chess/releases/latest/download/Chess-windows.zip" data-os="win">Windows</a>
+                  <a href="https://github.com/hivle/chess/releases/latest/download/Chess-mac.zip" data-os="mac">Mac</a>
+                  <a href="https://github.com/hivle/chess/releases/latest/download/Chess-linux.tar.gz" data-os="linux">Linux</a>
+                </div>
+              </details>
             </div>
           </div>
           <!-- Controls guide, shown under the game while it is being played -->
@@ -150,7 +158,14 @@
             <div class="buttons">
               <a class="btn play" href="/GAME/" data-play data-title="Game Name" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
               <a class="btn" href="https://github.com/hivle/REPO">Code</a>
-              <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
+              <details class="download">
+                <summary class="btn">Download</summary>
+                <div class="menu">
+                  <a href="https://github.com/hivle/REPO/releases/latest/download/FILE-windows.zip" data-os="win">Windows</a>
+                  <a href="https://github.com/hivle/REPO/releases/latest/download/FILE-mac.zip" data-os="mac">Mac</a>
+                  <a href="https://github.com/hivle/REPO/releases/latest/download/FILE-linux.tar.gz" data-os="linux">Linux</a>
+                </div>
+              </details>
             </div>
           </div>
           <template class="controls">
