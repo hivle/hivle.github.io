@@ -1,0 +1,165 @@
+/* Colours and font taken from the chess game. */
+@font-face {
+  font-family: "Karmatic";
+  src: url("/assets/ka1.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --bg: #34221a;        /* the game's bottom bar */
+  --dark: #543624;      /* dark squares */
+  --light: #e6c492;     /* light squares */
+  --cream: #f0e1c8;     /* bar text */
+  --dim: #c9b092;
+  --gold: #ffcd50;      /* menu hover */
+  --ink: #2a1a10;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--cream);
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.hero, main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.hero { padding-top: 56px; padding-bottom: 8px; }
+
+h1, h2, h3, .btn {
+  font-family: "Karmatic", system-ui, sans-serif;
+  font-weight: normal;
+  letter-spacing: 0.04em;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(44px, 9vw, 72px);
+  line-height: 1.1;
+  color: #fff0d7;
+  text-shadow: 4px 4px 0 #0a0603;
+}
+
+h2 {
+  margin: 48px 0 18px;
+  font-size: 26px;
+  color: var(--light);
+}
+
+h3 { margin: 0 0 6px; font-size: 22px; }
+
+p { margin: 0 0 14px; }
+.tagline { margin-top: 10px; font-size: 19px; color: var(--dim); }
+
+a { color: var(--gold); }
+.links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+
+/* Project cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.card {
+  background: var(--light);
+  color: var(--ink);
+  border: 4px solid #0a0603;
+  box-shadow: 6px 6px 0 #0a0603;
+  display: flex;
+  flex-direction: column;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border-bottom: 4px solid #0a0603;
+}
+
+.body { padding: 16px; display: flex; flex-direction: column; flex: 1; }
+.body p { flex: 1; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.btn {
+  display: inline-block;
+  padding: 8px 14px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-decoration: none;
+  color: var(--cream);
+  background: var(--dark);
+  border: 2px solid #0a0603;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn:hover { background: #6e4e34; color: var(--gold); }
+.btn.play { background: #3c7828; }
+.btn.play:hover { background: #4c9433; color: #fff; }
+
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.about { max-width: 640px; padding-bottom: 72px; }
+
+/* Game player */
+dialog {
+  /* --w / --h are set by script.js to the game's canvas size.
+     The stage shrinks to fit small screens, keeping the game's shape. */
+  --fit: min(var(--w) * 1px, 100vw - 24px, (100dvh - 80px) * var(--w) / var(--h));
+  width: calc(var(--fit) + 8px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--cream);
+  border: 4px solid #0a0603;
+}
+dialog::backdrop { background: rgba(10, 6, 3, 0.85); }
+
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 6px 6px 12px;
+  font-size: 15px;
+}
+.player-bar strong { flex: 1; font-family: "Karmatic", system-ui, sans-serif; font-weight: normal; }
+.player-bar .btn { padding: 4px 10px; font-family: system-ui, sans-serif; }
+
+#player-stage {
+  position: relative;
+  width: var(--fit);
+  aspect-ratio: var(--w) / var(--h);
+  background: #000;
+}
+#player-stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#player-note {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--dim);
+}

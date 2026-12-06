@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hivle</title>
+  <meta name="description" content="Games and other projects by hivle.">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>hivle</h1>
+    <!-- EDIT: your short intro -->
+    <p class="tagline">I make small games and the AIs that play them.</p>
+    <nav class="links" aria-label="Contact">
+      <a href="https://github.com/hivle">GitHub</a>
+      <!-- EDIT: fill in and uncomment
+      <a href="https://www.linkedin.com/in/YOUR-NAME/">LinkedIn</a>
+      <a href="mailto:you@example.com">Email</a>
+      -->
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="projects-title">
+      <h2 id="projects-title">Projects</h2>
+      <div class="grid">
+
+        <article class="card">
+          <img class="shot" src="/assets/chess.png" width="600" height="600" alt="Chess board mid-game, with the legal moves of a knight highlighted">
+          <div class="body">
+            <h3>Chess</h3>
+            <p>Chess against an AI, with game review and saved games. Built with pygame.</p>
+            <div class="buttons">
+              <!-- A Play button is a normal link to the game. script.js opens it in a
+                   pop-up player instead; data-width/height are the game's canvas size. -->
+              <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB">▶ Play</a>
+              <a class="btn" href="https://github.com/hivle/chess">Code</a>
+              <a class="btn" href="https://github.com/hivle/chess/actions/workflows/build-apps.yml">Download</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- NEW PROJECT: copy this card, uncomment it and fill it in.
+             Put the screenshot in /assets/. Delete any button you don't need.
+        <article class="card">
+          <img class="shot" src="/assets/planewar.png" width="600" height="600" alt="Describe the screenshot">
+          <div class="body">
+            <h3>Plane War</h3>
+            <p>One-line description.</p>
+            <div class="buttons">
+              <a class="btn play" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB">▶ Play</a>
+              <a class="btn" href="https://github.com/hivle/REPO">Code</a>
+              <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
+            </div>
+          </div>
+        </article>
+        -->
+
+      </div>
+    </section>
+
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">About me</h2>
+      <!-- EDIT: a few sentences about you -->
+      <p>Hi, I'm hivle. I like building games from scratch and teaching computers to play them. Most of what I make is on <a href="https://github.com/hivle">GitHub</a>.</p>
+    </section>
+  </main>
+
+  <!-- The game player. The iframe is only created when Play is clicked. -->
+  <dialog id="player" aria-labelledby="player-title">
+    <div class="player-bar">
+      <strong id="player-title"></strong>
+      <a id="player-open" href="#" target="_blank" rel="noopener">Open in new tab</a>
+      <button id="player-close" type="button" class="btn" aria-label="Close game">✕</button>
+    </div>
+    <div id="player-stage">
+      <p id="player-note"></p>
+    </div>
+  </dialog>
+
+  <script src="/script.js"></script>
+</body>
+</html>
