@@ -67,25 +67,54 @@
           </template>
         </article>
 
-        <!-- NEW GAME: copy this card, uncomment it and fill it in.
-             Put the screenshot in /assets/. Delete any chip or button you don't
-             need; for something that isn't a web game, also delete the "tag" and
-             "shot-play" spans and change <a class="shot" ...> to <div class="shot">.
         <article class="card">
-          <a class="shot" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB" aria-label="Play Plane War">
-            <img src="/assets/planewar.png" width="600" height="600" alt="Describe the screenshot">
+          <a class="shot" href="/plane-war/" data-play data-title="Plane War" data-width="450" data-height="700" data-size="15–25 MB" aria-label="Play Plane War">
+            <img src="/assets/plane-war.jpg" width="450" height="450" alt="A blue fighter plane shooting at enemy planes over a desert canyon">
             <span class="tag">Web game</span>
             <span class="shot-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
           </a>
           <div class="body">
             <h3>Plane War</h3>
+            <p>Arcade shooter with three stages, bosses, power-ups and high scores.</p>
+            <ul class="chips" aria-label="Built with">
+              <li><svg class="ico"><use href="#i-python"/></svg>Python</li>
+              <li><svg class="ico"><use href="#i-pygame"/></svg>pygame</li>
+              <li><svg class="ico"><use href="#i-wasm"/></svg>WebAssembly</li>
+              <li><svg class="ico"><use href="#i-actions"/></svg>GitHub Actions</li>
+            </ul>
+            <div class="buttons">
+              <a class="btn play" href="/plane-war/" data-play data-title="Plane War" data-width="450" data-height="700" data-size="15–25 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
+              <a class="btn" href="https://github.com/hivle/plane-war">Code</a>
+            </div>
+          </div>
+          <template class="controls">
+            <dt>W A S D or arrows</dt><dd>Fly (firing is automatic)</dd>
+            <dt>Shift</dt><dd>Boost while moving</dd>
+            <dt>X or B</dt><dd>Drop a bomb</dd>
+            <dt>P or Esc</dt><dd>Pause</dd>
+            <dt>Enter or Space</dt><dd>Choose in menus</dd>
+          </template>
+        </article>
+
+        <!-- NEW GAME: copy this card, uncomment it and fill it in.
+             Put the screenshot in /assets/. Delete any chip or button you don't
+             need; for something that isn't a web game, also delete the "tag" and
+             "shot-play" spans and change <a class="shot" ...> to <div class="shot">.
+        <article class="card">
+          <a class="shot" href="/GAME/" data-play data-title="Game Name" data-width="480" data-height="700" data-size="5 MB" aria-label="Play Game Name">
+            <img src="/assets/GAME.png" width="600" height="600" alt="Describe the screenshot">
+            <span class="tag">Web game</span>
+            <span class="shot-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+          </a>
+          <div class="body">
+            <h3>Game Name</h3>
             <p>One-line description.</p>
             <ul class="chips" aria-label="Built with">
               <li><svg class="ico"><use href="#i-python"/></svg>Python</li>
               <li><svg class="ico"><use href="#i-pygame"/></svg>pygame</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
+              <a class="btn play" href="/GAME/" data-play data-title="Game Name" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
               <a class="btn" href="https://github.com/hivle/REPO">Code</a>
               <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
             </div>
