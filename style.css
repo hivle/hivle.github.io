@@ -278,7 +278,7 @@ footer { padding-top: 20px; padding-bottom: 30px; text-align: center; }
 footer a { display: inline-block; color: var(--dim); }
 footer a:hover { color: var(--green); filter: drop-shadow(0 0 8px var(--green)); }
 footer .ico { width: 28px; height: 28px; display: block; }
-#visitors { margin: 14px 0 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+#visitors { margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 #visitor-count { color: var(--green); text-shadow: 0 0 8px rgba(0, 255, 65, 0.7); }
 
 /* ---------- Game player ---------- */
