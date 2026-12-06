@@ -72,7 +72,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset:
 /* ---------- Game cards ---------- */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 32px;
 }
 
@@ -166,6 +166,8 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 14px 12px; padding-bottom: 4px; }
 
+.download-note { flex: none !important; margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
 .card.kept .tag { background: #fff; }
@@ -203,6 +205,8 @@ footer { padding-top: 20px; padding-bottom: 30px; text-align: center; }
 footer a { display: inline-block; color: var(--dim); }
 footer a:hover { color: var(--green); filter: drop-shadow(0 0 8px var(--green)); }
 footer .ico { width: 28px; height: 28px; display: block; }
+#visitors { margin: 14px 0 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+#visitor-count { color: var(--green); text-shadow: 0 0 8px rgba(0, 255, 65, 0.7); }
 
 /* ---------- Game player ---------- */
 dialog {
