@@ -38,7 +38,7 @@
 
     var silent = card && card.dataset.sound === 'none';
     soundButton.hidden = silent;
-    soundNote.textContent = silent ? 'This game has no sound' : 'Volume is in the game\'s own settings';
+    soundNote.textContent = silent ? 'No sound' : '';
 
     dialog.showModal();
     frame.focus();
@@ -77,8 +77,9 @@
   var hooked = [];        // game windows whose sound we control
 
   function applySound() {
-    soundButton.textContent = soundOn ? 'On' : 'Off';
-    soundButton.setAttribute('aria-pressed', soundOn);
+    soundButton.querySelector('span').textContent = soundOn ? 'On' : 'Off';
+    soundButton.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute');
+    soundButton.setAttribute('aria-label', soundOn ? 'Sound is on. Turn sound off' : 'Sound is off. Turn sound on');
     hooked.forEach(function (win) {
       try {
         win.__gains.forEach(function (gain) { gain.gain.value = soundOn ? 1 : 0; });

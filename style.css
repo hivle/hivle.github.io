@@ -203,14 +203,14 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
 .player-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   padding: 6px 6px 9px 12px;
   font: 13px/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .player-bar strong { flex: 1; color: var(--green); }
-.player-bar .btn { padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
+.player-bar .btn { gap: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
 .player-bar .btn:active { transform: translateY(3px); box-shadow: none; }
 
 #player-stage {
@@ -246,11 +246,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
   border-top: 1px solid var(--dark);
 }
 .player-settings span { margin-right: 4px; }
-#player-sound-note { margin: 0 0 0 6px; color: var(--dim); text-transform: none; letter-spacing: 0; }
-.player-settings + .player-settings { padding-top: 0; border-top: 0; }
-.player-settings .btn { padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
-.player-settings .btn:active { transform: translateY(3px); box-shadow: none; }
-.player-settings .btn[aria-pressed="true"] { background: var(--green); color: #000; }
+#player-sound-note { color: var(--dim); }
 #player-full { margin-left: auto; }
 
 .player-guide { padding: 12px 14px 16px; border-top: 1px solid var(--dark); }
