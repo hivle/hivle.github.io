@@ -144,6 +144,7 @@ section + section { margin-top: 72px; }
   filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(0.75);
   transition: filter 0.2s;
 }
+.shot img.smooth { image-rendering: auto; }   /* for app screenshots, not pixel art */
 .card:hover .shot img { filter: none; }
 .shot::after {            /* screen scanlines */
   content: "";
@@ -257,7 +258,6 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 .download .menu .ico { width: 18px; height: 18px; }
 .download .menu a + a { border-top: 1px solid var(--dark); }
 .download .menu a:hover, .download .menu a:focus-visible { background: var(--green); color: #000; outline: 0; }
-.download .menu a.yours::after { content: "<"; margin-left: auto; padding-left: 8px; }   /* the visitor's own system */
 
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
