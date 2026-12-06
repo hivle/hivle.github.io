@@ -227,6 +227,29 @@
     });
   }
 
+  // Each game card gets a small "Discard" button in its top corner, shown only
+  // while that game is being kept. It throws the kept game away.
+  document.querySelectorAll('a[data-play].btn').forEach(function (link) {
+    var card = link.closest('.card');
+    if (!card) return;
+    var discard = document.createElement('button');
+    discard.type = 'button';
+    discard.className = 'discard';
+    discard.textContent = '\u2715 Discard';
+    discard.title = 'Throw away the paused game';
+    discard.addEventListener('click', function () {
+      var frame = stage.querySelector('iframe');
+      if (frame) frame.remove();
+      hooked = [];
+      markKept(false);
+      toast.textContent = (link.dataset.title || 'Game') + ' discarded.';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 3000);
+    });
+    card.appendChild(discard);
+  });
+
   // Also runs when the dialog is closed with Esc. The game stays loaded, muted.
   dialog.addEventListener('close', function () {
     applySound();

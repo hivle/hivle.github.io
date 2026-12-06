@@ -114,6 +114,7 @@ section + section { margin-top: 72px; }
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -255,6 +256,7 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
   text-decoration: none;
   white-space: nowrap;
 }
+.download .menu a.yours::after { content: "<"; margin-left: auto; padding-left: 8px; }   /* the visitor's own system */
 .download .menu .ico { width: 18px; height: 18px; }
 .download .menu a + a { border-top: 1px solid var(--dark); }
 .download .menu a:hover, .download .menu a:focus-visible { background: var(--green); color: #000; outline: 0; }
@@ -262,6 +264,24 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
 .card.kept .tag { background: #fff; }
+.discard {                /* top corner of a kept game's card */
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 0; right: 0;
+  padding: 6px 10px;
+  font: bold 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #000;
+  border: 0;
+  border-left: 1px solid #fff;
+  border-bottom: 1px solid #fff;
+  cursor: pointer;
+}
+.discard:hover, .discard:focus-visible { color: #000; background: #fff; }
+.card.kept .discard { display: block; }
 
 #toast {
   position: fixed;
