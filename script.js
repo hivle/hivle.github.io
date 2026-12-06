@@ -42,3 +42,47 @@
     if (frame) frame.remove();
   });
 })();
+
+// Falling green code in the background. Paused while a game is open or the
+// tab is hidden, and not drawn at all for people who ask for reduced motion.
+(function () {
+  var canvas = document.getElementById('rain');
+  if (!canvas || !canvas.getContext) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var ctx = canvas.getContext('2d');
+  var chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789';
+  var size = 18;        // pixels per character
+  var drops = [];       // for each column, the row its falling head is on
+
+  function resize() {
+    // Phones fire "resize" when the address bar hides while scrolling;
+    // only start again when the window really got wider or taller.
+    if (canvas.width === window.innerWidth && canvas.height >= window.innerHeight) return;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    var columns = Math.ceil(canvas.width / size);
+    drops = [];
+    for (var i = 0; i < columns; i++) drops.push(Math.random() * -50);
+  }
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';     // fades older characters
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = size + 'px monospace';
+    for (var i = 0; i < drops.length; i++) {
+      var y = drops[i] * size;
+      ctx.fillStyle = Math.random() < 0.03 ? '#d0ffd8' : '#00ff41';
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, y);
+      drops[i] = (y > canvas.height && Math.random() < 0.03) ? 0 : drops[i] + 1;
+    }
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  setInterval(function () {
+    var player = document.getElementById('player');
+    if (document.hidden || (player && player.open)) return;
+    draw();
+  }, 60);
+})();

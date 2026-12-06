@@ -5,10 +5,11 @@ serves the files as they are.
 
 - `index.html`: the page. Each game is one `<article class="card">`; a
   commented-out template card shows how to add another.
-- `style.css`: the look (colours, title font and piece sprites come from the chess game).
-- `script.js`: makes "▶ Play" open the game in a pop-up, loading it only on click.
-- `assets/`: screenshots, fonts, icon. Tech logos are from Simple Icons (CC0);
-  the small pixel font is Press Start 2P (SIL Open Font License).
+- `style.css`: the look (green-on-black terminal).
+- `script.js`: makes "Play" open the game in a pop-up, loading it only on click,
+  and draws the falling-code background.
+- `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from
+  Simple Icons (CC0).
 
 Links are root-relative (`/chess/`, `/assets/...`), so they keep working under
 a custom domain.
