@@ -34,6 +34,11 @@
     frame.title = link.dataset.title || 'Game';
     frame.allow = 'autoplay; fullscreen; gamepad';
     stage.appendChild(frame);
+    watchSound(frame);
+
+    var silent = card && card.dataset.sound === 'none';
+    soundButton.hidden = silent;
+    soundNote.textContent = silent ? 'This game has no sound' : 'Volume is in the game\'s own settings';
 
     dialog.showModal();
     frame.focus();
@@ -62,6 +67,80 @@
   try { saved = localStorage.getItem('playerScale'); } catch (e) {}
   setScale(dialog.querySelector('[data-scale="' + saved + '"]') ? saved : '1');
 
+  // Sound on/off. The games are pages of this same site, so this page can
+  // reach into the game's window: every sound the game sends to the speakers
+  // is passed through a volume control we own (see hookSound).
+  var soundButton = document.getElementById('player-sound');
+  var soundNote = document.getElementById('player-sound-note');
+  var soundOn = true;
+  try { soundOn = localStorage.getItem('playerSound') !== 'off'; } catch (e) {}
+  var hooked = [];        // game windows whose sound we control
+
+  function applySound() {
+    soundButton.textContent = soundOn ? 'On' : 'Off';
+    soundButton.setAttribute('aria-pressed', soundOn);
+    hooked.forEach(function (win) {
+      try {
+        win.__gains.forEach(function (gain) { gain.gain.value = soundOn ? 1 : 0; });
+        win.__media.forEach(function (element) { element.muted = !soundOn; });
+      } catch (e) {}
+    });
+  }
+
+  function hookSound(win) {
+    if (win.__gains) return;
+    win.__gains = [];
+    win.__media = [];
+    hooked.push(win);
+    // Web Audio: anything connected to the speakers goes through our gain instead
+    var connect = win.AudioNode && win.AudioNode.prototype.connect;
+    if (connect) {
+      win.AudioNode.prototype.connect = function (target) {
+        var context = this.context;
+        if (target === context.destination && this !== context.__master) {
+          if (!context.__master) {
+            context.__master = context.createGain();
+            context.__master.gain.value = soundOn ? 1 : 0;
+            connect.call(context.__master, context.destination);
+            win.__gains.push(context.__master);
+          }
+          arguments[0] = context.__master;
+        }
+        return connect.apply(this, arguments);
+      };
+    }
+    // <audio> elements: muted as they start playing
+    var play = win.HTMLMediaElement && win.HTMLMediaElement.prototype.play;
+    if (play) {
+      win.HTMLMediaElement.prototype.play = function () {
+        if (win.__media.indexOf(this) < 0) win.__media.push(this);
+        this.muted = !soundOn;
+        return play.apply(this, arguments);
+      };
+    }
+  }
+
+  // The hook has to be in place before the game makes its first sound, so
+  // keep checking from the moment the game's page starts to load.
+  function watchSound(frame) {
+    var timer = setInterval(function () {
+      if (!frame.isConnected) { clearInterval(timer); return; }
+      try {
+        var win = frame.contentWindow;
+        if (win && win.location.href !== 'about:blank') hookSound(win);
+      } catch (e) {}          // a game on another site can't be reached
+    }, 15);
+  }
+
+  soundButton.addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem('playerSound', soundOn ? 'on' : 'off'); } catch (e) {}
+    applySound();
+    var frame = stage.querySelector('iframe');
+    if (frame) frame.focus();
+  });
+  applySound();
+
   var fullButton = document.getElementById('player-full');
   if (!stage.requestFullscreen) fullButton.hidden = true;
   fullButton.addEventListener('click', function () {
@@ -78,6 +157,7 @@
   dialog.addEventListener('close', function () {
     var frame = stage.querySelector('iframe');
     if (frame) frame.remove();
+    hooked = [];
   });
 })();
 

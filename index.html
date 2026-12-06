@@ -30,7 +30,8 @@
     <section aria-label="Games">
       <div class="grid">
 
-        <article class="card">
+        <!-- data-sound="none" makes the player say the game has no sound -->
+        <article class="card" data-sound="none">
           <!-- Play links are normal links to the game. script.js opens them in a
                pop-up player instead; data-width/height are the game's canvas size. -->
           <a class="shot" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB" aria-label="Play Chess">
@@ -153,6 +154,11 @@
       <button type="button" class="btn" data-scale="1.5">L</button>
       <button type="button" class="btn" data-scale="99">Max</button>
       <button type="button" class="btn" id="player-full">Fullscreen</button>
+    </div>
+    <div class="player-settings">
+      <span>Sound</span>
+      <button type="button" class="btn" id="player-sound">On</button>
+      <span id="player-sound-note"></span>
     </div>
     <div class="player-guide" id="player-guide">
       <h2>Controls</h2>
