@@ -22,6 +22,13 @@
     dialog.style.setProperty('--w', link.dataset.width || 800);
     dialog.style.setProperty('--h', link.dataset.height || 600);
 
+    // Controls guide: copied from the <template class="controls"> in the game's card
+    var card = link.closest('.card');
+    var controls = card && card.querySelector('template.controls');
+    controlsList.textContent = '';
+    if (controls) controlsList.appendChild(controls.content.cloneNode(true));
+    guide.hidden = !controls;
+
     var frame = document.createElement('iframe');
     frame.src = link.href;
     frame.title = link.dataset.title || 'Game';
@@ -30,6 +37,37 @@
 
     dialog.showModal();
     frame.focus();
+  });
+
+  // Size buttons. The choice is remembered for next time.
+  var guide = document.getElementById('player-guide');
+  var controlsList = document.getElementById('player-controls');
+  var sizeButtons = dialog.querySelectorAll('[data-scale]');
+
+  function setScale(scale) {
+    dialog.style.setProperty('--scale', scale);
+    sizeButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.dataset.scale === String(scale));
+    });
+    try { localStorage.setItem('playerScale', scale); } catch (e) {}
+  }
+  sizeButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      setScale(button.dataset.scale);
+      var frame = stage.querySelector('iframe');
+      if (frame) frame.focus();          // keep the keyboard on the game
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem('playerScale'); } catch (e) {}
+  setScale(dialog.querySelector('[data-scale="' + saved + '"]') ? saved : '1');
+
+  var fullButton = document.getElementById('player-full');
+  if (!stage.requestFullscreen) fullButton.hidden = true;
+  fullButton.addEventListener('click', function () {
+    stage.requestFullscreen();
+    var frame = stage.querySelector('iframe');
+    if (frame) frame.focus();
   });
 
   document.getElementById('player-close').addEventListener('click', function () {

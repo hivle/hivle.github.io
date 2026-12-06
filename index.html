@@ -54,6 +54,17 @@
               <a class="btn" href="https://github.com/hivle/chess/actions/workflows/build-apps.yml">Download</a>
             </div>
           </div>
+          <!-- Controls guide, shown under the game while it is being played -->
+          <template class="controls">
+            <dt>Left click</dt><dd>Select a piece, then move it</dd>
+            <dt>Right click</dt><dd>Deselect</dd>
+            <dt>&larr; / &rarr;</dt><dd>Undo / redo</dd>
+            <dt>S</dt><dd>Save the game</dd>
+            <dt>L</dt><dd>Open saved games</dd>
+            <dt>R</dt><dd>Resign (press twice)</dd>
+            <dt>D</dt><dd>Offer a draw</dd>
+            <dt>Q or Esc</dt><dd>Back to the menu</dd>
+          </template>
         </article>
 
         <!-- NEW GAME: copy this card, uncomment it and fill it in.
@@ -79,6 +90,10 @@
               <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
             </div>
           </div>
+          <template class="controls">
+            <dt>Arrow keys</dt><dd>Move</dd>
+            <dt>Space</dt><dd>Shoot</dd>
+          </template>
         </article>
         -->
 
@@ -100,6 +115,19 @@
     </div>
     <div id="player-stage">
       <p id="player-note"></p>
+    </div>
+    <div class="player-settings">
+      <span>Size</span>
+      <!-- data-scale is the size compared with the game's own canvas -->
+      <button type="button" class="btn" data-scale="0.75">S</button>
+      <button type="button" class="btn" data-scale="1">M</button>
+      <button type="button" class="btn" data-scale="1.5">L</button>
+      <button type="button" class="btn" data-scale="99">Max</button>
+      <button type="button" class="btn" id="player-full">Fullscreen</button>
+    </div>
+    <div class="player-guide" id="player-guide">
+      <h2>Controls</h2>
+      <dl id="player-controls"></dl>
     </div>
   </dialog>
 
