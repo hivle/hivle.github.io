@@ -225,34 +225,9 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 
 .buttons .btn .ico.os { width: 20px; height: 20px; }   /* system logo on a download button */
 
-/* Download button that opens a Windows / Mac / Linux menu */
-.download { position: relative; flex: 1 1 50px; display: flex; }
-.download summary { list-style: none; width: 100%; }
-.download summary::-webkit-details-marker { display: none; }
-.download[open] summary { background: var(--dark); }
-.download .menu {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  bottom: calc(100% + 10px);
-  min-width: 100%;
-  display: flex;
-  flex-direction: column;
-  background: #000;
-  border: 2px solid var(--green);
-  box-shadow: 0 0 18px rgba(0, 255, 65, 0.5);
-}
-.download .menu a {
-  padding: 10px 14px;
-  font: bold 12px/1 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.download .menu a + a { border-top: 1px solid var(--dark); }
-.download .menu a:hover, .download .menu a:focus-visible { background: var(--green); color: #000; outline: 0; }
-.download .menu a.yours::after { content: " <"; }   /* marks the visitor's own system */
+/* Small download buttons showing just a system logo (Windows / Mac / Linux) */
+.buttons .btn.os { flex: 0 0 42px; padding: 7px 0; }
+.buttons .btn.os.yours { background: var(--dark); box-shadow: 0 4px 0 var(--dim), 0 0 12px rgba(0, 255, 65, 0.6); }   /* the visitor's own system */
 
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
