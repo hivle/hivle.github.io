@@ -1,0 +1,4 @@
+# Keep these notes out of the published site (they stay in the repo).
+exclude:
+  - README.md
+  - TODO.md
