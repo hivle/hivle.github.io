@@ -1,144 +1,232 @@
-/* Colours and font taken from the chess game. */
+/* Retro arcade look. Colours, title font and piece sprites come from the chess game. */
 @font-face {
-  font-family: "Karmatic";
+  font-family: "Karmatic";            /* big titles */
   src: url("/assets/ka1.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Press Start 2P";      /* small pixel labels */
+  src: url("/assets/press-start-2p.woff2") format("woff2");
   font-display: swap;
 }
 
 :root {
-  --bg: #34221a;        /* the game's bottom bar */
+  --bg: #2a1a12;
+  --panel: #3a2519;
   --dark: #543624;      /* dark squares */
   --light: #e6c492;     /* light squares */
-  --cream: #f0e1c8;     /* bar text */
+  --cream: #f0e1c8;
   --dim: #c9b092;
-  --gold: #ffcd50;      /* menu hover */
+  --gold: #ffcd50;
+  --green: #3c7828;
   --ink: #2a1a10;
+  --black: #0a0603;
+  --pixel: "Press Start 2P", ui-monospace, monospace;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--cream);
-  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* faint chessboard */
+  background: var(--bg) repeating-conic-gradient(rgba(255, 255, 255, 0.025) 0 25%, transparent 0 50%) 0 0 / 96px 96px;
 }
 
-.hero, main {
+.hero, main, footer {
   max-width: 1000px;
   margin: 0 auto;
   padding: 0 20px;
 }
 
-.hero { padding-top: 56px; padding-bottom: 8px; }
+/* ---------- Hero ---------- */
+.hero { padding-top: 64px; padding-bottom: 44px; text-align: center; }
 
-h1, h2, h3, .btn {
-  font-family: "Karmatic", system-ui, sans-serif;
-  font-weight: normal;
-  letter-spacing: 0.04em;
-}
+.title { display: flex; align-items: center; justify-content: center; gap: 4px 18px; flex-wrap: wrap; }
+
+h1, h3 { font-family: "Karmatic", var(--pixel); font-weight: normal; letter-spacing: 0.04em; }
 
 h1 {
   margin: 0;
-  font-size: clamp(44px, 9vw, 72px);
-  line-height: 1.1;
-  color: #fff0d7;
-  text-shadow: 4px 4px 0 #0a0603;
+  font-size: clamp(56px, 15vw, 112px);
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 4px 4px 0 #b4501e, 8px 8px 0 var(--black);
 }
 
-h2 {
-  margin: 48px 0 18px;
-  font-size: 26px;
-  color: var(--light);
+/* Chess pieces cut from the game's sprite sheet (6 pieces x 2 colours, 42px tiles) */
+.piece {
+  --size: 42px;
+  flex: none;
+  display: inline-block;
+  width: var(--size); height: var(--size);
+  background: url("/assets/pieces.png") 0 0 / calc(var(--size) * 6) calc(var(--size) * 2);
+  image-rendering: pixelated;
+}
+.piece.knight { background-position: calc(var(--size) * -2) 0; }
+.title .piece { --size: clamp(63px, 15vw, 126px); animation: hop 1.2s steps(2) infinite; }
+@keyframes hop { 50% { transform: translateY(-6px); } }
+
+/* Strip of board squares between sections */
+.checker {
+  height: 32px;
+  background: repeating-conic-gradient(var(--light) 0 25%, var(--dark) 0 50%) 0 0 / 32px 32px;
+  border-block: 4px solid var(--black);
 }
 
-h3 { margin: 0 0 6px; font-size: 22px; }
+main { padding-top: 56px; }
 
 p { margin: 0 0 14px; }
-.tagline { margin-top: 10px; font-size: 19px; color: var(--dim); }
-
 a { color: var(--gold); }
-.links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.ico { width: 1.3em; height: 1.3em; fill: currentColor; flex: none; }
 
-/* Project cards */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-.card {
-  background: var(--light);
-  color: var(--ink);
-  border: 4px solid #0a0603;
-  box-shadow: 6px 6px 0 #0a0603;
-  display: flex;
-  flex-direction: column;
-}
-
-.shot {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  image-rendering: pixelated;
-  border-bottom: 4px solid #0a0603;
-}
-
-.body { padding: 16px; display: flex; flex-direction: column; flex: 1; }
-.body p { flex: 1; }
-
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-
+/* ---------- Buttons: chunky, and they press down when clicked ---------- */
 .btn {
-  display: inline-block;
-  padding: 8px 14px;
-  font-size: 15px;
-  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  font: 11px/1 var(--pixel);
+  text-transform: uppercase;
   text-decoration: none;
   color: var(--cream);
   background: var(--dark);
-  border: 2px solid #0a0603;
-  border-radius: 6px;
+  border: 3px solid var(--black);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.3), inset 3px 3px 0 rgba(255, 255, 255, 0.15), 0 5px 0 var(--black);
   cursor: pointer;
+  transition: transform 0.05s, box-shadow 0.05s;
 }
 .btn:hover { background: #6e4e34; color: var(--gold); }
-.btn.play { background: #3c7828; }
+.btn:active {
+  transform: translateY(5px);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.3), inset 3px 3px 0 rgba(255, 255, 255, 0.15), 0 0 0 var(--black);
+}
+.btn.play { background: var(--green); color: #fff; }
 .btn.play:hover { background: #4c9433; color: #fff; }
 
-a:focus-visible, button:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 2px;
+a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Project cards ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 32px;
 }
 
-.about { max-width: 640px; padding-bottom: 72px; }
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--light);
+  color: var(--ink);
+  border: 4px solid var(--black);
+  box-shadow: 8px 8px 0 var(--black);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.card:hover { transform: translate(-4px, -4px); box-shadow: 12px 12px 0 var(--black); }
 
-/* Game player */
+.shot {
+  position: relative;
+  display: block;
+  border-bottom: 4px solid var(--black);
+  overflow: hidden;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.tag {
+  position: absolute;
+  top: 0; left: 0;
+  padding: 8px 10px;
+  font: 9px/1 var(--pixel);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gold);
+  border-right: 4px solid var(--black);
+  border-bottom: 4px solid var(--black);
+}
+.shot-play {              /* big play arrow shown over the screenshot on hover */
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(10, 6, 3, 0.55);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.shot-play .ico { width: 96px; height: 96px; filter: drop-shadow(5px 5px 0 var(--black)); }
+a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
+
+.body { display: flex; flex-direction: column; flex: 1; padding: 18px; }
+.body h3 { margin: 0 0 8px; font-size: 28px; }
+.body p { flex: 1; }
+
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+.chips { gap: 8px; margin-bottom: 20px; }
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  font: 8px/1 var(--pixel);
+  color: var(--cream);
+  background: var(--ink);
+}
+.chips .ico { width: 14px; height: 14px; color: var(--gold); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 12px 10px; padding-bottom: 5px; }
+
+/* A card on its own gets the whole row: screenshot left, text right */
+@media (min-width: 760px) {
+  .card:only-child { grid-column: 1 / -1; flex-direction: row; }
+  .card:only-child .shot { flex: 0 0 46%; border-bottom: 0; border-right: 4px solid var(--black); }
+  .card:only-child .body { padding: 30px; justify-content: center; }
+  .card:only-child .body h3 { font-size: 44px; }
+  .card:only-child .body p { flex: none; font-size: 19px; margin-bottom: 20px; }
+  .card:only-child .chips { margin-bottom: 28px; }
+}
+
+main { padding-bottom: 80px; }
+
+footer { padding-top: 26px; padding-bottom: 34px; text-align: center; }
+footer a { display: inline-block; color: var(--dim); }
+footer a:hover { color: var(--gold); }
+footer .ico { width: 28px; height: 28px; display: block; }
+
+/* ---------- Game player ---------- */
 dialog {
   /* --w / --h are set by script.js to the game's canvas size.
      The stage shrinks to fit small screens, keeping the game's shape. */
-  --fit: min(var(--w) * 1px, 100vw - 24px, (100dvh - 80px) * var(--w) / var(--h));
+  --fit: min(var(--w) * 1px, 100vw - 24px, (100dvh - 90px) * var(--w) / var(--h));
   width: calc(var(--fit) + 8px);
   max-width: none;
   max-height: none;
   padding: 0;
   overflow: hidden;
-  background: var(--bg);
+  background: var(--panel);
   color: var(--cream);
-  border: 4px solid #0a0603;
+  border: 4px solid var(--cream);
+  outline: 4px solid var(--black);
 }
-dialog::backdrop { background: rgba(10, 6, 3, 0.85); }
+dialog::backdrop { background: rgba(10, 6, 3, 0.88); }
 
 .player-bar {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 6px 6px 6px 12px;
-  font-size: 15px;
+  padding: 6px 8px 10px 12px;
+  font: 10px/1 var(--pixel);
+  text-transform: uppercase;
 }
-.player-bar strong { flex: 1; font-family: "Karmatic", system-ui, sans-serif; font-weight: normal; }
-.player-bar .btn { padding: 4px 10px; font-family: system-ui, sans-serif; }
+.player-bar strong { flex: 1; font-weight: normal; color: var(--gold); }
+.player-bar .btn { padding: 7px 9px; box-shadow: 0 3px 0 var(--black); }
+.player-bar .btn:active { transform: translateY(3px); box-shadow: none; }
 
 #player-stage {
   position: relative;
@@ -146,13 +234,7 @@ dialog::backdrop { background: rgba(10, 6, 3, 0.85); }
   aspect-ratio: var(--w) / var(--h);
   background: #000;
 }
-#player-stage iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
+#player-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 #player-note {
   position: absolute;
   inset: 0;
@@ -161,5 +243,10 @@ dialog::backdrop { background: rgba(10, 6, 3, 0.85); }
   display: grid;
   place-items: center;
   text-align: center;
+  font: 10px/2 var(--pixel);
   color: var(--dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
 }

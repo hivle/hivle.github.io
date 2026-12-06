@@ -4,53 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>hivle</title>
-  <meta name="description" content="Games and other projects by hivle.">
+  <meta name="description" content="Games to play in your browser.">
   <link rel="icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <!-- Icon shapes, drawn wherever <use href="#i-name"/> appears.
+       Brand logos are from Simple Icons (simpleicons.org, CC0). To add one,
+       copy its <path> from there into a new <symbol>. -->
+  <svg hidden>
+    <symbol id="i-python" viewBox="0 0 24 24"><path d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></symbol>
+    <symbol id="i-wasm" viewBox="0 0 24 24"><path d="M14.745,0c0,0.042,0,0.085,0,0.129c0,1.52-1.232,2.752-2.752,2.752c-1.52,0-2.752-1.232-2.752-2.752 c0-0.045,0-0.087,0-0.129H0v24h24V0H14.745z M11.454,21.431l-1.169-5.783h-0.02l-1.264,5.783H7.39l-1.824-8.497h1.59l1.088,5.783 h0.02l1.311-5.783h1.487l1.177,5.854h0.02l1.242-5.854h1.561l-2.027,8.497H11.454z M20.209,21.431l-0.542-1.891h-2.861l-0.417,1.891 h-1.59l2.056-8.497h2.509l2.5,8.497H20.209z M17.812,15.028l-0.694,3.118h2.159l-0.796-3.118H17.812z"/></symbol>
+    <symbol id="i-pytest" viewBox="0 0 24 24"><path d="M2.6152 0v.8867h3.8399V0zm5.0215 0v.8867h3.8418V0zm4.957 0v.8867h3.8418V0zm4.9356 0v.8867h3.8418V0zM2.4473 1.8945a.935.935 0 0 0-.9356.9356c0 .517.4185.9375.9356.9375h19.1054c.5171 0 .9356-.4204.9356-.9375a.935.935 0 0 0-.9356-.9356zm.168 2.8477V24H6.455V4.7422zm5.0214 0V20.543h3.8418V4.7422zm4.957 0V15.291h3.8497V4.7422zm4.9356 0v6.4941h3.8418V4.7422z"/></symbol>
+    <symbol id="i-actions" viewBox="0 0 24 24"><path d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-pygame" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 6h16v2h2v10h-2v2h-4v-2h-2v-2h-4v2H8v2H4v-2H2V8h2zM7 9v2H5v2h2v2h2v-2h2v-2H9V9zM15 12v2h2v-2zM18 9v2h2V9z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3h3v3h3v3h3v2h3v2h-3v2h-3v3H9v3H6z"/></symbol>
+  </svg>
+
   <header class="hero">
-    <h1>hivle</h1>
-    <!-- EDIT: your short intro -->
-    <p class="tagline">I make small games and the AIs that play them.</p>
-    <nav class="links" aria-label="Contact">
-      <a href="https://github.com/hivle">GitHub</a>
-      <!-- EDIT: fill in and uncomment
-      <a href="https://www.linkedin.com/in/YOUR-NAME/">LinkedIn</a>
-      <a href="mailto:you@example.com">Email</a>
-      -->
-    </nav>
+    <div class="title">
+      <span class="piece knight" aria-hidden="true"></span>
+      <h1>hivle</h1>
+    </div>
   </header>
 
+  <div class="checker" aria-hidden="true"></div>
+
   <main>
-    <section aria-labelledby="projects-title">
-      <h2 id="projects-title">Projects</h2>
+    <section aria-label="Games">
       <div class="grid">
 
         <article class="card">
-          <img class="shot" src="/assets/chess.png" width="600" height="600" alt="Chess board mid-game, with the legal moves of a knight highlighted">
+          <!-- Play links are normal links to the game. script.js opens them in a
+               pop-up player instead; data-width/height are the game's canvas size. -->
+          <a class="shot" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB" aria-label="Play Chess">
+            <img src="/assets/chess.png" width="600" height="600" alt="Chess board mid-game, with the legal moves of a knight highlighted">
+            <span class="tag">Web game</span>
+            <span class="shot-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+          </a>
           <div class="body">
             <h3>Chess</h3>
-            <p>Chess against an AI, with game review and saved games. Built with pygame.</p>
+            <p>Chess against an AI, with game review and saved games.</p>
+            <ul class="chips" aria-label="Built with">
+              <li><svg class="ico"><use href="#i-python"/></svg>Python</li>
+              <li><svg class="ico"><use href="#i-pygame"/></svg>pygame</li>
+              <li><svg class="ico"><use href="#i-wasm"/></svg>WebAssembly</li>
+              <li><svg class="ico"><use href="#i-pytest"/></svg>pytest</li>
+              <li><svg class="ico"><use href="#i-actions"/></svg>GitHub Actions</li>
+            </ul>
             <div class="buttons">
-              <!-- A Play button is a normal link to the game. script.js opens it in a
-                   pop-up player instead; data-width/height are the game's canvas size. -->
-              <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB">▶ Play</a>
+              <a class="btn play" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
               <a class="btn" href="https://github.com/hivle/chess">Code</a>
               <a class="btn" href="https://github.com/hivle/chess/actions/workflows/build-apps.yml">Download</a>
             </div>
           </div>
         </article>
 
-        <!-- NEW PROJECT: copy this card, uncomment it and fill it in.
-             Put the screenshot in /assets/. Delete any button you don't need.
+        <!-- NEW GAME: copy this card, uncomment it and fill it in.
+             Put the screenshot in /assets/. Delete any chip or button you don't
+             need; for something that isn't a web game, also delete the "tag" and
+             "shot-play" spans and change <a class="shot" ...> to <div class="shot">.
         <article class="card">
-          <img class="shot" src="/assets/planewar.png" width="600" height="600" alt="Describe the screenshot">
+          <a class="shot" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB" aria-label="Play Plane War">
+            <img src="/assets/planewar.png" width="600" height="600" alt="Describe the screenshot">
+            <span class="tag">Web game</span>
+            <span class="shot-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+          </a>
           <div class="body">
             <h3>Plane War</h3>
             <p>One-line description.</p>
+            <ul class="chips" aria-label="Built with">
+              <li><svg class="ico"><use href="#i-python"/></svg>Python</li>
+              <li><svg class="ico"><use href="#i-pygame"/></svg>pygame</li>
+            </ul>
             <div class="buttons">
-              <a class="btn play" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB">▶ Play</a>
+              <a class="btn play" href="/planewar/" data-play data-title="Plane War" data-width="480" data-height="700" data-size="5 MB"><svg class="ico"><use href="#i-play"/></svg>Play</a>
               <a class="btn" href="https://github.com/hivle/REPO">Code</a>
               <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
             </div>
@@ -61,19 +90,19 @@
       </div>
     </section>
 
-    <section class="about" aria-labelledby="about-title">
-      <h2 id="about-title">About me</h2>
-      <!-- EDIT: a few sentences about you -->
-      <p>Hi, I'm hivle. I like building games from scratch and teaching computers to play them. Most of what I make is on <a href="https://github.com/hivle">GitHub</a>.</p>
-    </section>
   </main>
+
+  <div class="checker" aria-hidden="true"></div>
+  <footer>
+    <a href="https://github.com/hivle" aria-label="GitHub"><svg class="ico"><use href="#i-github"/></svg></a>
+  </footer>
 
   <!-- The game player. The iframe is only created when Play is clicked. -->
   <dialog id="player" aria-labelledby="player-title">
     <div class="player-bar">
       <strong id="player-title"></strong>
-      <a id="player-open" href="#" target="_blank" rel="noopener">Open in new tab</a>
-      <button id="player-close" type="button" class="btn" aria-label="Close game">✕</button>
+      <a id="player-open" href="#" target="_blank" rel="noopener">New tab</a>
+      <button id="player-close" type="button" class="btn" aria-label="Close game">X</button>
     </div>
     <div id="player-stage">
       <p id="player-note"></p>
