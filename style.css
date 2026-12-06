@@ -69,7 +69,44 @@ a { color: var(--green); }
 
 a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
-/* ---------- Game cards ---------- */
+/* ---------- Section headings ---------- */
+h2 {
+  margin: 0 0 24px;
+  font: bold 22px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
+  border-bottom: 1px solid var(--dark);
+  padding-bottom: 10px;
+}
+h2::before { content: "> "; color: var(--dim); text-shadow: none; }
+section + section { margin-top: 72px; }
+
+/* Placeholder for a section with nothing in it yet */
+.empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 40px 20px;
+  text-align: center;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  border: 1px dashed var(--dim);
+  background: var(--panel);
+}
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.12em;
+  background: var(--dim);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- Cards ---------- */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
@@ -290,6 +327,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
 
 .player-guide { padding: 12px 14px 16px; border-top: 1px solid var(--dark); }
 .player-guide h2 {
+  padding: 0;
+  border: 0;
+  text-shadow: none;
   margin: 0 0 10px;
   font: bold 13px/1 var(--mono);
   letter-spacing: 0.08em;

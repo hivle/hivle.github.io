@@ -3,7 +3,7 @@
 A page of games to play in the browser. Plain HTML, CSS and JavaScript, no build step: GitHub Pages
 serves the files as they are.
 
-- `index.html`: the page. Each game is one `<article class="card">`; a
+- `index.html`: the page, in a Games and a Tools section. Each item is one `<article class="card">`; a
   commented-out template card shows how to add another.
 - `style.css`: the look (green-on-black terminal).
 - `script.js`: makes "Play" open the game in a pop-up, loading it only on click,

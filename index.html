@@ -31,8 +31,10 @@
   <canvas id="rain" aria-hidden="true"></canvas>
 
   <main>
-    <h1 class="sr-only">Games</h1>
-    <section aria-label="Games">
+    <h1 class="sr-only">Games and tools</h1>
+
+    <section aria-labelledby="games-title">
+      <h2 id="games-title">Games</h2>
       <div class="grid">
 
         <!-- data-sound="none" makes the player say the game has no sound -->
@@ -155,6 +157,37 @@
             <dt>Arrow keys</dt><dd>Move</dd>
             <dt>Space</dt><dd>Shoot</dd>
           </template>
+        </article>
+        -->
+
+      </div>
+    </section>
+
+    <section aria-labelledby="tools-title">
+      <h2 id="tools-title">Tools</h2>
+      <div class="grid">
+
+        <!-- Shown until the first tool is added: delete this line then -->
+        <p class="empty">Coming soon<span class="cursor" aria-hidden="true"></span></p>
+
+        <!-- NEW TOOL: copy this card, uncomment it and fill it in.
+             Put the screenshot in /assets/. Delete any chip or button you don't need.
+        <article class="card">
+          <div class="shot">
+            <img src="/assets/TOOL.png" width="600" height="600" alt="Describe the screenshot">
+          </div>
+          <div class="body">
+            <h3>Tool Name</h3>
+            <p>One-line description.</p>
+            <ul class="chips" aria-label="Built with">
+              <li><svg class="ico"><use href="#i-python"/></svg>Python</li>
+            </ul>
+            <div class="buttons">
+              <a class="btn play" href="/TOOL/">Open</a>
+              <a class="btn" href="https://github.com/hivle/REPO">Code</a>
+              <a class="btn" href="https://github.com/hivle/REPO/releases/latest">Download</a>
+            </div>
+          </div>
         </article>
         -->
 
