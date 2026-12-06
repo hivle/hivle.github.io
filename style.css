@@ -164,9 +164,16 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 }
 .chips .ico { width: 15px; height: 15px; color: var(--green); }
 
-.buttons { display: flex; flex-wrap: wrap; gap: 14px 12px; padding-bottom: 4px; }
-
-.download-note { flex: none !important; margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+/* One row of equal-width buttons, in the same place on every card */
+.buttons { display: flex; gap: 8px; padding-bottom: 4px; }
+.buttons .btn {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 10px 4px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
 
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
