@@ -261,6 +261,15 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 .download .menu a + a { border-top: 1px solid var(--dark); }
 .download .menu a:hover, .download .menu a:focus-visible { background: var(--green); color: #000; outline: 0; }
 
+/* Collapsed "How to install" list on a card */
+.steps { margin: 0 0 16px; font-size: 13px; color: var(--mid); }
+.steps summary { cursor: pointer; color: var(--green); }
+.steps ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
+.steps code { color: var(--green); }
+
+/* A button for something that isn't available yet */
+.btn.soon { opacity: 0.5; cursor: default; pointer-events: none; }
+
 /* The game being kept while its player is closed */
 .card.kept { border-color: #fff; }
 .card.kept .tag { background: #fff; }
