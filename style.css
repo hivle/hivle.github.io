@@ -32,7 +32,7 @@ body {
 
 main, footer {
   width: 100%;
-  max-width: 1000px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -109,8 +109,8 @@ section + section { margin-top: 72px; }
 /* ---------- Cards ---------- */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 32px;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));   /* four across on a laptop */
+  gap: 24px;
 }
 
 .card {
@@ -181,20 +181,20 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 
 /* Short strip with a small icon, used on tool cards in place of a screenshot */
 .shot.tile {
-  height: 110px;
+  height: 90px;
   display: grid;
   place-items: center;
   color: var(--green);
   background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.25) 2px 4px), radial-gradient(circle, #06400f, #010a03 75%);
 }
-.shot.tile > .ico { width: 52px; height: 52px; filter: drop-shadow(0 0 10px var(--green)); }
+.shot.tile > .ico { width: 44px; height: 44px; filter: drop-shadow(0 0 10px var(--green)); }
 .shot.tile::after { content: none; }
 
-.body { display: flex; flex-direction: column; flex: 1; padding: 20px; }
+.body { display: flex; flex-direction: column; flex: 1; padding: 16px; font-size: 14px; }
 .body h3 {
   margin: 0 0 8px;
-  font: bold 26px/1.2 var(--mono);
-  letter-spacing: 0.06em;
+  font: bold 20px/1.2 var(--mono);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--green);
   text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
@@ -202,13 +202,13 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 .body h3::before { content: "> "; color: var(--dim); text-shadow: none; }
 .body p { flex: 1; }
 
-.chips { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .chips li {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 9px;
-  font: 12px/1 var(--mono);
+  padding: 4px 7px;
+  font: 11px/1 var(--mono);
   color: var(--mid);
   border: 1px solid var(--dim);
 }
