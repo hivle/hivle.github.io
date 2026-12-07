@@ -34,15 +34,7 @@
     markKept(false);        // being played again, or replaced by another game
     var frame = stage.querySelector('iframe');
     if (!frame || frame.dataset.game !== link.href) {
-      if (frame) frame.remove();
-      hooked = [];
-      frame = document.createElement('iframe');
-      frame.dataset.game = link.href;
-      frame.src = link.href;
-      frame.title = link.dataset.title || 'Game';
-      frame.allow = 'autoplay; fullscreen; gamepad';
-      stage.appendChild(frame);
-      watchSound(frame);
+      frame = loadGame(link.href, link.dataset.title);
     }
 
     var silent = card && card.dataset.sound === 'none';
@@ -56,11 +48,27 @@
     frame.focus();
   });
 
+  // Puts a fresh copy of a game in the player, throwing away any game already
+  // there. The old one is removed rather than reloaded: reloading makes some
+  // games ask "Leave site?", which freezes them with their music stuck.
+  function loadGame(url, name) {
+    var old = stage.querySelector('iframe');
+    if (old) old.remove();
+    hooked = [];
+    var frame = document.createElement('iframe');
+    frame.dataset.game = url;
+    frame.src = url;
+    frame.title = name || 'Game';
+    frame.allow = 'autoplay; fullscreen; gamepad';
+    stage.appendChild(frame);
+    watchSound(frame);
+    return frame;
+  }
+
   document.getElementById('player-restart').addEventListener('click', function () {
     var frame = stage.querySelector('iframe');
     if (!frame) return;
-    frame.src = frame.dataset.game;     // loads the game again from the start
-    frame.focus();
+    loadGame(frame.dataset.game, frame.title).focus();   // from the start
   });
 
   // Size buttons. The choice is remembered for next time.
@@ -123,6 +131,7 @@
     win.__gains = [];
     win.__media = [];
     hooked.push(win);
+    quietLeave(win);
     // Web Audio: anything connected to the speakers goes through our gain instead
     var connect = win.AudioNode && win.AudioNode.prototype.connect;
     if (connect) {
@@ -161,6 +170,27 @@
         return play.apply(this, arguments);
       };
     }
+  }
+
+  // Some games (the pygame ones) ask "Leave site? Changes may not be saved"
+  // when this page is refreshed or closed, and freeze with their music stuck
+  // while the question is up. Nothing here needs saving, so stop them asking.
+  function quietLeave(win) {
+    try {
+      win.addEventListener('beforeunload', function (event) {
+        event.stopImmediatePropagation();       // we were here first: later askers never run
+      }, true);
+      var add = win.addEventListener;
+      win.addEventListener = function (type) {
+        if (type === 'beforeunload') return;
+        return add.apply(this, arguments);
+      };
+      Object.defineProperty(win, 'onbeforeunload', {
+        configurable: true,
+        get: function () { return null; },
+        set: function () {}
+      });
+    } catch (e) {}
   }
 
   // The hook has to be in place before the game makes its first sound, so
