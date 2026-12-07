@@ -32,7 +32,7 @@ body {
 
 main, footer {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -109,8 +109,8 @@ section + section { margin-top: 72px; }
 /* ---------- Cards ---------- */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));   /* four across on a laptop */
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));   /* five across on a laptop */
+  gap: 20px;
 }
 
 .card {
@@ -199,11 +199,11 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 .shot.tile > .ico { width: 44px; height: 44px; filter: drop-shadow(0 0 10px var(--green)); }
 .shot.tile::after { content: none; }
 
-.body { display: flex; flex-direction: column; flex: 1; padding: 16px; font-size: 14px; }
+.body { display: flex; flex-direction: column; flex: 1; padding: 14px; font-size: 13px; }
 .body h3 {
   margin: 0 0 8px;
-  font: bold 20px/1.2 var(--mono);
-  letter-spacing: 0.04em;
+  font: bold 18px/1.2 var(--mono);
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--green);
   text-shadow: 0 0 10px rgba(0, 255, 65, 0.7);
