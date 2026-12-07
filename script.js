@@ -57,11 +57,13 @@
     hooked = [];
     var frame = document.createElement('iframe');
     frame.dataset.game = url;
-    frame.src = url;
     frame.title = name || 'Game';
     frame.allow = 'autoplay; fullscreen; gamepad';
     stage.appendChild(frame);
-    watchSound(frame);
+    // Ask the server for the game's page again before showing it, so a game
+    // that was updated a moment ago isn't shown from the browser's old copy.
+    var open = function () { if (frame.isConnected) { frame.src = url; watchSound(frame); } };
+    fetch(url, { cache: 'reload' }).then(open, open);
     return frame;
   }
 
