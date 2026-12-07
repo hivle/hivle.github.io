@@ -379,3 +379,44 @@
     document.querySelectorAll('.download[open]').forEach(function (menu) { menu.open = false; });
   });
 })();
+
+// Screenshot slideshow: a card whose picture area holds several screenshots
+// fades from one to the next while the mouse is on it (or it is tapped), and
+// goes back to the first when the mouse leaves.
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.card').forEach(function (card) {
+    var shot = card.querySelector('.shot');
+    var slides = shot ? shot.querySelectorAll('img') : [];
+    if (slides.length < 2) return;
+
+    var dots = document.createElement('span');
+    dots.className = 'dots';
+    dots.setAttribute('aria-hidden', 'true');
+    slides.forEach(function () { dots.appendChild(document.createElement('i')); });
+    shot.appendChild(dots);
+
+    var current = 0, timer = null;
+    function show(index) {
+      current = index;
+      slides.forEach(function (slide, i) {
+        if (i) slide.classList.toggle('on', i === index);   // the first one stays underneath
+      });
+      Array.prototype.forEach.call(dots.children, function (dot, i) { dot.classList.toggle('on', i === index); });
+    }
+    function start() {
+      if (timer) return;
+      timer = setInterval(function () { show((current + 1) % slides.length); }, reduce ? 3500 : 2200);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      show(0);
+    }
+    show(0);
+    card.addEventListener('mouseenter', start);
+    card.addEventListener('mouseleave', stop);
+    card.addEventListener('focusin', start);
+    card.addEventListener('focusout', stop);
+  });
+})();

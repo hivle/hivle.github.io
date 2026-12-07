@@ -145,6 +145,15 @@ section + section { margin-top: 72px; }
   filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(0.75);
   transition: filter 0.2s;
 }
+/* Slideshow: a .shot with several screenshots. The first one sets the size, the
+   rest lie on top of it and fade in one at a time while the card is hovered. */
+.shot img + img { position: absolute; inset: 0; opacity: 0; }
+.shot img { transition: filter 0.2s, opacity 0.7s; }
+.shot img.on { opacity: 1; }
+.shot .dots { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+.card:hover .shot .dots, .card:focus-within .shot .dots { opacity: 1; }
+.shot .dots i { width: 7px; height: 7px; background: #000; border: 1px solid var(--green); }
+.shot .dots i.on { background: var(--green); }
 .shot img.smooth { image-rendering: auto; }   /* for app screenshots, not pixel art */
 .card:hover .shot img { filter: none; }
 .shot::after {            /* screen scanlines */
