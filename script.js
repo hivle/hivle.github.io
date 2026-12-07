@@ -406,7 +406,7 @@
     }
     function start() {
       if (timer) return;
-      timer = setInterval(function () { show((current + 1) % slides.length); }, reduce ? 3500 : 2200);
+      timer = setInterval(function () { show((current + 1) % slides.length); }, reduce ? 3000 : 1500);
     }
     function stop() {
       clearInterval(timer);

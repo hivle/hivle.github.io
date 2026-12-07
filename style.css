@@ -148,7 +148,7 @@ section + section { margin-top: 72px; }
 /* Slideshow: a .shot with several screenshots. The first one sets the size, the
    rest lie on top of it and fade in one at a time while the card is hovered. */
 .shot img + img { position: absolute; inset: 0; opacity: 0; }
-.shot img { transition: filter 0.2s, opacity 0.7s; }
+.shot img { transition: filter 0.2s, opacity 0.5s; }
 .shot img.on { opacity: 1; }
 .shot .dots { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; opacity: 0; transition: opacity 0.2s; }
 .card:hover .shot .dots, .card:focus-within .shot .dots { opacity: 1; }
@@ -181,7 +181,7 @@ section + section { margin-top: 72px; }
   display: grid;
   place-items: center;
   color: var(--green);
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.3);
   opacity: 0;
   transition: opacity 0.1s;
 }
