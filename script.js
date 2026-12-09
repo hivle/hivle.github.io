@@ -771,3 +771,40 @@
   show();
   park();
 })();
+
+// Prompt: the title line at the top types a few lines, like the green text at
+// the start of The Matrix, then settles on the last one. It plays once per
+// visit; clicking it skips to the end. Edit the wording here.
+(function () {
+  var LINES = [
+    'wake up, player...',
+    'the arcade has you...',
+    'follow the white rabbit.',
+    'henrywu.app'                    // the one that stays
+  ];
+  var text = document.getElementById('prompt-text');
+  if (!text) return;
+  var last = LINES[LINES.length - 1];
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seen = false;
+  try { seen = sessionStorage.getItem('promptSeen') === 'yes'; sessionStorage.setItem('promptSeen', 'yes'); } catch (e) {}
+  if (still || seen) { text.textContent = last; return; }
+
+  var line = 0, shown = 0, timer = null;
+  function finish() { clearTimeout(timer); timer = null; text.textContent = last; }
+  function type() {
+    text.textContent = LINES[line].slice(0, ++shown);
+    if (shown < LINES[line].length) { timer = setTimeout(type, 45 + Math.random() * 60); return; }
+    if (line === LINES.length - 1) { timer = null; return; }
+    timer = setTimeout(wipe, 1300);
+  }
+  function wipe() {
+    text.textContent = LINES[line].slice(0, --shown);
+    if (shown > 0) { timer = setTimeout(wipe, 18); return; }
+    line++;
+    timer = setTimeout(type, 350);
+  }
+  text.textContent = '';
+  timer = setTimeout(type, 600);
+  document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
+})();
