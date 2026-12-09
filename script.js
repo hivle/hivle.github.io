@@ -385,8 +385,8 @@ var leftDock = (function () {
   applySound();
 
   // Full tab. A running game can't be handed to another tab without starting
-  // again, so the tabs swap jobs instead: the game fills this tab, keeping its
-  // progress, and the site opens in a new one. Back returns to the window.
+  // again, so it fills this tab instead, keeping its progress. Back returns
+  // to the window. (No second tab is opened: the browser would jump to it.)
   var siteTitle = document.title;
   function fillTab(yes) {
     document.documentElement.classList.toggle('tabbed', yes);
@@ -397,8 +397,6 @@ var leftDock = (function () {
   openLink.addEventListener('click', function (event) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || !stage.querySelector('iframe')) return;
     event.preventDefault();
-    var site = window.open('/#home', '_blank');
-    if (site) site.opener = null;
     try { history.pushState({ tabbed: true }, '', openLink.href); } catch (e) {}
     fillTab(true);
   });
