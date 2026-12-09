@@ -529,34 +529,64 @@
 
   var box = document.getElementById('radio');
   if (!box || !window.Audio) return;
+  var openButton = document.getElementById('radio-open');
   var playButton = document.getElementById('radio-play');
-  var stationButton = document.getElementById('radio-station');
+  var stateText = document.getElementById('radio-state');
+  var numText = document.getElementById('radio-num');
+  var nameText = document.getElementById('radio-name');
   var song = document.getElementById('radio-song');
-  var volume = document.getElementById('radio-volume');
+  var levelBar = document.getElementById('radio-level');
   var icon = playButton.querySelector('use');
   box.hidden = false;
 
   var audio = new Audio();
   audio.preload = 'none';
-  var playing = false, current = 0, format = 'mp3', timer = null;
+  var playing = false, current = 0, format = 'mp3', timer = null, level = 60;
+  var open = window.innerWidth >= 1100;      // big screens start with it out
   try {
     var saved = STATIONS.findIndex(function (s) { return s[1] === localStorage.getItem('radioStation'); });
     if (saved >= 0) current = saved;
-    var level = localStorage.getItem('radioVolume');
-    if (level !== null) volume.value = level;
+    var stored = localStorage.getItem('radioVolume');
+    if (stored !== null && !isNaN(stored)) level = +stored;
+    var wasOpen = localStorage.getItem('radioOpen');
+    if (wasOpen) open = wasOpen === 'yes';
   } catch (e) {}
-  audio.volume = volume.value / 100;
+  audio.volume = level / 100;
 
+  // What the little screen says
+  function say(text) {
+    song.textContent = text;
+    song.classList.remove('scroll');
+    var extra = song.offsetWidth - song.parentNode.clientWidth;     // too long: slide it back and forth
+    if (extra > 0) {
+      song.style.setProperty('--shift', -extra + 'px');
+      song.style.setProperty('--time', Math.max(4, extra / 12) + 's');
+      song.classList.add('scroll');
+    }
+  }
   function show() {
     box.classList.toggle('on', playing);
+    box.classList.toggle('open', open);
+    openButton.setAttribute('aria-expanded', open);
     icon.setAttribute('href', playing ? '#i-stop' : '#i-play');
     playButton.setAttribute('aria-label', playing ? 'Stop radio' : 'Play radio');
-    stationButton.textContent = playing ? STATIONS[current][0] : 'Radio';
+    stateText.textContent = playing ? 'PLAY' : 'STOP';
+    numText.textContent = (current + 1) + '/' + STATIONS.length;
+    nameText.textContent = STATIONS[current][0].toUpperCase();
+    levelBar.style.width = level + '%';
   }
+  function setOpen(on) {
+    open = on;
+    try { localStorage.setItem('radioOpen', on ? 'yes' : 'no'); } catch (e) {}
+    show();
+    say(song.textContent);
+  }
+  openButton.addEventListener('click', function () { setOpen(true); });
+  document.getElementById('radio-hide').addEventListener('click', function () { setOpen(false); });
 
   function start() {
     playing = true;
-    song.textContent = 'tuning in…';
+    say('tuning in…');
     audio.src = SERVER + STATIONS[current][1] + '.' + format;
     var promise = audio.play();
     if (promise) promise.catch(function () {});
@@ -580,9 +610,7 @@
     if (format === 'mp3') { format = 'ogg'; start(); return; }
     format = 'mp3';
     stop();
-    box.classList.add('on');
-    song.textContent = 'station is off air';
-    stationButton.textContent = STATIONS[current][0];
+    say('station is off air');
   });
 
   // The song title comes from the station's public status page.
@@ -599,25 +627,29 @@
           }
         });
       });
-      song.textContent = title || 'live';
-      song.title = title;
+      if ((title || 'live') !== song.textContent) say(title || 'live');
     }).catch(function () {});
   }
 
   playButton.addEventListener('click', function () {
-    if (playing) stop(); else { format = 'mp3'; start(); }
+    if (playing) { stop(); say('press play'); } else { format = 'mp3'; start(); }
   });
-  stationButton.addEventListener('click', function () {
-    if (!playing && !box.classList.contains('on')) { format = 'mp3'; start(); return; }
-    current = (current + 1) % STATIONS.length;
+  function tune(step) {
+    current = (current + step + STATIONS.length) % STATIONS.length;
     try { localStorage.setItem('radioStation', STATIONS[current][1]); } catch (e) {}
     format = 'mp3';
-    start();
-  });
-  volume.addEventListener('input', function () {
-    audio.volume = volume.value / 100;
-    try { localStorage.setItem('radioVolume', volume.value); } catch (e) {}
-  });
+    if (playing) start(); else { show(); say('press play'); }
+  }
+  document.getElementById('radio-prev').addEventListener('click', function () { tune(-1); });
+  document.getElementById('radio-next').addEventListener('click', function () { tune(1); });
+  function turn(step) {
+    level = Math.max(0, Math.min(100, level + step));
+    audio.volume = level / 100;
+    try { localStorage.setItem('radioVolume', level); } catch (e) {}
+    show();
+  }
+  document.getElementById('radio-up').addEventListener('click', function () { turn(10); });
+  document.getElementById('radio-down').addEventListener('click', function () { turn(-10); });
 
   // A game with its own sound takes over: the radio goes quiet while that
   // game's player is open and comes back when it is closed.
