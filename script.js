@@ -1360,7 +1360,8 @@ var leftDock = (function () {
     if (muted && by > 0) { muted = false; tell('unMute'); }
     tell('setVolume', volume);
     if (hissGain) hissGain.gain.value = 0.12 * volume / 100;
-    say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'), false, true);
+    var bars = Math.round(volume / 10);       // always ten places wide, so the letters stay put
+    say('VOL ' + new Array(bars + 1).join('|') + new Array(11 - bars).join(' '), false, true);
   }
   document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
   document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });
