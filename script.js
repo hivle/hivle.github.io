@@ -779,8 +779,7 @@
   var LINES = [
     'wake up, player...',
     'the arcade has you...',
-    'follow the white rabbit.',
-    'henrywu.app'                    // the one that stays
+    'follow the white rabbit.'       // the one that stays
   ];
   var text = document.getElementById('prompt-text');
   if (!text) return;
