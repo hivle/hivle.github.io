@@ -768,6 +768,14 @@
       else home.parentNode.insertBefore(box, home.nextSibling);
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
+  // The enter screen asks for the radio to start as the visitor comes in.
+  document.addEventListener('radio-start', function () {
+    if (playing) return;
+    open = true;                       // slide it out so it's clear what is playing
+    format = 'mp3';
+    start();
+    say(song.textContent);
+  });
   show();
   park();
 })();
@@ -803,7 +811,10 @@
     timer = setTimeout(type, 350);
   }
   text.textContent = '';
-  timer = setTimeout(type, 600);
+  // start typing once the visitor is past the enter screen
+  if (document.documentElement.classList.contains('gated')) {
+    document.addEventListener('entered', function () { timer = setTimeout(type, 500); });
+  } else timer = setTimeout(type, 600);
   document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
 })();
 
@@ -939,4 +950,37 @@
   document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });
   document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); });
   show();
+})();
+
+// Enter screen: shown on every visit. Any key or a click enters with the
+// radio playing (that key or click is what lets a browser play sound); the
+// small button enters quietly.
+(function () {
+  var gate = document.getElementById('gate');
+  var root = document.documentElement;
+  if (!gate || !root.classList.contains('gated')) return;
+  var done = false;
+  function enter(withSound) {
+    if (done) return;
+    done = true;
+    if (withSound) document.dispatchEvent(new Event('radio-start'));
+    gate.classList.add('leaving');
+    document.removeEventListener('keydown', onKey);
+    setTimeout(function () {
+      root.classList.remove('gated');
+      gate.remove();
+      document.dispatchEvent(new Event('entered'));
+    }, 450);
+  }
+  function onKey(event) {
+    // Tab and the modifier keys are left alone so the quiet button can be reached
+    if (/^(Tab|Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return;
+    if (event.target === quiet && (event.key === 'Enter' || event.key === ' ')) return;
+    event.preventDefault();
+    enter(true);
+  }
+  var quiet = document.getElementById('gate-quiet');
+  quiet.addEventListener('click', function (event) { event.stopPropagation(); enter(false); });
+  gate.addEventListener('click', function () { enter(true); });
+  document.addEventListener('keydown', onKey);
 })();

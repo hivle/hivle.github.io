@@ -9,8 +9,18 @@
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
   <link rel="stylesheet" href="/style.css">
+  <!-- lets the styles know scripts are on, so the enter screen shows at once -->
+  <script>document.documentElement.className = 'js gated';</script>
 </head>
 <body>
+  <!-- Enter screen: the first thing a visitor sees. Pressing a key or
+       clicking lets the browser play sound, so the radio can start as the
+       site appears. Without scripts it never shows. -->
+  <div id="gate" role="dialog" aria-label="Enter">
+    <p id="gate-line"><span class="with-keys">press any key to jack in</span><span class="with-touch">tap to jack in</span><span class="cursor" aria-hidden="true"></span></p>
+    <button type="button" id="gate-quiet">enter without sound</button>
+  </div>
+
   <!-- Icon shapes, drawn wherever <use href="#i-name"/> appears.
        Brand logos are from Simple Icons (simpleicons.org, CC0). To add one,
        copy its <path> from there into a new <symbol>. -->
