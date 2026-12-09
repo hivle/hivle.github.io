@@ -56,7 +56,9 @@
         <!-- data-sound="none" makes the player say the game has no sound -->
         <article class="card" data-sound="none">
           <!-- Play links are normal links to the game. script.js opens them in a
-               pop-up player instead; data-width/height are the game's canvas size. -->
+               pop-up player instead; data-width/height are the game's canvas size.
+               A game that is an ordinary web page (not a canvas) also gets data-page, and
+               can give a second size for phones: data-narrow="460x810". -->
           <a class="shot" href="/chess/" data-play data-title="Chess" data-width="600" data-height="637" data-size="10–20 MB" aria-label="Play Chess">
             <img src="/assets/chess.png" width="600" height="600" alt="Chess game against the AI, with a selected bishop and its possible moves highlighted">
             <img src="/assets/chess-2.png" width="600" height="600" alt="Chess main menu" loading="lazy">
@@ -92,12 +94,12 @@
           <template class="controls">
             <dt><svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg></dt><dd>Select a piece, then move it</dd>
             <dt><svg class="ico" role="img" aria-label="Right click"><use href="#i-mouse-right"/></svg></dt><dd>Deselect</dd>
-            <dt>&larr; / &rarr;</dt><dd>Undo / redo</dd>
-            <dt>S</dt><dd>Save the game</dd>
-            <dt>L</dt><dd>Open saved games</dd>
-            <dt>R</dt><dd>Resign (press twice)</dd>
-            <dt>D</dt><dd>Offer a draw</dd>
-            <dt>Q or Esc</dt><dd>Back to the menu</dd>
+            <dt><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>Undo / redo</dd>
+            <dt><kbd>S</kbd></dt><dd>Save the game</dd>
+            <dt><kbd>L</kbd></dt><dd>Open saved games</dd>
+            <dt><kbd>R</kbd></dt><dd>Resign (press twice)</dd>
+            <dt><kbd>D</kbd></dt><dd>Offer a draw</dd>
+            <dt><kbd>Q</kbd> or <kbd>Esc</kbd></dt><dd>Back to the menu</dd>
           </template>
         </article>
 
@@ -124,11 +126,11 @@
             </div>
           </div>
           <template class="controls">
-            <dt>W A S D or arrows</dt><dd>Fly (firing is automatic)</dd>
-            <dt>Shift</dt><dd>Boost while moving</dd>
-            <dt>X or B</dt><dd>Drop a bomb</dd>
-            <dt>P or Esc</dt><dd>Pause</dd>
-            <dt>Enter or Space</dt><dd>Choose in menus</dd>
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd></dt><dd>Fly (firing is automatic)</dd>
+            <dt><kbd>Shift</kbd></dt><dd>Boost while moving</dd>
+            <dt><kbd>X</kbd> or <kbd>B</kbd></dt><dd>Drop a bomb</dd>
+            <dt><kbd>P</kbd> or <kbd>Esc</kbd></dt><dd>Pause</dd>
+            <dt><kbd>Enter</kbd> or <kbd>Space</kbd></dt><dd>Choose in menus</dd>
           </template>
         </article>
 
@@ -153,9 +155,9 @@
             </div>
           </div>
           <template class="controls">
-            <dt>Space, <svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg> or tap</dt><dd>Flap</dd>
-            <dt>P</dt><dd>Pause</dd>
-            <dt>M</dt><dd>Sound on / off</dd>
+            <dt><kbd>Space</kbd> <svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg> or tap</dt><dd>Flap</dd>
+            <dt><kbd>P</kbd></dt><dd>Pause</dd>
+            <dt><kbd>M</kbd></dt><dd>Sound on / off</dd>
           </template>
         </article>
 
@@ -183,14 +185,14 @@
           <template class="controls">
             <dt><svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg> or tap</dt><dd>Select a piece, then a marked square to move</dd>
             <dt><svg class="ico" role="img" aria-label="Right click"><use href="#i-mouse-right"/></svg></dt><dd>Deselect</dd>
-            <dt>Z</dt><dd>Undo the last move</dd>
-            <dt>N</dt><dd>New game</dd>
-            <dt>Q / R / B / N</dt><dd>Pick the piece when a pawn promotes</dd>
+            <dt><kbd>Z</kbd></dt><dd>Undo the last move</dd>
+            <dt><kbd>N</kbd></dt><dd>New game</dd>
+            <dt><kbd>Q</kbd><kbd>R</kbd><kbd>B</kbd><kbd>N</kbd></dt><dd>Pick the piece when a pawn promotes</dd>
           </template>
         </article>
 
         <article class="card" data-sound="none">
-          <a class="shot" href="/hurdle/" data-play data-title="Hurdle" data-width="460" data-height="900" data-size="under 1 MB" aria-label="Play Hurdle">
+          <a class="shot" href="/hurdle/" data-play data-title="Hurdle" data-width="1080" data-height="720" data-narrow="460x810" data-page data-size="under 1 MB" aria-label="Play Hurdle">
             <img class="smooth" src="/assets/hurdle-1.png" width="460" height="460" alt="Word-guessing game with six guesses made, some letters green and orange">
             <img class="smooth" src="/assets/hurdle-2.png" width="460" height="460" alt="Solver mode listing the best next guesses" loading="lazy">
             <img class="smooth" src="/assets/hurdle-3.png" width="460" height="460" alt="Three guesses made" loading="lazy">
@@ -206,13 +208,13 @@
               <li><svg class="ico"><use href="#i-css"/></svg>CSS</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="/hurdle/" data-play data-title="Hurdle" data-width="460" data-height="900" data-size="under 1 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
+              <a class="btn play" href="/hurdle/" data-play data-title="Hurdle" data-width="1080" data-height="720" data-narrow="460x810" data-page data-size="under 1 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
             </div>
           </div>
           <template class="controls">
-            <dt>Letter keys</dt><dd>Type a five-letter word</dd>
-            <dt>Enter</dt><dd>Submit the guess</dd>
-            <dt>Backspace</dt><dd>Delete a letter</dd>
+            <dt><kbd>A</kbd> to <kbd>Z</kbd></dt><dd>Type a five-letter word</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Submit the guess</dd>
+            <dt><kbd>Backspace</kbd></dt><dd>Delete a letter</dd>
             <dt><svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg> or tap</dt><dd>Use the on-screen keyboard</dd>
           </template>
         </article>
@@ -247,8 +249,8 @@
             </div>
           </div>
           <template class="controls">
-            <dt>Arrow keys</dt><dd>Move</dd>
-            <dt>Space</dt><dd>Shoot</dd>
+            <dt><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd></dt><dd>Move</dd>
+            <dt><kbd>Space</kbd></dt><dd>Shoot</dd>
           </template>
         </article>
         -->
@@ -387,6 +389,7 @@
       <button type="button" class="btn" data-scale="1">M</button>
       <button type="button" class="btn" data-scale="1.5">L</button>
       <button type="button" class="btn" data-scale="99">Max</button>
+      <button type="button" class="btn" id="player-help" aria-pressed="false">Controls</button>
       <button type="button" class="btn" id="player-restart">Restart</button>
       <button type="button" class="btn" id="player-full">Fullscreen</button>
     </div>

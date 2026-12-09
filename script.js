@@ -21,15 +21,21 @@
     openLink.href = link.href;
     note.textContent = 'Loading' +
       (link.dataset.size ? ' (first time is about ' + link.dataset.size + ')' : '') + '…';
-    dialog.style.setProperty('--w', link.dataset.width || 800);
-    dialog.style.setProperty('--h', link.dataset.height || 600);
+    // The game's size. A web-page game may give a second, taller size for phones.
+    var narrow = link.dataset.narrow && window.innerWidth < 820 ? link.dataset.narrow.split('x') : null;
+    gameSize = [+(narrow ? narrow[0] : link.dataset.width) || 800, +(narrow ? narrow[1] : link.dataset.height) || 600];
+    dialog.style.setProperty('--w', gameSize[0]);
+    dialog.style.setProperty('--h', gameSize[1]);
+    stage.classList.toggle('page', link.hasAttribute('data-page'));
+    zoomPage();
 
     // Controls guide: copied from the <template class="controls"> in the game's card
     var card = link.closest('.card');
     var controls = card && card.querySelector('template.controls');
     controlsList.textContent = '';
     if (controls) controlsList.appendChild(controls.content.cloneNode(true));
-    guide.hidden = !controls;
+    dialog.classList.toggle('no-guide', !controls);
+    showGuide(false);
 
     markKept(false);        // being played again, or replaced by another game
     var frame = stage.querySelector('iframe');
@@ -71,6 +77,28 @@
     var frame = stage.querySelector('iframe');
     if (!frame) return;
     loadGame(frame.dataset.game, frame.title).focus();   // from the start
+  });
+
+  // A game that is an ordinary web page keeps its own layout size and is zoomed
+  // to fill the stage (see #player-stage.page in style.css).
+  var gameSize = [800, 600];
+  function zoomPage() {
+    if (!stage.classList.contains('page') || !stage.clientWidth) return;
+    var zoom = Math.min(stage.clientWidth / gameSize[0], stage.clientHeight / gameSize[1]);
+    stage.style.setProperty('--zoom', zoom);
+    stage.style.setProperty('--page-w', stage.clientWidth / zoom + 'px');
+    stage.style.setProperty('--page-h', stage.clientHeight / zoom + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(zoomPage).observe(stage);
+
+  // Small screens: the Controls button lays the guide over the game.
+  var helpButton = document.getElementById('player-help');
+  function showGuide(on) {
+    dialog.classList.toggle('show-guide', on);
+    helpButton.setAttribute('aria-pressed', on);
+  }
+  helpButton.addEventListener('click', function () {
+    showGuide(!dialog.classList.contains('show-guide'));
   });
 
   // Size buttons. The choice is remembered for next time.
