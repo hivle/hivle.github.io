@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
   <link rel="stylesheet" href="/style.css">
   <!-- lets the styles know scripts are on, so the enter screen shows at once -->
-  <script>document.documentElement.className = 'js gated';</script>
+  <script>document.documentElement.className = location.hash === '#home' ? 'js' : 'js gated';</script>
 </head>
 <body>
   <!-- Enter screen: the first thing a visitor sees. Pressing a key or
@@ -442,7 +442,7 @@
           <input type="range" id="player-volume" min="0" max="100" step="5" value="100" aria-label="Volume">
           <span id="player-sound-note"></span>
         </span>
-        <a class="btn" id="player-open" href="#" target="_blank" rel="noopener" title="Open the game in its own tab"><svg class="ico"><use href="#i-newtab"/></svg><span>New tab</span></a>
+        <a class="btn" id="player-open" href="#" target="_blank" rel="noopener" title="Give the game this whole tab and open the site in a new one"><svg class="ico"><use href="#i-newtab"/></svg><span>New tab</span></a>
         <button id="player-close" type="button" class="btn" aria-label="Close game">X</button>
       </div>
       <div id="player-stage">

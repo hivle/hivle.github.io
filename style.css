@@ -125,6 +125,12 @@ section + section { margin-top: 72px; }
   grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));   /* five across on a laptop */
   gap: 20px;
 }
+/* On anything wider than a phone the cards keep one width and sit in the
+   middle, so a part-filled row isn't pushed to the left. */
+@media (min-width: 560px) {
+  .grid { display: flex; flex-wrap: wrap; justify-content: center; }
+  .grid > .card { flex: 0 0 240px; }
+}
 
 .card {
   position: relative;
@@ -863,3 +869,11 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
    under them; only the visible sets themselves take the pointer. */
 #tv, #radio { pointer-events: none; }
 #tv > *, #radio > * { pointer-events: auto; }
+
+/* "New tab": the running game takes over this whole tab (so nothing is lost)
+   and the site is opened again in a new one. */
+.tabbed, .tabbed body { overflow: hidden; }
+.tabbed .player-main { transform: none !important; }
+.tabbed #player-stage { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; margin: 0; }
+.tabbed #player-stage.page iframe { inset: 0; width: 100%; height: 100%; transform: none; }
+.tabbed dialog#player { z-index: 60; }

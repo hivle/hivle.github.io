@@ -384,6 +384,30 @@ var leftDock = (function () {
   });
   applySound();
 
+  // New tab. A running game can't be handed to another tab without starting
+  // again, so the tabs swap jobs instead: the game fills this tab, keeping its
+  // progress, and the site opens in a new one. Back returns to the window.
+  var siteTitle = document.title;
+  function fillTab(yes) {
+    document.documentElement.classList.toggle('tabbed', yes);
+    document.title = yes ? (title.textContent || siteTitle) : siteTitle;
+    var frame = stage.querySelector('iframe');
+    if (yes && frame) frame.focus();
+  }
+  openLink.addEventListener('click', function (event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !stage.querySelector('iframe')) return;
+    event.preventDefault();
+    var site = window.open('/#home', '_blank');
+    if (site) site.opener = null;
+    try { history.pushState({ tabbed: true }, '', openLink.href); } catch (e) {}
+    fillTab(true);
+  });
+  window.addEventListener('popstate', function (event) {
+    var want = !!(event.state && event.state.tabbed);
+    if (want && !(dialog.open && stage.querySelector('iframe'))) { location.reload(); return; }
+    fillTab(want);
+  });
+
   var fullButton = document.getElementById('player-full');
   if (!stage.requestFullscreen) fullButton.hidden = true;
   fullButton.addEventListener('click', function () {
@@ -407,7 +431,7 @@ var leftDock = (function () {
     dialog.close();
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && dialog.open && !document.fullscreenElement) dialog.close();
+    if (event.key === 'Escape' && dialog.open && !document.fullscreenElement && !document.documentElement.classList.contains('tabbed')) dialog.close();
   });
 
   // Show which game is being kept: its card gets a "Paused" label and its Play
