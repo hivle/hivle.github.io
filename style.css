@@ -342,6 +342,8 @@ footer .ico { width: 28px; height: 28px; display: block; }
 .mp3 { transform: translateX(calc(-100% + 34px)); transition: transform 0.35s ease-out; }
 #radio.open .mp3 { transform: translateX(12px); }
 #radio:not(.open) .mp3 { cursor: pointer; }
+.mp3 { touch-action: none; user-select: none; }      /* it can be dragged up and down the edge */
+.shell { cursor: ns-resize; }
 
 /* One long capsule lying on its side: a dark mirror face inside a chrome
    rim, with the buttons set into it and the display shining through. */
@@ -356,7 +358,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
   gap: 8px;
   height: 62px;
   box-sizing: border-box;
-  padding: 0 26px 0 14px;
+  padding: 0 28px 0 16px;
   background:
     linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 16%),
     linear-gradient(100deg, #2a3033 0, #07090a 22%, #050607 62%, #252b2f 80%, #0a0c0d 100%);
@@ -365,39 +367,62 @@ footer .ico { width: 28px; height: 28px; display: block; }
   box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 0.12), 0 0 0 1px #2c3232;
 }
 
-/* previous / play / next: chrome buttons sunk into the body */
-.transport { display: flex; align-items: center; gap: 4px; }
-.transport button {
-  width: 22px;
-  height: 22px;
+/* Chrome keys. Previous / next are the two ends of one see-saw bar, and the
+   round play key sits in a well in its middle. */
+.transport { position: relative; width: 88px; height: 46px; flex: none; }
+.rocker {
+  position: absolute;
+  inset: 11px 0;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #0c0e0e;
+  border-radius: 12px;
+  background: linear-gradient(#fdfefe, #c3caca 30%, #7d8687 52%, #a9b1b2 70%, #eef1f1);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), inset 0 1px 0 #fff;
+}
+.rocker button { flex: 1; padding: 0; color: #1b2020; background: none; border: 0; }
+.rocker button:hover { background: rgba(255, 255, 255, 0.45); }
+/* pressing one end tips the bar that way */
+.rocker button:active { background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.1)); }
+.rocker .ico { width: 10px; height: 10px; display: block; }
+#radio-prev .ico { margin: 0 auto 0 8px; transform: scaleX(-1); }
+#radio-next .ico { margin: 0 8px 0 auto; }
+#radio-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
   padding: 0;
   color: #1b2020;
-  background: radial-gradient(circle at 35% 30%, #fff, #b4bcbd 45%, #5d6667);
-  border: 1px solid #111;
+  background:
+    radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(#ffffff, #b9c1c2 40%, #6a7374 58%, #dfe4e4);
+  border: 1px solid #0c0e0e;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 1px 0 2px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 3px #07090a, 0 0 0 4px rgba(255, 255, 255, 0.25), inset 0 1px 0 #fff;
 }
-.transport button:hover { filter: brightness(1.15); }
-.transport button:active { transform: scale(0.92); filter: brightness(0.85); }
-.transport .ico { width: 10px; height: 10px; display: block; margin: auto; }
-#radio-prev .ico { transform: scaleX(-1); }
-.transport #radio-play { width: 34px; height: 34px; }
-.transport #radio-play .ico { width: 13px; height: 13px; }
+#radio-play:hover { filter: brightness(1.12); }
+#radio-play:active { transform: scale(0.94); filter: brightness(0.85); }
+#radio-play .ico { width: 13px; height: 13px; display: block; margin: auto; }
 
-.domes { display: grid; gap: 7px; }
-.domes button {
-  width: 15px;
-  height: 15px;
-  padding: 0;
-  font: bold 11px/13px var(--mono);
-  color: #20262a;
-  background: radial-gradient(circle at 35% 30%, #fff, #aeb6b8 45%, #4d5557);
-  border: 1px solid #111;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+/* volume: one slim upright see-saw, + on top and - below */
+.domes {
+  display: grid;
+  width: 18px;
+  height: 46px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #0c0e0e;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #eef1f1, #aeb6b7 35%, #6f7879 60%, #d9dede);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
 }
-.domes button:hover { filter: brightness(1.2); }
-.domes button:active { transform: scale(0.88); }
+.domes button { padding: 0; font: bold 12px/1 var(--mono); color: #1b2020; background: none; border: 0; }
+.domes button + button { border-top: 1px solid rgba(0, 0, 0, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.domes button:hover { background: rgba(255, 255, 255, 0.45); }
+.domes button:active { background: rgba(0, 0, 0, 0.3); }
 
 /* the display: no frame, just fine icy dots glowing out of the mirror */
 #radio-lcd {

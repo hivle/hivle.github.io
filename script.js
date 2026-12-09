@@ -648,10 +648,46 @@
   }
   // The arrow on the round end slides it in and out; while it is tucked
   // away, clicking any part that still shows slides it out too.
+  var dragged = false;
   device.addEventListener('click', function (event) {
+    if (dragged) { dragged = false; return; }      // that was a drag, not a click
     if (!open) setOpen(true);
     else if (event.target === hideButton) setOpen(false);
   });
+
+  // Drag the body up or down to park it anywhere along the left edge.
+  // The spot is remembered as a share of the window's height.
+  var spot = 0.02, grab = null;
+  try { var kept = parseFloat(localStorage.getItem('radioSpot')); if (kept >= 0 && kept <= 1) spot = kept; } catch (e) {}
+  function park() {
+    var room = Math.max(0, window.innerHeight - device.offsetHeight - 16);
+    box.style.bottom = 8 + Math.round(spot * room) + 'px';
+  }
+  device.addEventListener('pointerdown', function (event) {
+    if (event.button || (event.target.closest('button, a') && event.target !== hideButton)) return;
+    grab = { y: event.clientY, bottom: parseFloat(box.style.bottom) || 0, id: event.pointerId, moving: false };
+  });
+  window.addEventListener('pointermove', function (event) {
+    if (!grab) return;
+    var by = grab.y - event.clientY;
+    if (!grab.moving && Math.abs(by) < 5) return;
+    grab.moving = true;
+    var room = Math.max(1, window.innerHeight - device.offsetHeight - 16);
+    spot = Math.max(0, Math.min(1, (grab.bottom + by - 8) / room));
+    park();
+  });
+  function letGo() {
+    if (!grab) return;
+    if (grab.moving) {
+      dragged = true;
+      setTimeout(function () { dragged = false; }, 0);
+      try { localStorage.setItem('radioSpot', spot.toFixed(3)); } catch (e) {}
+    }
+    grab = null;
+  }
+  window.addEventListener('pointerup', letGo);
+  window.addEventListener('pointercancel', letGo);
+  window.addEventListener('resize', park);
 
   function start() {
     playing = true;
@@ -733,4 +769,5 @@
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
   show();
+  park();
 })();

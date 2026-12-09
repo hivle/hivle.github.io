@@ -375,15 +375,7 @@
       <!-- one body, with every button set into it and the display shining
            through its dark mirror face -->
       <div class="shell">
-        <div class="transport">
-          <button type="button" id="radio-prev" aria-label="Previous station" title="Previous station"><svg class="ico"><use href="#i-skip"/></svg></button>
-          <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
-          <button type="button" id="radio-next" aria-label="Next station" title="Next station"><svg class="ico"><use href="#i-skip"/></svg></button>
-        </div>
-        <div class="domes">
-          <button type="button" id="radio-up" aria-label="Volume up" title="Volume up">+</button>
-          <button type="button" id="radio-down" aria-label="Volume down" title="Volume down">&minus;</button>
-        </div>
+        <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">nightride.fm</a>
         <!-- Drawn by script.js one dot at a time. The same words are kept as
              plain text below it for screen readers. -->
         <canvas id="radio-lcd" width="160" height="38" aria-hidden="true"></canvas>
@@ -391,7 +383,19 @@
           <span id="radio-state">STOP</span> <span id="radio-num">1/5</span>
           <span id="radio-name">RADIO</span> <span id="radio-song">press play</span>
         </div>
-        <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">nightride.fm</a>
+        <!-- chrome keys: a see-saw bar for previous / next with the round
+             play key sitting in its middle, and a slim see-saw for volume -->
+        <div class="transport">
+          <div class="rocker">
+            <button type="button" id="radio-prev" aria-label="Previous station" title="Previous station"><svg class="ico"><use href="#i-skip"/></svg></button>
+            <button type="button" id="radio-next" aria-label="Next station" title="Next station"><svg class="ico"><use href="#i-skip"/></svg></button>
+          </div>
+          <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
+        </div>
+        <div class="domes">
+          <button type="button" id="radio-up" aria-label="Volume up" title="Volume up">+</button>
+          <button type="button" id="radio-down" aria-label="Volume down" title="Volume down">&minus;</button>
+        </div>
         <button type="button" id="radio-hide" aria-label="Radio" aria-expanded="false" title="Radio">&lsaquo;</button>
       </div>
     </div>
