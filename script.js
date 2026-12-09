@@ -773,8 +773,8 @@
 })();
 
 // Prompt: the title line at the top types a few lines, like the green text at
-// the start of The Matrix, then settles on the last one. It plays once per
-// visit; clicking it skips to the end. Edit the wording here.
+// the start of The Matrix, then settles on the last one. It plays every time
+// the page loads; clicking it skips to the end. Edit the wording here.
 (function () {
   var LINES = [
     'wake up, player...',
@@ -786,9 +786,7 @@
   if (!text) return;
   var last = LINES[LINES.length - 1];
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var seen = false;
-  try { seen = sessionStorage.getItem('promptSeen') === 'yes'; sessionStorage.setItem('promptSeen', 'yes'); } catch (e) {}
-  if (still || seen) { text.textContent = last; return; }
+  if (still) { text.textContent = last; return; }
 
   var line = 0, shown = 0, timer = null;
   function finish() { clearTimeout(timer); timer = null; text.textContent = last; }
