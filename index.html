@@ -372,25 +372,28 @@
   <aside id="radio" aria-label="Radio" hidden>
     <button type="button" class="btn" id="radio-open" aria-expanded="false"><span>Radio</span></button>
     <div class="mp3" id="radio-device">
-      <span class="mp3-label">Radio</span>
-      <button type="button" id="radio-hide" aria-label="Put the radio away" title="Put away">_</button>
-      <!-- The little screen: black with white dot letters, drawn by script.js
-           one dot at a time. The same words are kept as plain text below it
-           for screen readers. -->
-      <canvas id="radio-lcd" width="64" height="44" aria-hidden="true"></canvas>
-      <div class="sr-only" aria-live="polite">
-        <span id="radio-state">STOP</span> <span id="radio-num">1/5</span>
-        <span id="radio-name">RADIO</span> <span id="radio-song">press play</span>
-      </div>
-      <!-- the keys -->
-      <div class="keys">
-        <button type="button" id="radio-up" aria-label="Volume up" title="Volume up">+</button>
+      <!-- the ridged knob on the end: previous / next station -->
+      <div class="jog">
         <button type="button" id="radio-prev" aria-label="Previous station" title="Previous station"><svg class="ico"><use href="#i-skip"/></svg></button>
-        <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
         <button type="button" id="radio-next" aria-label="Next station" title="Next station"><svg class="ico"><use href="#i-skip"/></svg></button>
-        <button type="button" id="radio-down" aria-label="Volume down" title="Volume down">&minus;</button>
       </div>
-      <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">nightride.fm</a>
+      <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
+      <!-- the mirror body, with the display shining through it -->
+      <div class="shell">
+        <div class="domes">
+          <button type="button" id="radio-up" aria-label="Volume up" title="Volume up">+</button>
+          <button type="button" id="radio-down" aria-label="Volume down" title="Volume down">&minus;</button>
+        </div>
+        <!-- Drawn by script.js one dot at a time. The same words are kept as
+             plain text below it for screen readers. -->
+        <canvas id="radio-lcd" width="160" height="38" aria-hidden="true"></canvas>
+        <div class="sr-only" aria-live="polite">
+          <span id="radio-state">STOP</span> <span id="radio-num">1/5</span>
+          <span id="radio-name">RADIO</span> <span id="radio-song">press play</span>
+        </div>
+        <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">nightride.fm</a>
+        <button type="button" id="radio-hide" aria-label="Put the radio away" title="Put away">&times;</button>
+      </div>
     </div>
   </aside>
 

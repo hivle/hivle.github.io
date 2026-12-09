@@ -345,81 +345,108 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #radio.on #radio-open { box-shadow: 0 3px 0 var(--dim), 0 0 16px rgba(0, 255, 65, 0.5); }
 #radio.open #radio-open, #radio:not(.open) .mp3 { display: none; }
 
-/* the body: a slim upright stick */
-.mp3 {
-  position: relative;
-  width: 152px;
-  padding: 22px 8px 14px;
-  box-sizing: border-box;
-  text-align: center;
-  background: linear-gradient(100deg, #2a2f2a, #121512 30%, #0a0c0a 75%, #1d211d);
-  border: 1px solid var(--dim);
-  border-radius: 12px 12px 26px 26px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 24px rgba(0, 0, 0, 0.8);
-}
-#radio.on .mp3 { border-color: var(--green); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 22px rgba(0, 255, 65, 0.35); }
-.mp3-label { position: absolute; top: 6px; left: 11px; font-size: 8px; font-weight: bold; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
-#radio-hide {
-  position: absolute;
-  top: 1px;
-  right: 6px;
-  padding: 0 6px 4px;
-  font: bold 13px/1 var(--mono);
-  color: var(--dim);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-#radio-hide:hover { color: var(--green); }
+/* A long chrome capsule lying on its side: ridged knob on the end, a play
+   tab, then the mirror body with the display shining through it. */
+.mp3 { display: flex; align-items: center; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8)); }
+#radio.on .mp3 { filter: drop-shadow(0 0 12px rgba(0, 255, 65, 0.45)); }
+.mp3 button { cursor: pointer; }
 
-/* the screen: every dot of the 64 x 44 picture is shown as a sharp square */
+.jog {
+  display: flex;
+  width: 40px;
+  height: 42px;
+  border-radius: 9px 4px 4px 9px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 4px),
+    linear-gradient(#f4f6f6, #9aa3a4 38%, #5d6667 60%, #c5cccc 88%, #7c8586);
+  border: 1px solid #2c3232;
+  border-right: 0;
+}
+.jog button { flex: 1; padding: 0; color: #1b2020; background: none; border: 0; }
+.jog button:hover { background: rgba(255, 255, 255, 0.35); }
+.jog button:active { background: rgba(0, 0, 0, 0.25); }
+.jog .ico { width: 11px; height: 11px; display: block; margin: auto; }
+#radio-prev .ico { transform: scaleX(-1); }
+
+#radio-play {
+  width: 32px;
+  height: 52px;
+  padding: 0;
+  color: #1b2020;
+  background: linear-gradient(#fbfcfc, #b4bcbd 35%, #747d7e 62%, #d5dada 90%);
+  border: 1px solid #2c3232;
+  border-radius: 12px 3px 3px 12px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+#radio-play:hover { filter: brightness(1.12); }
+#radio-play:active { filter: brightness(0.85); }
+#radio-play .ico { width: 13px; height: 13px; display: block; margin: auto; }
+
+.shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 62px;
+  box-sizing: border-box;
+  padding: 0 26px 0 10px;
+  /* dark mirror with a bright streak, inside a chrome rim */
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 16%),
+    linear-gradient(100deg, #2a3033 0, #07090a 22%, #050607 62%, #252b2f 80%, #0a0c0d 100%);
+  border: 2px solid #c9d0d1;
+  border-left-width: 1px;
+  border-radius: 6px 31px 31px 6px;
+  box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 0.12), 0 0 0 1px #2c3232;
+}
+.domes { display: grid; gap: 7px; }
+.domes button {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  font: bold 11px/13px var(--mono);
+  color: #20262a;
+  background: radial-gradient(circle at 35% 30%, #fff, #aeb6b8 45%, #4d5557);
+  border: 1px solid #111;
+  border-radius: 50%;
+}
+.domes button:hover { filter: brightness(1.2); }
+.domes button:active { transform: scale(0.88); }
+
+/* the display: no frame, just fine icy dots glowing out of the mirror */
 #radio-lcd {
   display: block;
-  width: 134px;      /* 64 dots, each exactly 2 x 2, plus the border */
-  margin: 0 auto;
-  height: auto;
-  box-sizing: border-box;
-  background: #000;
-  border: 3px solid #000;
-  outline: 1px solid #3a403a;
-  border-radius: 2px;
+  width: 160px;
+  height: 38px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  filter: drop-shadow(0 0 2px rgba(120, 190, 255, 0.7));
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* the keys: separate buttons in a cross, play in the middle */
-.keys {
-  display: grid;
-  grid-template-columns: 32px 40px 32px;
-  grid-template-rows: 26px 40px 26px;
-  gap: 5px;
-  justify-content: center;
-  margin: 16px 0 10px;
+#radio-credit {
+  writing-mode: vertical-rl;
+  font-size: 6px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8e979a;
+  text-decoration: none;
 }
-.keys button {
-  padding: 0;
-  font: bold 15px/1 var(--mono);
-  color: var(--mid);
-  background: linear-gradient(#2b312b, #151915);
-  border: 1px solid #000;
-  border-radius: 5px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 #000;
-  cursor: pointer;
+#radio-credit:hover { color: #fff; }
+#radio-hide {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 4px 3px;
+  font: bold 11px/1 var(--mono);
+  color: #aeb6b8;
+  background: none;
+  border: 0;
 }
-.keys button:hover { color: var(--green); }
-.keys button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
-.keys .ico { width: 12px; height: 12px; display: block; margin: auto; }
-#radio-up { grid-area: 1 / 2; }
-#radio-prev { grid-area: 2 / 1; }
-#radio-prev .ico { transform: scaleX(-1); }
-#radio-play { grid-area: 2 / 2; color: #000; background: var(--green); border-radius: 50%; box-shadow: 0 2px 0 var(--dim); }
-#radio-play:hover { color: #000; filter: brightness(1.15); }
-#radio-play .ico { width: 14px; height: 14px; }
-#radio-next { grid-area: 2 / 3; }
-#radio-down { grid-area: 3 / 2; }
-#radio-credit { font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); text-decoration: none; }
-#radio-credit:hover { color: var(--green); }
+#radio-hide:hover { color: #fff; }
 
 /* ---------- Game player ---------- */
 dialog {

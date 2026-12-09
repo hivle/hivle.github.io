@@ -555,6 +555,7 @@
   // ---- The screen. Letters are drawn dot by dot from this old 5 x 7 dot
   // font (characters space to ~, five columns each, one hex byte a column),
   // so they look like a real little display instead of smooth web text.
+  // The display is 160 x 38 dots.
   var FONT = '000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C00' +
     '2A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D33' +
     '1814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414' +
@@ -574,9 +575,33 @@
     if (text.normalize) text = text.normalize('NFD').replace(/[̀-ͯ]/g, '');
     return text.replace(/[^ -~]/g, '?');
   }
-  function write(text, x, y) {         // six dots across per letter
+  // Each letter is enlarged to 10 x 16 dots with its slanted strokes filled
+  // in a step finer (the old "Scale2x" trick), then kept for next time.
+  var glyphs = {};
+  function glyph(code) {
+    if (glyphs[code]) return glyphs[code];
+    var at = (code - 32) * 10, on = function (c, r) {
+      return c >= 0 && c < 5 && r >= 0 && r < 8 && (parseInt(FONT.substr(at + c * 2, 2), 16) >> r & 1) === 1;
+    };
+    var dots = [];
+    for (var c = 0; c < 5; c++) for (var r = 0; r < 8; r++) {
+      var p = on(c, r), up = on(c, r - 1), down = on(c, r + 1), left = on(c - 1, r), right = on(c + 1, r);
+      if (left === up && left !== down && up !== right ? up : p) dots.push([2 * c, 2 * r]);
+      if (up === right && up !== left && right !== down ? right : p) dots.push([2 * c + 1, 2 * r]);
+      if (down === left && down !== right && left !== up ? left : p) dots.push([2 * c, 2 * r + 1]);
+      if (right === down && right !== up && down !== left ? down : p) dots.push([2 * c + 1, 2 * r + 1]);
+    }
+    return (glyphs[code] = dots);
+  }
+  function write(text, x, y) {         // twelve dots across per letter
+    for (var i = 0; i < text.length; i++, x += 12) {
+      if (x <= -12 || x >= W) continue;
+      var dots = glyph(text.charCodeAt(i));
+      for (var d = 0; d < dots.length; d++) pen.fillRect(x + dots[d][0], y + dots[d][1], 1, 1);
+    }
+  }
+  function small(text, x, y) {         // the same font at its own size, for the tiny corner readout
     for (var i = 0; i < text.length; i++, x += 6) {
-      if (x <= -6 || x >= W) continue;
       var at = (text.charCodeAt(i) - 32) * 10;
       for (var col = 0; col < 5; col++) {
         var bits = parseInt(FONT.substr(at + col * 2, 2), 16);
@@ -585,33 +610,39 @@
     }
   }
   var songText = 'press play', slide = 0, slider = null;
+  var TEXT = 120;                      // dots across for the two lines of words
+  function line(text, y) {             // a line too long for its space slides along
+    var wide = text.length * 12;
+    if (wide <= TEXT) { write(text, 0, y); return; }
+    var loop = wide + 36;
+    write(text, -(slide % loop), y);
+    write(text, -(slide % loop) + loop, y);
+  }
+  function tooLong() {
+    return Math.max(songText.length, STATIONS[current][0].length) * 12 > TEXT;
+  }
   function draw() {
-    pen.fillStyle = '#000';
-    pen.fillRect(0, 0, W, H);
-    pen.fillStyle = '#f2f2ee';
-    // top line: play or stop mark, station number
-    if (playing) { for (var i = 0; i < 4; i++) pen.fillRect(2 + i, 2 + i, 1, 7 - 2 * i); }
-    else pen.fillRect(2, 3, 5, 5);
-    var num = (current + 1) + '/' + STATIONS.length;
-    write(num, W - 2 - num.length * 6, 1);
-    pen.fillRect(0, 10, W, 1);
-    // station name, centred
-    var name = plain(STATIONS[current][0].toUpperCase()).slice(0, 10);
-    write(name, Math.round((W - name.length * 6 + 1) / 2), 13);
-    // song: slides along when it is too long for the screen
-    var wide = songText.length * 6;
-    if (wide <= W - 2) write(songText, Math.round((W - wide + 1) / 2), 23);
-    else {
-      var loop = wide + 24;
-      write(songText, 2 - slide % loop, 23);
-      write(songText, 2 - slide % loop + loop, 23);
-    }
-    // volume: ten little blocks
-    write('VOL', 1, 35);
-    for (var v = 0; v < 10; v++) {
-      if (v < Math.round(level / 10)) pen.fillRect(22 + v * 4, 36, 3, 6);
-      else pen.fillRect(22 + v * 4, 41, 3, 1);
-    }
+    pen.clearRect(0, 0, W, H);
+    pen.fillStyle = '#d9ecff';
+    // left: station name over the song
+    pen.save();
+    pen.beginPath();
+    pen.rect(0, 0, TEXT, H);
+    pen.clip();
+    line(plain(STATIONS[current][0].toUpperCase()), 1);
+    line(songText, 21);
+    pen.restore();
+    // right corner: play or stop mark, station number, volume
+    var x = TEXT + 6;
+    if (playing) { for (var i = 0; i < 4; i++) pen.fillRect(x + i, 2 + i, 1, 7 - 2 * i); }
+    else pen.fillRect(x, 3, 5, 5);
+    small((current + 1) + '/' + STATIONS.length, x + 9, 1);
+    pen.fillRect(x, 24, 31, 1);        // volume: an outlined bar that fills up
+    pen.fillRect(x, 33, 31, 1);
+    pen.fillRect(x, 24, 1, 10);
+    pen.fillRect(x + 30, 24, 1, 10);
+    pen.fillRect(x + 31, 27, 2, 4);
+    for (var v = 0; v < Math.round(level / 10); v++) pen.fillRect(x + 2 + v * 3 - (v > 4 ? 1 : 0), 26, 2, 6);
   }
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function say(text) {
@@ -620,8 +651,8 @@
     slide = 0;
     clearInterval(slider);
     slider = null;
-    if (songText.length * 6 > W - 2 && open && !still) {
-      slider = setInterval(function () { slide++; draw(); }, 70);
+    if (tooLong() && open && !still) {
+      slider = setInterval(function () { slide++; draw(); }, 35);
     }
     draw();
   }
