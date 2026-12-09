@@ -886,10 +886,13 @@ var leftDock = (function () {
 // or a live stream: paste it exactly as copied from the browser.
 // Nothing is fetched from YouTube until the TV is switched on.
 (function () {
+  // Each channel is a name and one YouTube link, or a list of links that play
+  // one after another and go round again.
   var CHANNELS = [
-    // ['Channel name', 'https://www.youtube.com/watch?v=...'],
-    ['Channel 1', 'https://www.youtube.com/watch?v=iSIP65HQ-iA']      // placeholder
+    // ['Channel name', ['https://www.youtube.com/watch?v=...', 'https://...']],
+    ['Liminal', ['https://www.youtube.com/watch?v=iSIP65HQ-iA']]
   ];
+  CHANNELS.forEach(function (c) { if (typeof c[1] === 'string') c[1] = [c[1]]; });
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
@@ -1023,31 +1026,52 @@ var leftDock = (function () {
     } catch (e) { hiss = null; }
   }
 
-  // The player address for a pasted YouTube link (the no-cookie player).
-  // Where the viewer got to in each video, so switching the TV on again
-  // carries on from there (and wraps round at the end) instead of restarting.
-  var places = {};
-  try { places = JSON.parse(localStorage.getItem('tvPlaces')) || {}; } catch (e) {}
-  function keepPlaces() { try { localStorage.setItem('tvPlaces', JSON.stringify(places)); } catch (e) {} }
+  // Channels behave like broadcasts. For each one the TV notes which video
+  // was on, how far in, and when; coming back later (TV off, another channel,
+  // page shut) it works out what "is on now" by adding the time gone by and
+  // moving on through the list. A channel never seen before starts on a
+  // random video at a random moment, as if tuning in part-way through.
+  // places = { lengths: { link: seconds }, spots: { channel name: { i, t, at } } }
+  var places = { lengths: {}, spots: {} };
+  try {
+    var keptPlaces = JSON.parse(localStorage.getItem('tvPlaces2'));
+    if (keptPlaces && keptPlaces.lengths && keptPlaces.spots) places = keptPlaces;
+  } catch (e) {}
+  function keepPlaces() { try { localStorage.setItem('tvPlaces2', JSON.stringify(places)); } catch (e) {} }
   setInterval(function () { if (on && running) keepPlaces(); }, 5000);
   window.addEventListener('pagehide', keepPlaces);
-  function place(link) {
-    var p = places[link];
-    if (!p || !(p.t > 0)) return 0;
-    // The channel "kept playing" while the TV was off or the page was shut:
-    // add the time that has gone by since the place was noted.
-    var t = p.t + (p.at ? Math.max(0, Date.now() - p.at) / 1000 : 0);
-    return Math.floor(p.d > 5 ? t % p.d : t);
+  var item = 0;              // which video of the channel's list is on
+  var jumpIn = false;        // waiting to learn the video's length for a random start
+  function randomStart(length) { return Math.floor(Math.random() * length * 0.85); }
+  // What is on this channel now: { i: video in the list, t: seconds in }
+  function onNow() {
+    var links = CHANNELS[channel][1], spot = places.spots[CHANNELS[channel][0]];
+    jumpIn = false;
+    if (!spot || !(spot.i < links.length)) {
+      var i = Math.floor(Math.random() * links.length), length = places.lengths[links[i]];
+      jumpIn = !(length > 5);
+      return { i: i, t: length > 5 ? randomStart(length) : 0 };
+    }
+    var at = { i: spot.i, t: spot.t + Math.max(0, Date.now() - spot.at) / 1000 };
+    for (var turns = 0; turns < 5000; turns++) {
+      var len = places.lengths[links[at.i]];
+      if (!(len > 5) || at.t < len) break;
+      if (links.length === 1) { at.t %= len; break; }
+      at.t -= len;
+      at.i = (at.i + 1) % links.length;
+    }
+    return { i: at.i, t: Math.floor(at.t) };
   }
 
-  function address(link) {
+  // The player address for a pasted YouTube link (the no-cookie player).
+  function address(link, from, alone) {
     var list = /[?&]list=([\w-]+)/.exec(link);
     var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
     var base = 'https://www.youtube-nocookie.com/embed/';
     var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
-    var from = place(link);
     if (from > 2) options += '&start=' + from;
-    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '&loop=1&playlist=' + video[1]);
+    // a channel with one video just goes round; a longer list moves on itself
+    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : alone ? '&loop=1&playlist=' + video[1] : '');
     if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
     return '';
   }
@@ -1076,7 +1100,7 @@ var leftDock = (function () {
   function tell(command, value) {       // talk to the YouTube player inside the frame
     var frame = frameBox.querySelector('iframe');
     if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [value] }), '*');
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [].concat(value) }), '*');
     }
   }
   // The player says when the video is really running. The snow stays until a
@@ -1088,10 +1112,24 @@ var leftDock = (function () {
     var state;
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
     var info = data.info;
-    if (info && on && CHANNELS[channel]) {          // note how far in we are
-      var p = places[CHANNELS[channel][1]] || (places[CHANNELS[channel][1]] = { t: 0, d: 0 });
-      if (typeof info.currentTime === 'number') { p.t = info.currentTime; p.at = Date.now(); }
-      if (info.duration > 0) p.d = info.duration;
+    if (info && on && CHANNELS[channel]) {          // note what is on and how far in
+      var links = CHANNELS[channel][1], link = links[item];
+      if (info.duration > 0) {
+        places.lengths[link] = info.duration;
+        if (jumpIn) {                  // first sight of this channel: tune in part-way through
+          jumpIn = false;
+          tell('seekTo', [randomStart(info.duration), true]);
+          return;
+        }
+      }
+      if (typeof info.currentTime === 'number' && !jumpIn) {
+        places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
+      }
+      if (state === 0 && links.length > 1) {         // the video ended: on to the next
+        places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
+        tune(true);
+        return;
+      }
     }
     if (state === 1 && !running) {
       running = true;
@@ -1099,16 +1137,19 @@ var leftDock = (function () {
       tuneTimer = setTimeout(function () { snowOn(false); }, 3500);
     }
   });
-  function tune() {
+  function tune(next) {                 // next: the channel is moving on to its next video
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
     running = false;
+    var wasMuted = muted;
     muted = false;
     if (!on) { snowOn(false); osd.textContent = ''; return; }
     snowOn(true);                       // snow between channels
     if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
-    say('CH ' + (channel < 9 ? '0' : '') + (channel + 1) + '  ' + CHANNELS[channel][0].toUpperCase());
-    var src = address(CHANNELS[channel][1]);
+    if (!next) say('CH ' + (channel < 9 ? '0' : '') + (channel + 1) + '  ' + CHANNELS[channel][0].toUpperCase());
+    var now = onNow();
+    item = now.i;
+    var src = address(CHANNELS[channel][1][item], now.t, CHANNELS[channel][1].length === 1);
     if (!src) { say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
     frame.title = CHANNELS[channel][0];
@@ -1120,6 +1161,7 @@ var leftDock = (function () {
       frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
       tell('setVolume', volume);
       tell('playVideo');
+      if (next && wasMuted) { muted = true; tell('mute'); }
       // A browser that won't start it with sound: start it silent instead
       // (VOL + brings the sound back), then show the picture whatever happened.
       tuneTimer = setTimeout(function () {
