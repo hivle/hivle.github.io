@@ -839,10 +839,11 @@
   var pen = snow.getContext('2d');
   box.hidden = false;
 
-  var open = false, on = false, channel = 0, volume = 60, big = false;
+  var open = window.innerWidth >= 900, on = false, channel = 0, volume = 60, big = false;
   var snowTimer = null, osdTimer = null, tuneTimer = null;
   try {
-    open = localStorage.getItem('tvOpen') === 'yes';
+    var wasOpen = localStorage.getItem('tvOpen');
+    if (wasOpen) open = wasOpen === 'yes';
     var ch = parseInt(localStorage.getItem('tvChannel'), 10);
     if (ch >= 0 && ch < CHANNELS.length) channel = ch;
     var v = parseInt(localStorage.getItem('tvVolume'), 10);
@@ -854,7 +855,7 @@
     var list = /[?&]list=([\w-]+)/.exec(link);
     var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
     var base = 'https://www.youtube-nocookie.com/embed/';
-    var options = 'autoplay=1&controls=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
+    var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
     if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '&loop=1&playlist=' + video[1]);
     if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
     return '';
@@ -865,10 +866,38 @@
     clearTimeout(osdTimer);
     if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
   }
-  function snowOn(yes) {                // "snow": the hiss picture of an empty channel
+
+  // The hiss that goes with the snow: plain noise made in the browser.
+  var audio = null, hiss = null, hissGain = null;
+  function hissOn(yes) {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; }
+    if (!yes) return;
+    try {
+      if (!audio) audio = new Context();
+      if (audio.state === 'suspended') audio.resume();
+      var buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), data = buffer.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      hiss = audio.createBufferSource();
+      hiss.buffer = buffer;
+      hiss.loop = true;
+      var soften = audio.createBiquadFilter();
+      soften.type = 'lowpass';
+      soften.frequency.value = 5000;
+      hissGain = audio.createGain();
+      hissGain.gain.value = 0.12 * volume / 100;
+      hiss.connect(soften);
+      soften.connect(hissGain);
+      hissGain.connect(audio.destination);
+      hiss.start();
+    } catch (e) { hiss = null; }
+  }
+  function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     clearInterval(snowTimer);
     snowTimer = null;
+    hissOn(yes);
     if (!yes) return;
     snowTimer = setInterval(function () {
       var picture = pen.createImageData(snow.width, snow.height), data = picture.data;
@@ -886,23 +915,39 @@
       frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [value] }), '*');
     }
   }
+  // The player says when the video is really running. The snow stays until a
+  // moment after that, so YouTube's own title and buttons are never seen.
+  window.addEventListener('message', function (event) {
+    var frame = frameBox.querySelector('iframe');
+    if (!frame || event.source !== frame.contentWindow || typeof event.data !== 'string') return;
+    var state;
+    try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
+    if (state === 1 && box.classList.contains('snow')) {
+      clearTimeout(tuneTimer);
+      tuneTimer = setTimeout(function () { snowOn(false); }, 3500);
+    }
+  });
   function tune() {
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
     if (!on) { snowOn(false); osd.textContent = ''; return; }
-    snowOn(true);                       // a burst of snow between channels
+    snowOn(true);                       // snow between channels
     if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
     say('CH ' + (channel < 9 ? '0' : '') + (channel + 1) + '  ' + CHANNELS[channel][0].toUpperCase());
     var src = address(CHANNELS[channel][1]);
     if (!src) { say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
     frame.title = CHANNELS[channel][0];
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.tabIndex = -1;
+    frame.allow = 'autoplay; encrypted-media';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.src = src;
     frame.addEventListener('load', function () {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
       tell('setVolume', volume);
-      tuneTimer = setTimeout(function () { tell('setVolume', volume); snowOn(false); }, 700);
+      tell('playVideo');
+      // if the player never reports in, show the picture anyway
+      tuneTimer = setTimeout(function () { snowOn(false); }, 9000);
     });
     frameBox.appendChild(frame);
   }
@@ -944,6 +989,7 @@
     volume = Math.max(0, Math.min(100, volume + by));
     try { localStorage.setItem('tvVolume', volume); } catch (e) {}
     tell('setVolume', volume);
+    if (hissGain) hissGain.gain.value = 0.12 * volume / 100;
     say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'));
   }
   document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
