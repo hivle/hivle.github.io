@@ -890,7 +890,17 @@ var leftDock = (function () {
   // one after another and go round again.
   var CHANNELS = [
     // ['Channel name', ['https://www.youtube.com/watch?v=...', 'https://...']],
-    ['Liminal', ['https://www.youtube.com/watch?v=iSIP65HQ-iA']],
+    ['Liminal', [
+      'https://www.youtube.com/watch?v=iSIP65HQ-iA',
+      'https://www.youtube.com/watch?v=E_sadQXCuf0',
+      'https://www.youtube.com/watch?v=2NI9_0I3f-I',
+      'https://www.youtube.com/watch?v=isDAjb45xhw',
+      'https://www.youtube.com/watch?v=4V7Mt_TcFjM',
+      'https://www.youtube.com/watch?v=w0PkUdrSUTI',
+      'https://www.youtube.com/watch?v=Nlri-N9bt00',
+      'https://www.youtube.com/watch?v=H4dGpz6cnHo',
+      'https://www.youtube.com/watch?v=rEzF0zLKI-Y'
+    ]],
     ['Music', [
       'https://www.youtube.com/watch?v=LKLnifIvnDQ',
       'https://www.youtube.com/watch?v=bQ8YAv2rcQU',
@@ -1120,7 +1130,10 @@ var leftDock = (function () {
     return '';
   }
 
-  function say(text, stay) {            // green letters in the corner of the picture
+  // Green letters on the picture: the channel number top right, and sound
+  // messages (low) in the middle at the bottom.
+  function say(text, stay, low) {
+    osd.classList.toggle('low', !!low);
     osd.textContent = text;
     clearTimeout(osdTimer);
     if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
@@ -1261,7 +1274,7 @@ var leftDock = (function () {
     if (!on) { snowOn(false); osd.textContent = ''; return; }
     snowOn(true);                       // snow between channels
     if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
-    if (!next) say('CH ' + (channel < 9 ? '0' : '') + (channel + 1) + '  ' + CHANNELS[channel][0].toUpperCase());
+    if (!next) say((channel < 9 ? '0' : '') + (channel + 1));
     var now = onNow();
     item = now.i;
     var src = address(CHANNELS[channel][1][item], now.t, CHANNELS[channel][1].length === 1);
@@ -1281,7 +1294,7 @@ var leftDock = (function () {
       // A browser that won't start it with sound: start it silent instead
       // (VOL + brings the sound back), then show the picture whatever happened.
       tuneTimer = setTimeout(function () {
-        if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true); }
+        if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true, true); }
         tuneTimer = setTimeout(function () { snowOn(false); }, 4000);
       }, 5000);
     });
@@ -1347,7 +1360,7 @@ var leftDock = (function () {
     if (muted && by > 0) { muted = false; tell('unMute'); }
     tell('setVolume', volume);
     if (hissGain) hissGain.gain.value = 0.12 * volume / 100;
-    say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'));
+    say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'), false, true);
   }
   document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
   document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });

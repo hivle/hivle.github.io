@@ -632,14 +632,17 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv-osd {
   position: absolute;
   z-index: 4;
-  top: 8px;
-  right: 12px;
-  font: bold 13px/1 var(--mono);
+  /* inside the glass, clear of its bowed corners */
+  top: 9%;
+  right: 8%;
+  font: bold calc(20px * var(--k, 1))/1 var(--mono);
   letter-spacing: 0.05em;
   color: #39ff5a;
   text-shadow: 0 0 6px #39ff5a, 1px 1px 0 #000;
   pointer-events: none;
 }
+
+#tv-osd.low { top: auto; right: auto; bottom: 10%; left: 50%; transform: translateX(-50%); font-size: calc(13px * var(--k, 1)); white-space: nowrap; }
 
 /* the side panel: speaker slots and chunky plastic buttons */
 .tv-panel { display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); width: calc(58px * var(--k)); font-size: calc(9px * var(--k)); color: #8d8f91; letter-spacing: 0.08em; }
