@@ -35,7 +35,9 @@
     controlsList.textContent = '';
     if (controls) controlsList.appendChild(controls.content.cloneNode(true));
     dialog.classList.toggle('no-guide', !controls);
-    showGuide(false);
+    // Phones start with the guide closed (it covers the game); computers
+    // show it unless it was switched off last time.
+    showGuide(wide.matches && guideWanted);
 
     markKept(false);        // being played again, or replaced by another game
     var frame = stage.querySelector('iframe');
@@ -91,15 +93,75 @@
   }
   if (window.ResizeObserver) new ResizeObserver(zoomPage).observe(stage);
 
+  // Computers have room for a panel beside the game, so the sound controls and
+  // the New tab link live there; on a phone they go back into the title bar.
+  var wide = window.matchMedia('(min-width: 820px)');
+  function placeControls() {
+    var soundBox = document.getElementById('player-sound-box');
+    var closeButton = document.getElementById('player-close');
+    if (wide.matches) {
+      var row = document.getElementById('player-sound-row');
+      row.appendChild(soundBox);
+      row.appendChild(openLink);
+    } else {
+      closeButton.parentNode.insertBefore(soundBox, closeButton);
+      closeButton.parentNode.insertBefore(openLink, closeButton);
+    }
+  }
+  placeControls();
+  if (wide.addEventListener) wide.addEventListener('change', placeControls);
+
   // Small screens: the Controls button lays the guide over the game.
   var helpButton = document.getElementById('player-help');
   function showGuide(on) {
     dialog.classList.toggle('show-guide', on);
     helpButton.setAttribute('aria-pressed', on);
   }
+  var guideWanted = true;
+  try { guideWanted = localStorage.getItem('playerGuide') !== 'off'; } catch (e) {}
   helpButton.addEventListener('click', function () {
-    showGuide(!dialog.classList.contains('show-guide'));
+    var on = !dialog.classList.contains('show-guide');
+    showGuide(on);
+    if (wide.matches) {
+      guideWanted = on;
+      try { localStorage.setItem('playerGuide', on ? 'on' : 'off'); } catch (e) {}
+    }
+    var frame = stage.querySelector('iframe');
+    if (frame && wide.matches) frame.focus();
   });
+
+  // Drag the title bar to move the player around the screen.
+  var bar = dialog.querySelector('.player-bar');
+  var moved = [0, 0], drag = null;
+  function moveTo(x, y) {
+    dialog.style.transform = '';
+    var box = dialog.querySelector('.player-main').getBoundingClientRect();
+    // keep the title bar reachable
+    x = Math.max(60 - box.right, Math.min(window.innerWidth - 60 - box.left, x));
+    y = Math.max(-box.top, Math.min(window.innerHeight - 40 - box.top, y));
+    moved = [x, y];
+    dialog.style.transform = x || y ? 'translate(' + x + 'px,' + y + 'px)' : '';
+  }
+  bar.addEventListener('pointerdown', function (event) {
+    if (event.button || event.target.closest('button, a, input')) return;
+    drag = [event.clientX - moved[0], event.clientY - moved[1]];
+    bar.setPointerCapture(event.pointerId);
+  });
+  bar.addEventListener('pointermove', function (event) {
+    if (drag) moveTo(event.clientX - drag[0], event.clientY - drag[1]);
+  });
+  function drop() {
+    if (!drag) return;
+    drag = null;
+    var frame = stage.querySelector('iframe');
+    if (frame) frame.focus();
+  }
+  bar.addEventListener('pointerup', drop);
+  bar.addEventListener('pointercancel', drop);
+  bar.addEventListener('dblclick', function (event) {
+    if (!event.target.closest('button, a, input')) moveTo(0, 0);      // back to the middle
+  });
+  window.addEventListener('resize', function () { moveTo(0, 0); });
 
   // Size buttons. The choice is remembered for next time.
   var guide = document.getElementById('player-guide');

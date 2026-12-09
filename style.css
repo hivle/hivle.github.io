@@ -333,27 +333,36 @@ dialog {
   /* --w / --h are set by script.js to the game's size, --scale by the size
      buttons. The game is made as big as asked but never bigger than the
      window allows, so nothing in the player ever needs scrolling.
-     --side is the width of the controls column beside the game. */
+     --side is the room kept beside the game for the controls panel,
+     --bars the room above and below it for the title bar and buttons. */
   --side: 0px;
-  --bars: 150px;      /* room for the title bar and the buttons under the game */
+  --bars: 150px;
   --fit: min(var(--w) * var(--scale, 1) * 1px, 100vw - 24px - var(--side), (100dvh - var(--bars)) * var(--w) / var(--h));
+  box-sizing: border-box;
   width: calc(var(--fit) + var(--side) + 2px);
-  min-width: min(340px, 100vw - 22px);
+  min-width: calc(min(340px, 100vw - 22px) + var(--side));
   max-width: none;
-  max-height: calc(100dvh - 20px);
-  padding: 0;
-  overflow: hidden;
-  background: #000;
+  max-height: none;
+  padding: 0 var(--side) 0 0;      /* the controls panel sits in this space */
+  overflow: visible;
+  background: none;
+  border: 0;
   color: var(--mid);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
+.player-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "bar" "stage" "settings";
+}
+.player-main, .player-side > * {
+  background: #000;
   border: 1px solid var(--green);
   box-shadow: 0 0 40px rgba(0, 255, 65, 0.5);
 }
-dialog[open] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--side);
-  grid-template-areas: "bar bar" "stage guide" "settings settings";
-}
-dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
+.player-side { display: contents; }
+.player-side > * { border: 0; box-shadow: none; }
 
 .player-bar {
   grid-area: bar;
@@ -365,10 +374,17 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.player-bar a { white-space: nowrap; }
+.player-bar { cursor: move; touch-action: none; user-select: none; }      /* drag it to move the player */
+.player-bar .btn, .player-bar input { cursor: pointer; }
+#player-open { white-space: nowrap; text-decoration: none; }
+#player-open .ico { width: 13px; height: 13px; }
+#player-open span { margin: 0; }
 .player-bar strong { flex: 1; color: var(--green); }
-.player-bar .btn { gap: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
-.player-bar .btn:active { transform: translateY(3px); box-shadow: none; }
+.player-sound { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.player-bar .btn, .player-settings .btn { gap: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
+.player-bar .btn:active, .player-settings .btn:active { transform: translateY(3px); box-shadow: none; }
+#player-sound-note { color: var(--dim); }
+#player-volume { width: 90px; min-width: 40px; flex: 0 1 90px; margin: 0; accent-color: var(--green); cursor: pointer; }
 
 #player-stage {
   grid-area: stage;
@@ -415,16 +431,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
   text-transform: uppercase;
   border-top: 1px solid var(--dark);
 }
+.set-row { display: contents; }
 .player-settings span { margin-right: 4px; }
-#player-sound-note { color: var(--dim); }
-#player-volume { width: 90px; min-width: 40px; flex: 0 1 90px; margin: 0; accent-color: var(--green); cursor: pointer; }
-.player-settings .btn { padding: 6px 9px; font-size: 13px; box-shadow: 0 3px 0 var(--dim); }
-.player-settings .btn:active { transform: translateY(3px); box-shadow: none; }
 .player-settings .btn[aria-pressed="true"] { background: var(--green); color: #000; }
 #player-help { margin-left: auto; }
 
 /* Controls guide. On a small screen it is a sheet over the game, opened
-   with the Controls button; on a big one it sits beside the game (below). */
+   with the Controls button; on a big one it is a panel beside the game. */
 .player-guide {
   grid-area: stage;
   z-index: 1;
@@ -480,19 +493,35 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
 
 @media (max-width: 480px) {
   dialog { --bars: 172px; }      /* the buttons wrap onto more rows */
+  #player-open span { display: none; }      /* just the icon */
 }
+
+/* Computers: the game window holds only the title and the game. Beside it
+   are two panels of their own: the controls list and the player's buttons. */
 @media (min-width: 820px) {
-  dialog:not(.no-guide) { --side: 290px; }
-  #player-help { display: none; }
-  #player-restart { margin-left: auto; }
-  .player-guide {
-    grid-area: guide;
-    display: block;
-    /* never taller than the game, so it can't stretch the player */
-    max-height: calc(var(--fit) * var(--h) / var(--w));
-    background: none;
-    border-left: 1px solid var(--dark);
+  dialog { --side: 290px; --bars: 64px; min-width: calc(200px + var(--side)); }
+  .player-main { grid-template-areas: "bar" "stage"; }
+  .player-side {
+    position: absolute;
+    top: -1px;
+    left: calc(100% + 14px);
+    width: 276px;
+    max-height: max(100% + 2px, min(580px, 100dvh - 20px));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
+  .player-side > * { border: 1px solid var(--green); box-shadow: 0 0 40px rgba(0, 255, 65, 0.5); }
+  .player-guide { display: block; flex: 0 1 auto; min-height: 0; background: #000; }
+  .player-settings { flex: none; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 12px; padding: 12px 14px 14px; }
+  .set-row { display: flex; align-items: center; gap: 8px; }
+  .set-row:empty { display: none; }
+  #player-open { margin-left: auto; }
+  #player-volume { flex: 1 1 60px; }
+  #player-help { margin-left: 0; }
+  dialog:not(.show-guide) .player-guide { display: none; }
+  #player-actions { flex-wrap: wrap; }
+  #player-actions .btn { flex: 1; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
