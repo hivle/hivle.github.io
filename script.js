@@ -806,3 +806,136 @@
   timer = setTimeout(type, 600);
   document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
 })();
+
+// TV: a 90s television on the right edge that plays YouTube videos.
+// Each channel is [name, YouTube link]. The link can be a video, a playlist
+// or a live stream: paste it exactly as copied from the browser.
+// Nothing is fetched from YouTube until the power button is pressed.
+(function () {
+  var CHANNELS = [
+    // ['Channel name', 'https://www.youtube.com/watch?v=...'],
+  ];
+
+  var box = document.getElementById('tv');
+  if (!box) return;
+  var set = document.getElementById('tv-set');
+  var hideButton = document.getElementById('tv-hide');
+  var frameBox = document.getElementById('tv-frame');
+  var osd = document.getElementById('tv-osd');
+  var powerButton = document.getElementById('tv-power');
+  var snow = document.getElementById('tv-static');
+  var pen = snow.getContext('2d');
+  box.hidden = false;
+
+  var open = false, on = false, channel = 0, volume = 60, big = false;
+  var snowTimer = null, osdTimer = null, tuneTimer = null;
+  try {
+    open = localStorage.getItem('tvOpen') === 'yes';
+    var ch = parseInt(localStorage.getItem('tvChannel'), 10);
+    if (ch >= 0 && ch < CHANNELS.length) channel = ch;
+    var v = parseInt(localStorage.getItem('tvVolume'), 10);
+    if (v >= 0 && v <= 100) volume = v;
+  } catch (e) {}
+
+  // The player address for a pasted YouTube link (the no-cookie player).
+  function address(link) {
+    var list = /[?&]list=([\w-]+)/.exec(link);
+    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
+    var base = 'https://www.youtube-nocookie.com/embed/';
+    var options = 'autoplay=1&controls=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
+    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '&loop=1&playlist=' + video[1]);
+    if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
+    return '';
+  }
+
+  function say(text, stay) {            // green letters in the corner of the picture
+    osd.textContent = text;
+    clearTimeout(osdTimer);
+    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
+  }
+  function snowOn(yes) {                // "snow": the hiss picture of an empty channel
+    box.classList.toggle('snow', yes);
+    clearInterval(snowTimer);
+    snowTimer = null;
+    if (!yes) return;
+    snowTimer = setInterval(function () {
+      var picture = pen.createImageData(snow.width, snow.height), data = picture.data;
+      for (var i = 0; i < data.length; i += 4) {
+        var grey = Math.random() * 255 | 0;
+        data[i] = data[i + 1] = data[i + 2] = grey;
+        data[i + 3] = 255;
+      }
+      pen.putImageData(picture, 0, 0);
+    }, 70);
+  }
+  function tell(command, value) {       // talk to the YouTube player inside the frame
+    var frame = frameBox.querySelector('iframe');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [value] }), '*');
+    }
+  }
+  function tune() {
+    clearTimeout(tuneTimer);
+    frameBox.textContent = '';
+    if (!on) { snowOn(false); osd.textContent = ''; return; }
+    snowOn(true);                       // a burst of snow between channels
+    if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
+    say('CH ' + (channel < 9 ? '0' : '') + (channel + 1) + '  ' + CHANNELS[channel][0].toUpperCase());
+    var src = address(CHANNELS[channel][1]);
+    if (!src) { say('NO SIGNAL', true); return; }
+    var frame = document.createElement('iframe');
+    frame.title = CHANNELS[channel][0];
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = src;
+    frame.addEventListener('load', function () {
+      tell('setVolume', volume);
+      tuneTimer = setTimeout(function () { tell('setVolume', volume); snowOn(false); }, 700);
+    });
+    frameBox.appendChild(frame);
+  }
+  function show() {
+    box.classList.toggle('open', open);
+    box.classList.toggle('on', on);
+    box.classList.toggle('big', big);
+    hideButton.setAttribute('aria-expanded', open);
+    hideButton.textContent = open ? '›' : '‹';
+    hideButton.title = open ? 'Tuck away' : 'Slide out';
+    powerButton.setAttribute('aria-pressed', on);
+    [].forEach.call(set.querySelectorAll('.tv-panel button'), function (b) { b.tabIndex = open ? 0 : -1; });
+  }
+
+  set.addEventListener('click', function (event) {
+    if (!open) { open = true; }
+    else if (event.target === hideButton) { open = false; }
+    else return;
+    try { localStorage.setItem('tvOpen', open ? 'yes' : 'no'); } catch (e) {}
+    show();
+  });
+  powerButton.addEventListener('click', function (event) {
+    if (!open) return;
+    event.stopPropagation();
+    on = !on;
+    show();
+    tune();
+  });
+  function step(by) {
+    if (!on) return;
+    if (CHANNELS.length) channel = (channel + by + CHANNELS.length) % CHANNELS.length;
+    try { localStorage.setItem('tvChannel', channel); } catch (e) {}
+    tune();
+  }
+  document.getElementById('tv-ch-up').addEventListener('click', function () { step(1); });
+  document.getElementById('tv-ch-down').addEventListener('click', function () { step(-1); });
+  function loud(by) {
+    if (!on) return;
+    volume = Math.max(0, Math.min(100, volume + by));
+    try { localStorage.setItem('tvVolume', volume); } catch (e) {}
+    tell('setVolume', volume);
+    say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'));
+  }
+  document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
+  document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });
+  document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); });
+  show();
+})();

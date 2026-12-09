@@ -403,6 +403,28 @@
     </div>
   </aside>
 
+  <!-- TV: a 90s television that tucks into the right edge of the window.
+       It plays YouTube videos, one per channel; the channels are listed at
+       the top of the TV part of script.js. Nothing is fetched from YouTube
+       until the power button is pressed. -->
+  <aside id="tv" aria-label="Television" hidden>
+    <div class="tv" id="tv-set">
+      <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
+      <div class="tv-screen">
+        <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
+        <div id="tv-frame"></div>
+        <span id="tv-osd" aria-live="polite"></span>
+      </div>
+      <div class="tv-panel">
+        <span class="tv-grille" aria-hidden="true"></span>
+        <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
+        <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
+        <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
+        <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
+      </div>
+    </div>
+  </aside>
+
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->
     <p id="visitors" hidden>Visitors <span id="visitor-count"></span></p>
