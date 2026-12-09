@@ -814,6 +814,7 @@
 (function () {
   var CHANNELS = [
     // ['Channel name', 'https://www.youtube.com/watch?v=...'],
+    ['Channel 1', 'https://www.youtube.com/watch?v=iSIP65HQ-iA']      // placeholder
   ];
 
   var box = document.getElementById('tv');
