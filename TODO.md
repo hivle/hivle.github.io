@@ -44,7 +44,11 @@ payment card on file (charged only above 10 GB).
       `main`, publish a release, then add the Windows / Mac / Linux menu to
       its card.
 - [ ] **Card tag**: change "Web game" to "Plays in browser", or remove it.
-- [ ] **Tools section**: YT Downloader is added (still needs a real screenshot); add the other tools.
-- [ ] **Own domain**: connect it (Settings > Pages > Custom domain, plus DNS).
+- [ ] **Reddit Archiver on the Chrome Web Store**: publish the extension
+      there (one-time $5 developer fee, store listing, review), then change
+      its card from "Download ZIP" + install steps to an "Add to Chrome"
+      button.
+- [ ] **Not-found page for Plane War**: the step is on `claude/web-version`;
+      it goes live when that branch is merged into `main`.
 - [ ] **Chess**: merge the new screenshots branch
       (`claude/fix-bugs-improve-gameplay-BrbMT`) so the README shows them.
