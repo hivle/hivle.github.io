@@ -553,61 +553,74 @@
   } catch (e) {}
   audio.volume = level / 100;
 
-  // ---- The display. Words are drawn small, then every dot is forced fully
-  // on or fully off, so the letters come out as fine sharp dots like a real
-  // little display instead of smooth web text.
+  // ---- The display: 160 x 38 dots. Letters are drawn dot by dot from this
+  // old 5 x 7 dot font (characters space to ~, five columns each, one hex
+  // byte a column), so they look like a real little display, not web text.
+  var FONT = '000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C00' +
+    '2A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D33' +
+    '1814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414' +
+    '004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173' +
+    '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E' +
+    '7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F414141' +
+    '0204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F3854545418' +
+    '00087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438' +
+    'FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C' +
+    '4464544C440008364100000077000000413608000201020402';
   var lcd = document.getElementById('radio-lcd');
-  var pen = lcd.getContext('2d', { willReadFrequently: true });
-  var W = 160, H = 38;                 // size on the page
-  var FINE = 1;                        // dots per page pixel
-  var FACE = 'Tahoma, Verdana, "DejaVu Sans", sans-serif';
+  var pen = lcd.getContext('2d');
+  var W = lcd.width, H = lcd.height;
+  // plain letters only: accents are dropped, anything unknown becomes "?"
+  function plain(text) {
+    text = String(text).replace(/…/g, '...').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
+    if (text.normalize) text = text.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return text.replace(/[^ -~]/g, '?');
+  }
+  function write(text, x, y) {         // six dots across per letter
+    for (var i = 0; i < text.length; i++, x += 6) {
+      if (x <= -6 || x >= W) continue;
+      var at = (text.charCodeAt(i) - 32) * 10;
+      for (var col = 0; col < 5; col++) {
+        var bits = parseInt(FONT.substr(at + col * 2, 2), 16);
+        for (var row = 0; row < 8; row++) if (bits >> row & 1) pen.fillRect(x + col, y + row, 1, 1);
+      }
+    }
+  }
   var songText = 'press play', slide = 0, slider = null;
-  function wide(text, font) { pen.font = font; return pen.measureText(text).width; }
-  function line(text, y, font) {       // a line too long for the display slides along
-    var w = wide(text, font);
-    if (w <= W) { pen.fillText(text, 0, y); return; }
-    var loop = w + 30;
-    pen.fillText(text, -(slide % loop), y);
-    pen.fillText(text, -(slide % loop) + loop, y);
+  function line(text, y) {             // a line too long for the display slides along
+    var wide = text.length * 6;
+    if (wide <= W) { write(text, 0, y); return; }
+    var loop = wide + 30;
+    write(text, -(slide % loop), y);
+    write(text, -(slide % loop) + loop, y);
   }
-  var NAME = 'bold 11px ' + FACE, SONG = '11px ' + FACE, TINY = '9px ' + FACE;
-  function tooLong() {
-    return wide(songText, SONG) > W || wide(STATIONS[current][0].toUpperCase(), NAME) > W;
-  }
+  function tooLong() { return songText.length * 6 > W; }
   function draw() {
-    pen.setTransform(FINE, 0, 0, FINE, 0, 0);
     pen.clearRect(0, 0, W, H);
     pen.fillStyle = '#d9ecff';
-    pen.textBaseline = 'alphabetic';
-    line(STATIONS[current][0].toUpperCase(), 10, NAME);
-    line(songText, 23, SONG);
+    line(plain(STATIONS[current][0].toUpperCase()), 2);
+    line(songText, 15);
     // bottom line: play or stop mark, station number, volume
-    if (playing) { pen.beginPath(); pen.moveTo(1, 28); pen.lineTo(7, 32); pen.lineTo(1, 36); pen.fill(); }
-    else pen.fillRect(1, 29, 6, 6);
-    pen.font = TINY;
-    pen.fillText((current + 1) + '/' + STATIONS.length, 12, 36);
-    pen.fillText('VOL', 96, 36);
-    var x = 118;                       // an outlined bar that fills up
-    pen.fillRect(x, 28, 38, 1);
-    pen.fillRect(x, 36, 38, 1);
-    pen.fillRect(x, 28, 1, 9);
-    pen.fillRect(x + 37, 28, 1, 9);
-    pen.fillRect(x + 38, 31, 2, 3);
-    pen.fillRect(x + 2, 30, Math.round(34 * level / 100), 5);
-    // every dot fully on or fully off
-    var picture = pen.getImageData(0, 0, lcd.width, lcd.height), data = picture.data;
-    for (var p = 3; p < data.length; p += 4) data[p] = data[p] > 105 ? 255 : 0;
-    pen.putImageData(picture, 0, 0);
+    if (playing) { for (var i = 0; i < 4; i++) pen.fillRect(i, 28 + i, 1, 7 - 2 * i); }
+    else pen.fillRect(0, 29, 5, 5);
+    write((current + 1) + '/' + STATIONS.length, 9, 28);
+    write('VOL', 100, 28);
+    var x = 121;                       // an outlined bar that fills up
+    pen.fillRect(x, 28, 36, 1);
+    pen.fillRect(x, 35, 36, 1);
+    pen.fillRect(x, 28, 1, 8);
+    pen.fillRect(x + 35, 28, 1, 8);
+    pen.fillRect(x + 36, 30, 2, 4);
+    for (var v = 0; v < Math.round(level / 10); v++) pen.fillRect(x + 3 + v * 3, 30, 2, 4);
   }
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function say(text) {
     song.textContent = text;
-    songText = String(text);
+    songText = plain(text);
     slide = 0;
     clearInterval(slider);
     slider = null;
     if (open && !still && tooLong()) {
-      slider = setInterval(function () { slide += 0.5; draw(); }, 40);
+      slider = setInterval(function () { slide++; draw(); }, 60);
     }
     draw();
   }
