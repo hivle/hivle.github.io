@@ -413,16 +413,33 @@
     </div>
   </aside>
 
-  <!-- TV: a 90s television that tucks into the right edge of the window.
+  <!-- TV: a 90s television that tucks into the left edge of the window.
        It plays YouTube videos, one per channel; the channels are listed at
        the top of the TV part of script.js. Nothing is fetched from YouTube
        until the power button is pressed. -->
+  <!-- Bends the TV picture outwards like the bulging glass of an old set.
+       script.js paints the map that says how far each point moves. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="tv-barrel" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feImage id="tv-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- the outline of the picture: every edge bowed outwards, like a tube's face -->
+    <clipPath id="tv-glass" clipPathUnits="objectBoundingBox">
+      <path d="M0.045,0.04 Q0.5,-0.035 0.955,0.04 Q1.03,0.5 0.955,0.96 Q0.5,1.035 0.045,0.96 Q-0.03,0.5 0.045,0.04 Z"/>
+    </clipPath>
+  </svg>
   <aside id="tv" aria-label="Television" hidden>
     <div class="tv" id="tv-set">
       <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
       <div class="tv-screen">
-        <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
-        <div id="tv-frame"></div>
+        <!-- the picture, cut to a bowed outline and bent like curved glass -->
+        <div class="tv-glass">
+          <div class="tv-picture">
+            <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
+            <div id="tv-frame"></div>
+          </div>
+        </div>
         <span id="tv-osd" aria-live="polite"></span>
       </div>
       <div class="tv-panel">

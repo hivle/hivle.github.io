@@ -1,3 +1,70 @@
+// The radio and the TV both live on the left edge of the window. Each can be
+// dragged up and down, but they keep their order: the TV above, the radio
+// below, never overlapping. The spot of each is remembered.
+var leftDock = (function () {
+  var items = [], GAP = 8;
+  function height(item) { return item.body.offsetHeight; }
+  function layout() {
+    var i, room = window.innerHeight;
+    for (i = 0; i < items.length; i++) {            // nothing above the one before it
+      var least = i ? items[i - 1].top + height(items[i - 1]) + GAP : GAP;
+      items[i].top = Math.max(items[i].top, least);
+    }
+    for (i = items.length - 1; i >= 0; i--) {       // nothing below the bottom or the one after it
+      var most = (i < items.length - 1 ? items[i + 1].top - GAP : room - GAP) - height(items[i]);
+      items[i].top = Math.min(items[i].top, most);
+    }
+    for (i = 0; i < items.length; i++) {            // a window too short: stack from the top anyway
+      var floor = i ? items[i - 1].top + height(items[i - 1]) + GAP : GAP;
+      items[i].top = Math.max(items[i].top, floor);
+      items[i].box.style.top = Math.round(items[i].top) + 'px';
+    }
+  }
+  window.addEventListener('resize', layout);
+  return {
+    layout: layout,
+    // box: the fixed element; body: the part that is dragged; order: 0 is highest
+    add: function (box, body, key, order, start) {
+      var item = { box: box, body: body, order: order, top: 0, dragged: false }, grab = null;
+      var share = start;
+      try { var kept = parseFloat(localStorage.getItem(key)); if (kept >= 0 && kept <= 1) share = kept; } catch (e) {}
+      item.top = share * window.innerHeight;
+      items.push(item);
+      items.sort(function (a, b) { return a.order - b.order; });
+      body.addEventListener('pointerdown', function (event) {
+        if (event.button || event.target.closest('button:not(.dock-handle), a, input')) return;
+        grab = { y: event.clientY, top: item.top, moving: false };
+      });
+      window.addEventListener('pointermove', function (event) {
+        if (!grab) return;
+        var by = event.clientY - grab.y;
+        if (!grab.moving && Math.abs(by) < 5) return;
+        grab.moving = true;
+        body.style.transition = 'none';
+        var at = items.indexOf(item);
+        var least = at ? items[at - 1].top + height(items[at - 1]) + GAP : GAP;
+        var most = (at < items.length - 1 ? items[at + 1].top - GAP : window.innerHeight - GAP) - height(item);
+        item.top = Math.max(least, Math.min(most, grab.top + by));
+        box.style.top = Math.round(item.top) + 'px';
+      });
+      function letGo() {
+        if (!grab) return;
+        if (grab.moving) {
+          item.dragged = true;                     // so the click that follows isn't taken as a press
+          setTimeout(function () { item.dragged = false; }, 0);
+          body.style.transition = '';
+          try { localStorage.setItem(key, (item.top / window.innerHeight).toFixed(3)); } catch (e) {}
+        }
+        grab = null;
+      }
+      window.addEventListener('pointerup', letGo);
+      window.addEventListener('pointercancel', letGo);
+      layout();
+      return item;
+    }
+  };
+})();
+
 // "Play" buttons: open the game in a pop-up player. The iframe is created on
 // click (games are big downloads). Closing the player only hides the game, so
 // opening it again carries on where you left off; Restart starts it afresh.
@@ -5,7 +72,7 @@
 // Without JavaScript the buttons are plain links to the game's own page.
 (function () {
   var dialog = document.getElementById('player');
-  if (!dialog || !dialog.showModal) return;   // very old browser: keep plain links
+  if (!dialog || !dialog.show) return;   // very old browser: keep plain links
 
   var stage = document.getElementById('player-stage');
   var note = document.getElementById('player-note');
@@ -51,7 +118,7 @@
     soundNote.textContent = silent ? 'No sound' : '';
 
     toast.classList.remove('show');
-    dialog.showModal();
+    openPlayer();
     applySound();           // un-mutes a game that was kept while closed
     frame.focus();
   });
@@ -325,8 +392,22 @@
     if (frame) frame.focus();
   });
 
+  // The player is opened as an ordinary (not "modal") window so the radio and
+  // TV beside it can still be used; the page behind is switched off by hand.
+  function behind(off) {
+    [].forEach.call(document.querySelectorAll('main, footer'), function (part) { part.inert = off; });
+  }
+  function openPlayer() {
+    if (!dialog.open) dialog.show();
+    behind(true);
+    document.dispatchEvent(new Event('player-open'));      // the radio and TV step aside
+  }
+  dialog.addEventListener('close', function () { behind(false); document.dispatchEvent(new Event('player-close')); });
   document.getElementById('player-close').addEventListener('click', function () {
     dialog.close();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && dialog.open && !document.fullscreenElement) dialog.close();
   });
 
   // Show which game is being kept: its card gets a "Paused" label and its Play
@@ -648,46 +729,15 @@
   }
   // The arrow on the round end slides it in and out; while it is tucked
   // away, clicking any part that still shows slides it out too.
-  var dragged = false;
   device.addEventListener('click', function (event) {
-    if (dragged) { dragged = false; return; }      // that was a drag, not a click
+    if (docked.dragged) return;                    // that was a drag, not a click
     if (!open) setOpen(true);
     else if (event.target === hideButton) setOpen(false);
   });
 
-  // Drag the body up or down to park it anywhere along the left edge.
-  // The spot is remembered as a share of the window's height.
-  var spot = 0.02, grab = null;
-  try { var kept = parseFloat(localStorage.getItem('radioSpot')); if (kept >= 0 && kept <= 1) spot = kept; } catch (e) {}
-  function park() {
-    var room = Math.max(0, window.innerHeight - device.offsetHeight - 16);
-    box.style.bottom = 8 + Math.round(spot * room) + 'px';
-  }
-  device.addEventListener('pointerdown', function (event) {
-    if (event.button || (event.target.closest('button, a') && event.target !== hideButton)) return;
-    grab = { y: event.clientY, bottom: parseFloat(box.style.bottom) || 0, id: event.pointerId, moving: false };
-  });
-  window.addEventListener('pointermove', function (event) {
-    if (!grab) return;
-    var by = grab.y - event.clientY;
-    if (!grab.moving && Math.abs(by) < 5) return;
-    grab.moving = true;
-    var room = Math.max(1, window.innerHeight - device.offsetHeight - 16);
-    spot = Math.max(0, Math.min(1, (grab.bottom + by - 8) / room));
-    park();
-  });
-  function letGo() {
-    if (!grab) return;
-    if (grab.moving) {
-      dragged = true;
-      setTimeout(function () { dragged = false; }, 0);
-      try { localStorage.setItem('radioSpot', spot.toFixed(3)); } catch (e) {}
-    }
-    grab = null;
-  }
-  window.addEventListener('pointerup', letGo);
-  window.addEventListener('pointercancel', letGo);
-  window.addEventListener('resize', park);
+  // It can be dragged up and down the left edge (see leftDock at the top).
+  hideButton.classList.add('dock-handle');
+  var docked = leftDock.add(box, device, 'radioSpot2', 1, 1);
 
   function start() {
     playing = true;
@@ -756,28 +806,12 @@
   document.getElementById('radio-up').addEventListener('click', function () { turn(10); });
   document.getElementById('radio-down').addEventListener('click', function () { turn(-10); });
 
-  // The radio keeps playing during games. An open game player blocks
-  // everything else on the page, so the radio moves inside the player while
-  // it is open (to stay clickable) and back out when it closes.
-  var dialog = document.getElementById('player');
-  if (dialog && window.MutationObserver) {
-    var home = document.createComment('radio');
-    box.parentNode.insertBefore(home, box);
-    new MutationObserver(function () {
-      if (dialog.open) dialog.appendChild(box);
-      else home.parentNode.insertBefore(box, home.nextSibling);
-    }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
-  }
-  // The enter screen asks for the radio to start as the visitor comes in.
-  document.addEventListener('radio-start', function () {
-    if (playing) return;
-    open = true;                       // slide it out so it's clear what is playing
-    format = 'mp3';
-    start();
-    say(song.textContent);
-  });
+  // While a game is open the radio tucks itself in so it doesn't cover the
+  // game (it keeps playing and can be slid out); afterwards it comes back.
+  var wasOut = null;
+  document.addEventListener('player-open', function () { if (wasOut === null) { wasOut = open; open = false; show(); } });
+  document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); say(song.textContent); } });
   show();
-  park();
 })();
 
 // Prompt: the title line at the top types a few lines, like the green text at
@@ -818,20 +852,20 @@
   document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
 })();
 
-// TV: a 90s television on the right edge that plays YouTube videos.
+// TV: a 90s television on the left edge that plays YouTube videos.
 // Each channel is [name, YouTube link]. The link can be a video, a playlist
 // or a live stream: paste it exactly as copied from the browser.
-// Nothing is fetched from YouTube until the power button is pressed.
+// Nothing is fetched from YouTube until the TV is switched on.
 (function () {
   var CHANNELS = [
     // ['Channel name', 'https://www.youtube.com/watch?v=...'],
     ['Channel 1', 'https://www.youtube.com/watch?v=iSIP65HQ-iA']      // placeholder
   ];
-
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
   var hideButton = document.getElementById('tv-hide');
+  var picture = set.querySelector('.tv-picture');
   var frameBox = document.getElementById('tv-frame');
   var osd = document.getElementById('tv-osd');
   var powerButton = document.getElementById('tv-power');
@@ -839,8 +873,8 @@
   var pen = snow.getContext('2d');
   box.hidden = false;
 
-  var open = window.innerWidth >= 900, on = false, channel = 0, volume = 60, big = false;
-  var snowTimer = null, osdTimer = null, tuneTimer = null;
+  var open = window.innerWidth >= 900, on = false, channel = 0, volume = 60, big = false, muted = false;
+  var snowTimer = null, osdTimer = null, tuneTimer = null, offTimer = null;
   try {
     var wasOpen = localStorage.getItem('tvOpen');
     if (wasOpen) open = wasOpen === 'yes';
@@ -850,37 +884,103 @@
     if (v >= 0 && v <= 100) volume = v;
   } catch (e) {}
 
-  // The player address for a pasted YouTube link (the no-cookie player).
-  function address(link) {
-    var list = /[?&]list=([\w-]+)/.exec(link);
-    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
-    var base = 'https://www.youtube-nocookie.com/embed/';
-    var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
-    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '&loop=1&playlist=' + video[1]);
-    if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
-    return '';
-  }
+  // ---- The look of the tube. The picture is bent outwards like bulging
+  // glass by an SVG filter; this paints the map that filter reads (red says
+  // how far a point moves sideways, green up and down: more towards the
+  // corners). Browsers only bend what this page draws itself (the snow), not
+  // a video from another site, so the video gets the bowed outline and the
+  // colours but stays flat. Safari gets the colours only.
+  var tube = 'contrast(1.2) saturate(1.3) brightness(1.08)';
+  var safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+  try {
+    var map = document.createElement('canvas');
+    map.width = 320;
+    map.height = 240;
+    var ink = map.getContext('2d'), dots = ink.createImageData(320, 240);
+    for (var y = 0; y < 240; y++) for (var x = 0; x < 320; x++) {
+      var nx = (x + 0.5) / 160 - 1, ny = (y + 0.5) / 120 - 1, far = nx * nx + ny * ny, at = (y * 320 + x) * 4;
+      dots.data[at] = 127.5 + 127.5 * nx * far / 2;
+      dots.data[at + 1] = 127.5 + 127.5 * ny * far * 0.75 / 2;
+      dots.data[at + 2] = 0;
+      dots.data[at + 3] = 255;
+    }
+    ink.putImageData(dots, 0, 0);
+    document.getElementById('tv-map').setAttribute('href', map.toDataURL());
+    if (!safari) tube = 'url(#tv-barrel) ' + tube;
+  } catch (e) {}
+  picture.style.setProperty('--crt', tube);
 
-  function say(text, stay) {            // green letters in the corner of the picture
-    osd.textContent = text;
-    clearTimeout(osdTimer);
-    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
-  }
-
-  // The hiss that goes with the snow: plain noise made in the browser.
-  var audio = null, hiss = null, hissGain = null;
-  function hissOn(yes) {
+  // ---- Sounds, all made in the browser: the hiss of an empty channel, and
+  // the clunk, hum and thin high whine of an old set switching on and off.
+  var audio = null, hiss = null, hissGain = null, whine = null, whineGain = null;
+  function sound() {
     var Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return;
-    if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; }
-    if (!yes) return;
+    if (!Context) return null;
     try {
       if (!audio) audio = new Context();
       if (audio.state === 'suspended') audio.resume();
-      var buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), data = buffer.getChannelData(0);
-      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      hiss = audio.createBufferSource();
-      hiss.buffer = buffer;
+    } catch (e) { return null; }
+    return audio;
+  }
+  function noise(seconds) {
+    var buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate), data = buffer.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    var source = audio.createBufferSource();
+    source.buffer = buffer;
+    return source;
+  }
+  function tone(type, from, to, seconds, loud) {    // one fading note that slides from one pitch to another
+    var now = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.exponentialRampToValueAtTime(to, now + seconds);
+    gain.gain.setValueAtTime(loud, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + seconds + 0.05);
+  }
+  function clunk() {                                // the switch itself
+    var click = noise(0.03), gain = audio.createGain();
+    gain.gain.value = 0.3;
+    click.connect(gain);
+    gain.connect(audio.destination);
+    click.start();
+    tone('sine', 140, 45, 0.12, 0.35);
+  }
+  function powerSound(up) {
+    if (!sound()) return;
+    var now = audio.currentTime;
+    clunk();
+    if (up) {
+      tone('sawtooth', 120, 52, 0.7, 0.07);         // the tube waking: a falling hum
+      whine = audio.createOscillator();             // the thin whistle old sets make while they're on
+      whineGain = audio.createGain();
+      whine.frequency.setValueAtTime(9000, now);
+      whine.frequency.exponentialRampToValueAtTime(15625, now + 0.35);
+      whineGain.gain.setValueAtTime(0.0001, now);
+      whineGain.gain.exponentialRampToValueAtTime(0.02, now + 0.15);
+      whineGain.gain.exponentialRampToValueAtTime(0.006, now + 1.2);
+      whine.connect(whineGain);
+      whineGain.connect(audio.destination);
+      whine.start(now);
+    } else if (whine) {                             // the whistle drops away
+      whineGain.gain.cancelScheduledValues(now);
+      whineGain.gain.setValueAtTime(0.03, now);
+      whineGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      whine.frequency.cancelScheduledValues(now);
+      whine.frequency.setValueAtTime(15625, now);
+      whine.frequency.exponentialRampToValueAtTime(900, now + 0.4);
+      whine.stop(now + 0.45);
+      whine = null;
+    }
+  }
+  function hissOn(yes) {
+    if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; }
+    if (!yes || !sound()) return;
+    try {
+      hiss = noise(1);
       hiss.loop = true;
       var soften = audio.createBiquadFilter();
       soften.type = 'lowpass';
@@ -893,6 +993,38 @@
       hiss.start();
     } catch (e) { hiss = null; }
   }
+
+  // The player address for a pasted YouTube link (the no-cookie player).
+  // Where the viewer got to in each video, so switching the TV on again
+  // carries on from there (and wraps round at the end) instead of restarting.
+  var places = {};
+  try { places = JSON.parse(localStorage.getItem('tvPlaces')) || {}; } catch (e) {}
+  function keepPlaces() { try { localStorage.setItem('tvPlaces', JSON.stringify(places)); } catch (e) {} }
+  setInterval(function () { if (on && running) keepPlaces(); }, 5000);
+  window.addEventListener('pagehide', keepPlaces);
+  function place(link) {
+    var p = places[link];
+    if (!p || !(p.t > 0)) return 0;
+    return Math.floor(p.d > 5 ? p.t % p.d : p.t);
+  }
+
+  function address(link) {
+    var list = /[?&]list=([\w-]+)/.exec(link);
+    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
+    var base = 'https://www.youtube-nocookie.com/embed/';
+    var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
+    var from = place(link);
+    if (from > 2) options += '&start=' + from;
+    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '&loop=1&playlist=' + video[1]);
+    if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
+    return '';
+  }
+
+  function say(text, stay) {            // green letters in the corner of the picture
+    osd.textContent = text;
+    clearTimeout(osdTimer);
+    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
+  }
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     clearInterval(snowTimer);
@@ -900,13 +1032,13 @@
     hissOn(yes);
     if (!yes) return;
     snowTimer = setInterval(function () {
-      var picture = pen.createImageData(snow.width, snow.height), data = picture.data;
+      var grain = pen.createImageData(snow.width, snow.height), data = grain.data;
       for (var i = 0; i < data.length; i += 4) {
         var grey = Math.random() * 255 | 0;
         data[i] = data[i + 1] = data[i + 2] = grey;
         data[i + 3] = 255;
       }
-      pen.putImageData(picture, 0, 0);
+      pen.putImageData(grain, 0, 0);
     }, 70);
   }
   function tell(command, value) {       // talk to the YouTube player inside the frame
@@ -917,12 +1049,20 @@
   }
   // The player says when the video is really running. The snow stays until a
   // moment after that, so YouTube's own title and buttons are never seen.
+  var running = false;
   window.addEventListener('message', function (event) {
     var frame = frameBox.querySelector('iframe');
     if (!frame || event.source !== frame.contentWindow || typeof event.data !== 'string') return;
     var state;
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
-    if (state === 1 && box.classList.contains('snow')) {
+    var info = data.info;
+    if (info && on && CHANNELS[channel]) {          // note how far in we are
+      var p = places[CHANNELS[channel][1]] || (places[CHANNELS[channel][1]] = { t: 0, d: 0 });
+      if (typeof info.currentTime === 'number') p.t = info.currentTime;
+      if (info.duration > 0) p.d = info.duration;
+    }
+    if (state === 1 && !running) {
+      running = true;
       clearTimeout(tuneTimer);
       tuneTimer = setTimeout(function () { snowOn(false); }, 3500);
     }
@@ -930,6 +1070,8 @@
   function tune() {
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
+    running = false;
+    muted = false;
     if (!on) { snowOn(false); osd.textContent = ''; return; }
     snowOn(true);                       // snow between channels
     if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
@@ -946,8 +1088,12 @@
       frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
       tell('setVolume', volume);
       tell('playVideo');
-      // if the player never reports in, show the picture anyway
-      tuneTimer = setTimeout(function () { snowOn(false); }, 9000);
+      // A browser that won't start it with sound: start it silent instead
+      // (VOL + brings the sound back), then show the picture whatever happened.
+      tuneTimer = setTimeout(function () {
+        if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true); }
+        tuneTimer = setTimeout(function () { snowOn(false); }, 4000);
+      }, 5000);
     });
     frameBox.appendChild(frame);
   }
@@ -956,13 +1102,33 @@
     box.classList.toggle('on', on);
     box.classList.toggle('big', big);
     hideButton.setAttribute('aria-expanded', open);
-    hideButton.textContent = open ? '›' : '‹';
+    hideButton.textContent = open ? '‹' : '›';
     hideButton.title = open ? 'Tuck away' : 'Slide out';
     powerButton.setAttribute('aria-pressed', on);
     [].forEach.call(set.querySelectorAll('.tv-panel button'), function (b) { b.tabIndex = open ? 0 : -1; });
+    leftDock.layout();
+  }
+  function power(to) {
+    if (on === to) return;
+    on = to;
+    powerSound(on);
+    clearTimeout(offTimer);
+    box.classList.remove('closing');
+    show();
+    if (on) { tune(); return; }
+    // off: the picture folds to a line and a dot before it goes dark
+    box.classList.add('closing');
+    snowOn(false);
+    tell('pauseVideo');
+    keepPlaces();
+    offTimer = setTimeout(function () { box.classList.remove('closing'); tune(); }, 400);
   }
 
+  // It can be dragged up and down the left edge (see leftDock at the top).
+  hideButton.classList.add('dock-handle');
+  var docked = leftDock.add(box, set, 'tvSpot', 0, 0.1);
   set.addEventListener('click', function (event) {
+    if (docked.dragged) return;         // that was a drag, not a click
     if (!open) { open = true; }
     else if (event.target === hideButton) { open = false; }
     else return;
@@ -972,14 +1138,14 @@
   powerButton.addEventListener('click', function (event) {
     if (!open) return;
     event.stopPropagation();
-    on = !on;
-    show();
-    tune();
+    power(!on);
   });
   function step(by) {
     if (!on) return;
     if (CHANNELS.length) channel = (channel + by + CHANNELS.length) % CHANNELS.length;
     try { localStorage.setItem('tvChannel', channel); } catch (e) {}
+    if (sound()) clunk();
+    keepPlaces();
     tune();
   }
   document.getElementById('tv-ch-up').addEventListener('click', function () { step(1); });
@@ -988,18 +1154,31 @@
     if (!on) return;
     volume = Math.max(0, Math.min(100, volume + by));
     try { localStorage.setItem('tvVolume', volume); } catch (e) {}
+    if (muted && by > 0) { muted = false; tell('unMute'); }
     tell('setVolume', volume);
     if (hissGain) hissGain.gain.value = 0.12 * volume / 100;
     say('VOL ' + new Array(Math.round(volume / 10) + 1).join('|'));
   }
   document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
   document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });
-  document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); });
+  document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); setTimeout(leftDock.layout, 50); });
+
+  // The enter screen switches the TV on as the visitor comes in.
+  document.addEventListener('tv-start', function () {
+    open = true;
+    show();
+    power(true);
+  });
+  // While a game is open the TV tucks itself in so it doesn't cover the game
+  // (it keeps playing and can be slid out); afterwards it comes back.
+  var wasOut = null;
+  document.addEventListener('player-open', function () { if (wasOut === null) { wasOut = open; open = false; show(); } });
+  document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); } });
   show();
 })();
 
 // Enter screen: shown on every visit. Any key or a click enters with the
-// radio playing (that key or click is what lets a browser play sound); the
+// TV switched on (that key or click is what lets a browser play sound); the
 // small button enters quietly.
 (function () {
   var gate = document.getElementById('gate');
@@ -1009,7 +1188,7 @@
   function enter(withSound) {
     if (done) return;
     done = true;
-    if (withSound) document.dispatchEvent(new Event('radio-start'));
+    if (withSound) document.dispatchEvent(new Event('tv-start'));
     gate.classList.add('leaving');
     document.removeEventListener('keydown', onKey);
     setTimeout(function () {
