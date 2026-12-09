@@ -106,8 +106,12 @@ var leftDock = (function () {
     // show it unless it was switched off last time.
     showGuide(wide.matches && guideWanted);
 
-    markKept(false);        // being played again, or replaced by another game
     var frame = stage.querySelector('iframe');
+    // Coming back to a game that was sent to its own tab: ask it to pick up
+    // from where that tab left it (the games save as they go).
+    if (away === link.href && !(frame && frame.dataset.game === link.href)) askResume(link.href);
+    away = null;
+    markKept(false);        // being played again, or replaced by another game
     if (!frame || frame.dataset.game !== link.href) {
       frame = loadGame(link.href, link.dataset.title);
     }
@@ -388,11 +392,18 @@ var leftDock = (function () {
   // moved between tabs, so each game keeps its progress in the browser's
   // storage and picks it up again when it finds a fresh "resume" stamp, left
   // here. The copy in this window is then closed so only one is running.
+  // Afterwards the game's card says so, and playing it here again picks up
+  // from wherever the tab got to, whether or not that tab has been closed.
+  var away = null;                       // address of the game sent to a tab
+  function askResume(address) {
+    try { localStorage.setItem('resume:' + new URL(address).pathname, Date.now()); } catch (e) {}
+  }
   openLink.addEventListener('click', function () {
     var frame = stage.querySelector('iframe');
     if (!frame) return;
-    try { localStorage.setItem('resume:' + new URL(openLink.href).pathname, Date.now()); } catch (e) {}
+    askResume(openLink.href);
     setTimeout(function () {             // after the new tab has been opened
+      away = frame.dataset.game;
       frame.remove();                    // (the game saves once more as it goes)
       hooked = [];
       markKept(false);
@@ -434,7 +445,8 @@ var leftDock = (function () {
   function markKept(kept) {
     var frame = stage.querySelector('iframe');
     document.querySelectorAll('a[data-play]').forEach(function (link) {
-      var on = kept && frame && link.href === frame.dataset.game;
+      var gone = link.href === away;
+      var on = gone || (kept && frame && link.href === frame.dataset.game);
       var card = link.closest('.card');
       if (card) card.classList.toggle('kept', !!on);
       var label = link.querySelector('.play-label');
@@ -442,7 +454,7 @@ var leftDock = (function () {
       var tag = link.querySelector('.tag');
       if (tag) {
         if (!tag.dataset.text) tag.dataset.text = tag.textContent;
-        tag.textContent = on ? 'Paused - game kept' : tag.dataset.text;
+        tag.textContent = gone ? 'Open in another tab' : on ? 'Paused - game kept' : tag.dataset.text;
       }
     });
   }
@@ -459,9 +471,10 @@ var leftDock = (function () {
     discard.title = 'Throw away the paused game';
     discard.addEventListener('click', function () {
       var frame = stage.querySelector('iframe');
-      if (frame) frame.remove();
+      if (link.href === away) away = null;
+      else if (frame) frame.remove();
       hooked = [];
-      markKept(false);
+      markKept(!!stage.querySelector('iframe') && !dialog.open);
       toast.textContent = (link.dataset.title || 'Game') + ' discarded.';
       toast.classList.add('show');
       clearTimeout(toastTimer);
