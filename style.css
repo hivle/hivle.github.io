@@ -522,6 +522,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv[hidden] { display: none; }
 .tv {
   --screen: min(300px, 100vw - 110px);
+  --k: 1;      /* how big the side panel's parts are drawn */
   position: relative;
   display: flex;
   align-items: stretch;
@@ -538,6 +539,9 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv.open .tv { transform: translateX(-12px); }
 #tv:not(.open) .tv { cursor: pointer; }
 #tv.big .tv { --screen: min(560px, 100vw - 110px); }
+@media (min-width: 900px) {
+  #tv.big .tv { --k: 1.7; --screen: min(560px, 100vw - 170px); }      /* the buttons grow with the picture */
+}
 #tv.on .tv { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 65, 0.35); }
 #tv-hide {
   position: absolute;
@@ -605,12 +609,12 @@ footer .ico { width: 28px; height: 28px; display: block; }
 }
 
 /* the side panel: speaker slots and chunky plastic buttons */
-.tv-panel { display: flex; flex-direction: column; align-items: center; gap: 9px; width: 58px; color: #8d8f91; letter-spacing: 0.08em; }
+.tv-panel { display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); width: calc(58px * var(--k)); font-size: calc(9px * var(--k)); color: #8d8f91; letter-spacing: 0.08em; }
 .tv-grille { flex: 1; min-height: 14px; align-self: stretch; background: repeating-linear-gradient(#060606 0 2px, transparent 2px 5px); border-radius: 2px; }
 .tv-pair { display: flex; align-items: center; justify-content: space-between; align-self: stretch; }
 .tv-panel button {
   padding: 0;
-  font: bold 9px/1 var(--mono);
+  font: bold calc(9px * var(--k))/1 var(--mono);
   color: #c9cbcd;
   background: linear-gradient(#55575a, #2b2c2e);
   border: 1px solid #000;
@@ -620,10 +624,10 @@ footer .ico { width: 28px; height: 28px; display: block; }
 }
 .tv-panel button:hover { color: #fff; }
 .tv-panel button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-.tv-pair button { width: 14px; height: 14px; font-size: 11px; }
-#tv-size { align-self: stretch; height: 15px; }
-#tv-power { position: relative; width: 26px; height: 26px; border-radius: 50%; }
-#tv-power::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #3a0d0d; }
+.tv-pair button { width: calc(14px * var(--k)); height: calc(14px * var(--k)); font-size: calc(11px * var(--k)); }
+#tv-size { align-self: stretch; height: calc(15px * var(--k)); }
+#tv-power { position: relative; width: calc(26px * var(--k)); height: calc(26px * var(--k)); border-radius: 50%; }
+#tv-power::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #3a0d0d; }
 #tv.on #tv-power::after { background: #ff3b30; box-shadow: 0 0 8px #ff3b30; }
 
 /* ---------- Game player ---------- */
