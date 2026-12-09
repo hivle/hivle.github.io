@@ -161,7 +161,7 @@ var leftDock = (function () {
   if (window.ResizeObserver) new ResizeObserver(zoomPage).observe(stage);
 
   // Computers have room for a panel beside the game, so the sound controls and
-  // the Full tab link live there; on a phone they go back into the title bar.
+  // the New tab link live there; on a phone they go back into the title bar.
   var wide = window.matchMedia('(min-width: 820px)');
   function placeControls() {
     var soundBox = document.getElementById('player-sound-box');
@@ -384,26 +384,20 @@ var leftDock = (function () {
   });
   applySound();
 
-  // Full tab. A running game can't be handed to another tab without starting
-  // again, so it fills this tab instead, keeping its progress. Back returns
-  // to the window. (No second tab is opened: the browser would jump to it.)
-  var siteTitle = document.title;
-  function fillTab(yes) {
-    document.documentElement.classList.toggle('tabbed', yes);
-    document.title = yes ? (title.textContent || siteTitle) : siteTitle;
+  // New tab: carry the game on in a tab of its own. A running game can't be
+  // moved between tabs, so each game keeps its progress in the browser's
+  // storage and picks it up again when it finds a fresh "resume" stamp, left
+  // here. The copy in this window is then closed so only one is running.
+  openLink.addEventListener('click', function () {
     var frame = stage.querySelector('iframe');
-    if (yes && frame) frame.focus();
-  }
-  openLink.addEventListener('click', function (event) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || !stage.querySelector('iframe')) return;
-    event.preventDefault();
-    try { history.pushState({ tabbed: true }, '', openLink.href); } catch (e) {}
-    fillTab(true);
-  });
-  window.addEventListener('popstate', function (event) {
-    var want = !!(event.state && event.state.tabbed);
-    if (want && !(dialog.open && stage.querySelector('iframe'))) { location.reload(); return; }
-    fillTab(want);
+    if (!frame) return;
+    try { localStorage.setItem('resume:' + new URL(openLink.href).pathname, Date.now()); } catch (e) {}
+    setTimeout(function () {             // after the new tab has been opened
+      frame.remove();                    // (the game saves once more as it goes)
+      hooked = [];
+      markKept(false);
+      dialog.close();
+    }, 0);
   });
 
   var fullButton = document.getElementById('player-full');
@@ -429,7 +423,7 @@ var leftDock = (function () {
     dialog.close();
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && dialog.open && !document.fullscreenElement && !document.documentElement.classList.contains('tabbed')) dialog.close();
+    if (event.key === 'Escape' && dialog.open && !document.fullscreenElement) dialog.close();
   });
 
   // Show which game is being kept: its card gets a "Paused" label and its Play
