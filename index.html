@@ -41,6 +41,7 @@
     <symbol id="i-pygame" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 6h16v2h2v10h-2v2h-4v-2h-2v-2h-4v2H8v2H4v-2H2V8h2zM7 9v2H5v2h2v2h2v-2h2v-2H9V9zM15 12v2h2v-2zM18 9v2h2V9z"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM14 9h2v6h-2zM18 6h2v12h-2z"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2z"/><path d="M14.5 9l6 6M20.5 9l-6 6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3h3v3h3v3h3v2h3v2h-3v2h-3v3H9v3H6z"/></symbol>
   </svg>
 
@@ -202,7 +203,7 @@
           </a>
           <div class="body">
             <h3>Hurdle</h3>
-            <p>Guess the five-letter word in eight tries. Includes a solver that suggests the best next guess.</p>
+            <p>Guess the five-letter word in six tries. Includes a solver that suggests the best next guess.</p>
             <ul class="chips" aria-label="Built with">
               <li><svg class="ico"><use href="#i-js"/></svg>JavaScript</li>
               <li><svg class="ico"><use href="#i-html"/></svg>HTML</li>
@@ -363,6 +364,19 @@
     </section>
 
   </main>
+
+  <!-- Radio: a small box in the corner. Nothing is fetched from the station
+       until Play is pressed. Stations are listed at the top of the radio part
+       of script.js. -->
+  <aside id="radio" aria-label="Radio" hidden>
+    <button type="button" class="btn" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
+    <div class="radio-text">
+      <button type="button" id="radio-station" title="Change station">Radio</button>
+      <span id="radio-song">press play</span>
+    </div>
+    <input type="range" id="radio-volume" min="0" max="100" step="5" value="60" aria-label="Radio volume">
+    <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">Nightride FM</a>
+  </aside>
 
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->

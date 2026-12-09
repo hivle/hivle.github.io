@@ -512,3 +512,123 @@
     card.addEventListener('focusout', stop);
   });
 })();
+
+// Radio: internet radio from Nightride FM (nightride.fm), played straight from
+// their servers. Nothing is fetched from them until Play is pressed.
+// To add or remove a station, edit this list: [name on screen, name in the
+// stream's address]. The first one is where a new visitor starts.
+(function () {
+  var STATIONS = [
+    ['Darksynth', 'darksynth'],      // dark, cyberpunk
+    ['Datawave', 'datawave'],        // glitchy, retro computing
+    ['Nightride', 'nightride'],      // classic synthwave
+    ['Chillsynth', 'chillsynth'],    // slow and calm
+    ['EBSM', 'ebsm']                 // industrial, club
+  ];
+  var SERVER = 'https://stream.nightride.fm/';
+
+  var box = document.getElementById('radio');
+  if (!box || !window.Audio) return;
+  var playButton = document.getElementById('radio-play');
+  var stationButton = document.getElementById('radio-station');
+  var song = document.getElementById('radio-song');
+  var volume = document.getElementById('radio-volume');
+  var icon = playButton.querySelector('use');
+  box.hidden = false;
+
+  var audio = new Audio();
+  audio.preload = 'none';
+  var playing = false, current = 0, format = 'mp3', timer = null;
+  try {
+    var saved = STATIONS.findIndex(function (s) { return s[1] === localStorage.getItem('radioStation'); });
+    if (saved >= 0) current = saved;
+    var level = localStorage.getItem('radioVolume');
+    if (level !== null) volume.value = level;
+  } catch (e) {}
+  audio.volume = volume.value / 100;
+
+  function show() {
+    box.classList.toggle('on', playing);
+    icon.setAttribute('href', playing ? '#i-stop' : '#i-play');
+    playButton.setAttribute('aria-label', playing ? 'Stop radio' : 'Play radio');
+    stationButton.textContent = playing ? STATIONS[current][0] : 'Radio';
+  }
+
+  function start() {
+    playing = true;
+    song.textContent = 'tuning in…';
+    audio.src = SERVER + STATIONS[current][1] + '.' + format;
+    var promise = audio.play();
+    if (promise) promise.catch(function () {});
+    clearInterval(timer);
+    timer = setInterval(nowPlaying, 20000);
+    nowPlaying();
+    show();
+  }
+  function stop() {
+    playing = false;
+    clearInterval(timer);
+    audio.removeAttribute('src');     // really hang up, not just pause
+    audio.load();
+    show();
+  }
+
+  // A station sometimes has only one of its two formats on air: try the other
+  // once, then give up quietly.
+  audio.addEventListener('error', function () {
+    if (!playing) return;
+    if (format === 'mp3') { format = 'ogg'; start(); return; }
+    format = 'mp3';
+    stop();
+    box.classList.add('on');
+    song.textContent = 'station is off air';
+    stationButton.textContent = STATIONS[current][0];
+  });
+
+  // The song title comes from the station's public status page.
+  function nowPlaying() {
+    var name = STATIONS[current][1];
+    fetch(SERVER + 'status-json.xsl').then(function (r) { return r.json(); }).then(function (data) {
+      if (!playing || name !== STATIONS[current][1]) return;
+      var sources = [].concat(data.icestats.source || []);
+      var title = '';
+      ['.mp3', '.ogg'].forEach(function (end) {
+        sources.forEach(function (s) {
+          if (!title && s.listenurl && s.listenurl.slice(-(name.length + 5)) === '/' + name + end && s.title) {
+            title = (s.artist && s.title.indexOf(' - ') < 0 ? s.artist + ' - ' : '') + s.title;
+          }
+        });
+      });
+      song.textContent = title || 'live';
+      song.title = title;
+    }).catch(function () {});
+  }
+
+  playButton.addEventListener('click', function () {
+    if (playing) stop(); else { format = 'mp3'; start(); }
+  });
+  stationButton.addEventListener('click', function () {
+    if (!playing && !box.classList.contains('on')) { format = 'mp3'; start(); return; }
+    current = (current + 1) % STATIONS.length;
+    try { localStorage.setItem('radioStation', STATIONS[current][1]); } catch (e) {}
+    format = 'mp3';
+    start();
+  });
+  volume.addEventListener('input', function () {
+    audio.volume = volume.value / 100;
+    try { localStorage.setItem('radioVolume', volume.value); } catch (e) {}
+  });
+
+  // A game with its own sound takes over: the radio goes quiet while that
+  // game's player is open and comes back when it is closed.
+  var dialog = document.getElementById('player');
+  var paused = false;
+  if (dialog && window.MutationObserver) {
+    new MutationObserver(function () {
+      var soundGame = dialog.open && !document.getElementById('player-sound').hidden;
+      if (soundGame && playing) { paused = true; stop(); }
+      else if (!dialog.open && paused) { paused = false; format = 'mp3'; start(); }
+    }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  }
+  show();
+})();

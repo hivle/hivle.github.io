@@ -328,6 +328,59 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #visitors { margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 #visitor-count { color: var(--green); text-shadow: 0 0 8px rgba(0, 255, 65, 0.7); }
 
+/* ---------- Radio ---------- */
+#radio {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+  padding: 8px 12px 9px 8px;
+  font: 12px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--dim);
+}
+#radio[hidden] { display: none; }
+#radio.on { border-color: var(--green); box-shadow: 0 0 18px rgba(0, 255, 65, 0.35); }
+#radio .btn { padding: 7px 8px; box-shadow: 0 3px 0 var(--dim); }
+#radio .btn:active { transform: translateY(3px); box-shadow: none; }
+#radio .btn .ico { width: 14px; height: 14px; display: block; }
+.radio-text { display: grid; gap: 2px; min-width: 0; width: 170px; }
+#radio-station {
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: var(--green);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+#radio-station::before { content: "> "; color: var(--dim); }
+#radio-station::after { content: " \25BE"; color: var(--dim); }
+#radio-station:hover { text-shadow: 0 0 8px var(--green); }
+#radio-song { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--mid); text-transform: none; letter-spacing: 0; }
+#radio-volume { width: 70px; margin: 0; accent-color: var(--green); cursor: pointer; }
+#radio-credit { font-size: 10px; color: var(--dim); white-space: nowrap; }
+#radio-credit:hover { color: var(--green); }
+/* until it is playing, just the button and the word RADIO */
+#radio:not(.on) #radio-volume, #radio:not(.on) #radio-credit { display: none; }
+#radio:not(.on) .radio-text { width: auto; }
+#radio:not(.on) #radio-song { display: none; }
+#radio:not(.on) #radio-station::after { content: none; }
+@media (max-width: 480px) {
+  #radio-credit { display: none; }
+  .radio-text { width: 130px; }
+}
+
 /* ---------- Game player ---------- */
 dialog {
   /* --w / --h are set by script.js to the game's size, --scale by the size
