@@ -343,61 +343,47 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #radio.open .mp3 { transform: translateX(12px); }
 #radio:not(.open) .mp3 { cursor: pointer; }
 
-/* A long chrome capsule lying on its side: ridged knob on the end, a play
-   tab, then the mirror body with the display shining through it. */
-.mp3 { display: flex; align-items: center; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8)); }
+/* One long capsule lying on its side: a dark mirror face inside a chrome
+   rim, with the buttons set into it and the display shining through. */
+.mp3 { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8)); }
 #radio.on .mp3 { filter: drop-shadow(0 0 12px rgba(0, 255, 65, 0.6)); }
 .mp3 button { cursor: pointer; }
-
-.jog {
-  display: flex;
-  width: 40px;
-  height: 42px;
-  border-radius: 9px 4px 4px 9px;
-  overflow: hidden;
-  background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 4px),
-    linear-gradient(#f4f6f6, #9aa3a4 38%, #5d6667 60%, #c5cccc 88%, #7c8586);
-  border: 1px solid #2c3232;
-  border-right: 0;
-}
-.jog button { flex: 1; padding: 0; color: #1b2020; background: none; border: 0; }
-.jog button:hover { background: rgba(255, 255, 255, 0.35); }
-.jog button:active { background: rgba(0, 0, 0, 0.25); }
-.jog .ico { width: 11px; height: 11px; display: block; margin: auto; }
-#radio-prev .ico { transform: scaleX(-1); }
-
-#radio-play {
-  width: 32px;
-  height: 52px;
-  padding: 0;
-  color: #1b2020;
-  background: linear-gradient(#fbfcfc, #b4bcbd 35%, #747d7e 62%, #d5dada 90%);
-  border: 1px solid #2c3232;
-  border-radius: 12px 3px 3px 12px;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
-}
-#radio-play:hover { filter: brightness(1.12); }
-#radio-play:active { filter: brightness(0.85); }
-#radio-play .ico { width: 13px; height: 13px; display: block; margin: auto; }
 
 .shell {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 62px;
   box-sizing: border-box;
-  padding: 0 26px 0 10px;
-  /* dark mirror with a bright streak, inside a chrome rim */
+  padding: 0 26px 0 14px;
   background:
     linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 16%),
     linear-gradient(100deg, #2a3033 0, #07090a 22%, #050607 62%, #252b2f 80%, #0a0c0d 100%);
   border: 2px solid #c9d0d1;
-  border-left-width: 1px;
-  border-radius: 6px 31px 31px 6px;
+  border-radius: 31px;
   box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 0.12), 0 0 0 1px #2c3232;
 }
+
+/* previous / play / next: chrome buttons sunk into the body */
+.transport { display: flex; align-items: center; gap: 4px; }
+.transport button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: #1b2020;
+  background: radial-gradient(circle at 35% 30%, #fff, #b4bcbd 45%, #5d6667);
+  border: 1px solid #111;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 1px 0 2px rgba(255, 255, 255, 0.18);
+}
+.transport button:hover { filter: brightness(1.15); }
+.transport button:active { transform: scale(0.92); filter: brightness(0.85); }
+.transport .ico { width: 10px; height: 10px; display: block; margin: auto; }
+#radio-prev .ico { transform: scaleX(-1); }
+.transport #radio-play { width: 34px; height: 34px; }
+.transport #radio-play .ico { width: 13px; height: 13px; }
+
 .domes { display: grid; gap: 7px; }
 .domes button {
   width: 15px;
@@ -408,6 +394,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
   background: radial-gradient(circle at 35% 30%, #fff, #aeb6b8 45%, #4d5557);
   border: 1px solid #111;
   border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
 }
 .domes button:hover { filter: brightness(1.2); }
 .domes button:active { transform: scale(0.88); }

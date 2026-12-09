@@ -133,14 +133,15 @@
   // Drag the title bar to move the player around the screen.
   var bar = dialog.querySelector('.player-bar');
   var moved = [0, 0], drag = null;
+  var mainBox = dialog.querySelector('.player-main');
   function moveTo(x, y) {
-    dialog.style.transform = '';
-    var box = dialog.querySelector('.player-main').getBoundingClientRect();
+    mainBox.style.transform = '';
+    var box = mainBox.getBoundingClientRect();
     // keep the title bar reachable
     x = Math.max(60 - box.right, Math.min(window.innerWidth - 60 - box.left, x));
     y = Math.max(-box.top, Math.min(window.innerHeight - 40 - box.top, y));
     moved = [x, y];
-    dialog.style.transform = x || y ? 'translate(' + x + 'px,' + y + 'px)' : '';
+    mainBox.style.transform = x || y ? 'translate(' + x + 'px,' + y + 'px)' : '';
   }
   bar.addEventListener('pointerdown', function (event) {
     if (event.button || event.target.closest('button, a, input')) return;
@@ -631,7 +632,7 @@
     hideButton.textContent = open ? '\u2039' : '\u203A';
     hideButton.title = open ? 'Tuck away' : 'Slide out';
     // tucked away: the keys are off-screen, so keep the keyboard off them
-    [].forEach.call(device.querySelectorAll('.jog, #radio-play, .domes'), function (part) { part.inert = !open; });
+    [].forEach.call(device.querySelectorAll('.transport, .domes'), function (part) { part.inert = !open; });
     icon.setAttribute('href', playing ? '#i-stop' : '#i-play');
     playButton.setAttribute('aria-label', playing ? 'Stop radio' : 'Play radio');
     stateText.textContent = playing ? 'PLAY' : 'STOP';
@@ -719,15 +720,16 @@
   document.getElementById('radio-up').addEventListener('click', function () { turn(10); });
   document.getElementById('radio-down').addEventListener('click', function () { turn(-10); });
 
-  // A game with its own sound takes over: the radio goes quiet while that
-  // game's player is open and comes back when it is closed.
+  // The radio keeps playing during games. An open game player blocks
+  // everything else on the page, so the radio moves inside the player while
+  // it is open (to stay clickable) and back out when it closes.
   var dialog = document.getElementById('player');
-  var paused = false;
   if (dialog && window.MutationObserver) {
+    var home = document.createComment('radio');
+    box.parentNode.insertBefore(home, box);
     new MutationObserver(function () {
-      var soundGame = dialog.open && !document.getElementById('player-sound').hidden;
-      if (soundGame && playing) { paused = true; stop(); }
-      else if (!dialog.open && paused) { paused = false; format = 'mp3'; start(); }
+      if (dialog.open) dialog.appendChild(box);
+      else home.parentNode.insertBefore(box, home.nextSibling);
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
   show();

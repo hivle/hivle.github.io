@@ -368,18 +368,18 @@
 
   <!-- Radio, drawn as an old pocket MP3 player. It tucks into the left edge
        of the window with just its round end showing; click that to slide it
-       out. Nothing is fetched from the station until Play is pressed. Stations are listed at
+       out. It keeps playing during games. Nothing is fetched from the station until Play is pressed. Stations are listed at
        the top of the radio part of script.js. -->
   <aside id="radio" aria-label="Radio" hidden>
     <div class="mp3" id="radio-device">
-      <!-- the ridged knob on the end: previous / next station -->
-      <div class="jog">
-        <button type="button" id="radio-prev" aria-label="Previous station" title="Previous station"><svg class="ico"><use href="#i-skip"/></svg></button>
-        <button type="button" id="radio-next" aria-label="Next station" title="Next station"><svg class="ico"><use href="#i-skip"/></svg></button>
-      </div>
-      <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
-      <!-- the mirror body, with the display shining through it -->
+      <!-- one body, with every button set into it and the display shining
+           through its dark mirror face -->
       <div class="shell">
+        <div class="transport">
+          <button type="button" id="radio-prev" aria-label="Previous station" title="Previous station"><svg class="ico"><use href="#i-skip"/></svg></button>
+          <button type="button" id="radio-play" aria-label="Play radio"><svg class="ico"><use href="#i-play"/></svg></button>
+          <button type="button" id="radio-next" aria-label="Next station" title="Next station"><svg class="ico"><use href="#i-skip"/></svg></button>
+        </div>
         <div class="domes">
           <button type="button" id="radio-up" aria-label="Volume up" title="Volume up">+</button>
           <button type="button" id="radio-down" aria-label="Volume down" title="Volume down">&minus;</button>
