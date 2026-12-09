@@ -1034,7 +1034,10 @@ var leftDock = (function () {
   function place(link) {
     var p = places[link];
     if (!p || !(p.t > 0)) return 0;
-    return Math.floor(p.d > 5 ? p.t % p.d : p.t);
+    // The channel "kept playing" while the TV was off or the page was shut:
+    // add the time that has gone by since the place was noted.
+    var t = p.t + (p.at ? Math.max(0, Date.now() - p.at) / 1000 : 0);
+    return Math.floor(p.d > 5 ? t % p.d : t);
   }
 
   function address(link) {
@@ -1087,7 +1090,7 @@ var leftDock = (function () {
     var info = data.info;
     if (info && on && CHANNELS[channel]) {          // note how far in we are
       var p = places[CHANNELS[channel][1]] || (places[CHANNELS[channel][1]] = { t: 0, d: 0 });
-      if (typeof info.currentTime === 'number') p.t = info.currentTime;
+      if (typeof info.currentTime === 'number') { p.t = info.currentTime; p.at = Date.now(); }
       if (info.duration > 0) p.d = info.duration;
     }
     if (state === 1 && !running) {
