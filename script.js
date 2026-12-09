@@ -777,9 +777,10 @@
 // visit; clicking it skips to the end. Edit the wording here.
 (function () {
   var LINES = [
+    'wake up, player...',
     'the arcade has you...',
     'follow the white rabbit.',
-    'wake up, player...'             // the one that stays
+    "jk. it's just some games."      // the one that stays
   ];
   var text = document.getElementById('prompt-text');
   if (!text) return;
