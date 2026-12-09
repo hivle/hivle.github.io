@@ -345,22 +345,24 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #radio.on #radio-open { box-shadow: 0 3px 0 var(--dim), 0 0 16px rgba(0, 255, 65, 0.5); }
 #radio.open #radio-open, #radio:not(.open) .mp3 { display: none; }
 
+/* the body: a slim upright stick */
 .mp3 {
   position: relative;
-  width: 168px;
-  padding: 22px 14px 10px;
+  width: 152px;
+  padding: 22px 8px 14px;
   box-sizing: border-box;
   text-align: center;
-  background: linear-gradient(160deg, #1b211b, #070907 60%);
+  background: linear-gradient(100deg, #2a2f2a, #121512 30%, #0a0c0a 75%, #1d211d);
   border: 1px solid var(--dim);
-  border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.8);
+  border-radius: 12px 12px 26px 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 24px rgba(0, 0, 0, 0.8);
 }
-#radio.on .mp3 { border-color: var(--green); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 22px rgba(0, 255, 65, 0.35); }
+#radio.on .mp3 { border-color: var(--green); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 22px rgba(0, 255, 65, 0.35); }
+.mp3-label { position: absolute; top: 6px; left: 11px; font-size: 8px; font-weight: bold; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
 #radio-hide {
   position: absolute;
-  top: 2px;
-  right: 10px;
+  top: 1px;
+  right: 6px;
   padding: 0 6px 4px;
   font: bold 13px/1 var(--mono);
   color: var(--dim);
@@ -370,74 +372,53 @@ footer .ico { width: 28px; height: 28px; display: block; }
 }
 #radio-hide:hover { color: var(--green); }
 
-/* the screen: grey-green with dark letters, like an old LCD */
-.lcd {
-  padding: 6px 7px 7px;
-  text-align: left;
-  color: #172217;
-  background: #a9b8a0 linear-gradient(rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.06));
-  border: 2px solid #050605;
-  border-radius: 4px;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.12);
+/* the screen: every dot of the 64 x 44 picture is shown as a sharp square */
+#radio-lcd {
+  display: block;
+  width: 134px;      /* 64 dots, each exactly 2 x 2, plus the border */
+  margin: 0 auto;
+  height: auto;
+  box-sizing: border-box;
+  background: #000;
+  border: 3px solid #000;
+  outline: 1px solid #3a403a;
+  border-radius: 2px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
-.lcd-top { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: bold; letter-spacing: 0.06em; }
-#radio-num { margin-left: auto; }
-.lcd-vol { width: 30px; height: 7px; box-sizing: border-box; padding: 1px; border: 1px solid #172217; }
-.lcd-vol i { display: block; height: 100%; background: #172217; }
-#radio-name { margin: 7px 0 3px; font-size: 15px; font-weight: bold; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; }
-.lcd-song { overflow: hidden; white-space: nowrap; font-size: 11px; }
-.lcd-song span { display: inline-block; }
-.lcd-song span.scroll { animation: lcd-scroll var(--time, 8s) linear infinite alternate; }
-@keyframes lcd-scroll {
-  0%, 15% { transform: none; }
-  85%, 100% { transform: translateX(var(--shift, 0)); }
-}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* the button pad: a ring with four buttons and one in the middle */
-.wheel {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  margin: 12px auto 6px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, #2c352c, #101410 70%);
-  border: 1px solid #000;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 0 #000;
+/* the keys: separate buttons in a cross, play in the middle */
+.keys {
+  display: grid;
+  grid-template-columns: 32px 40px 32px;
+  grid-template-rows: 26px 40px 26px;
+  gap: 5px;
+  justify-content: center;
+  margin: 16px 0 10px;
 }
-.wheel button {
-  position: absolute;
-  width: 34px;
-  height: 30px;
+.keys button {
   padding: 0;
-  font: bold 16px/1 var(--mono);
+  font: bold 15px/1 var(--mono);
   color: var(--mid);
-  background: none;
-  border: 0;
+  background: linear-gradient(#2b312b, #151915);
+  border: 1px solid #000;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 #000;
   cursor: pointer;
 }
-.wheel button:hover { color: var(--green); text-shadow: 0 0 8px var(--green); }
-.wheel button:active { transform: scale(0.88); }
-.wheel .ico { width: 14px; height: 14px; display: block; margin: auto; }
-#radio-up { top: 2px; left: 39px; }
-#radio-down { bottom: 2px; left: 39px; }
-#radio-prev { left: 2px; top: 41px; }
+.keys button:hover { color: var(--green); }
+.keys button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.keys .ico { width: 12px; height: 12px; display: block; margin: auto; }
+#radio-up { grid-area: 1 / 2; }
+#radio-prev { grid-area: 2 / 1; }
 #radio-prev .ico { transform: scaleX(-1); }
-#radio-next { right: 2px; top: 41px; }
-.wheel #radio-play {
-  top: 34px;
-  left: 34px;
-  width: 44px;
-  height: 44px;
-  color: #000;
-  background: var(--green);
-  border-radius: 50%;
-  box-shadow: 0 3px 0 var(--dim);
-}
-.wheel #radio-play:hover { color: #000; filter: brightness(1.15); }
-.wheel #radio-play:active { transform: translateY(3px); box-shadow: none; }
-.wheel #radio-play .ico { width: 16px; height: 16px; }
-#radio-credit { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); text-decoration: none; }
+#radio-play { grid-area: 2 / 2; color: #000; background: var(--green); border-radius: 50%; box-shadow: 0 2px 0 var(--dim); }
+#radio-play:hover { color: #000; filter: brightness(1.15); }
+#radio-play .ico { width: 14px; height: 14px; }
+#radio-next { grid-area: 2 / 3; }
+#radio-down { grid-area: 3 / 2; }
+#radio-credit { font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); text-decoration: none; }
 #radio-credit:hover { color: var(--green); }
 
 /* ---------- Game player ---------- */

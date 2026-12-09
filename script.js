@@ -535,7 +535,6 @@
   var numText = document.getElementById('radio-num');
   var nameText = document.getElementById('radio-name');
   var song = document.getElementById('radio-song');
-  var levelBar = document.getElementById('radio-level');
   var icon = playButton.querySelector('use');
   box.hidden = false;
 
@@ -553,16 +552,78 @@
   } catch (e) {}
   audio.volume = level / 100;
 
-  // What the little screen says
+  // ---- The screen. Letters are drawn dot by dot from this old 5 x 7 dot
+  // font (characters space to ~, five columns each, one hex byte a column),
+  // so they look like a real little display instead of smooth web text.
+  var FONT = '000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C00' +
+    '2A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D33' +
+    '1814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414' +
+    '004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173' +
+    '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E' +
+    '7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F414141' +
+    '0204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F3854545418' +
+    '00087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438' +
+    'FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C' +
+    '4464544C440008364100000077000000413608000201020402';
+  var lcd = document.getElementById('radio-lcd');
+  var pen = lcd.getContext('2d');
+  var W = lcd.width, H = lcd.height;
+  // plain letters only: accents are dropped, anything unknown becomes "?"
+  function plain(text) {
+    text = String(text).replace(/…/g, '...').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
+    if (text.normalize) text = text.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return text.replace(/[^ -~]/g, '?');
+  }
+  function write(text, x, y) {         // six dots across per letter
+    for (var i = 0; i < text.length; i++, x += 6) {
+      if (x <= -6 || x >= W) continue;
+      var at = (text.charCodeAt(i) - 32) * 10;
+      for (var col = 0; col < 5; col++) {
+        var bits = parseInt(FONT.substr(at + col * 2, 2), 16);
+        for (var row = 0; row < 8; row++) if (bits >> row & 1) pen.fillRect(x + col, y + row, 1, 1);
+      }
+    }
+  }
+  var songText = 'press play', slide = 0, slider = null;
+  function draw() {
+    pen.fillStyle = '#000';
+    pen.fillRect(0, 0, W, H);
+    pen.fillStyle = '#f2f2ee';
+    // top line: play or stop mark, station number
+    if (playing) { for (var i = 0; i < 4; i++) pen.fillRect(2 + i, 2 + i, 1, 7 - 2 * i); }
+    else pen.fillRect(2, 3, 5, 5);
+    var num = (current + 1) + '/' + STATIONS.length;
+    write(num, W - 2 - num.length * 6, 1);
+    pen.fillRect(0, 10, W, 1);
+    // station name, centred
+    var name = plain(STATIONS[current][0].toUpperCase()).slice(0, 10);
+    write(name, Math.round((W - name.length * 6 + 1) / 2), 13);
+    // song: slides along when it is too long for the screen
+    var wide = songText.length * 6;
+    if (wide <= W - 2) write(songText, Math.round((W - wide + 1) / 2), 23);
+    else {
+      var loop = wide + 24;
+      write(songText, 2 - slide % loop, 23);
+      write(songText, 2 - slide % loop + loop, 23);
+    }
+    // volume: ten little blocks
+    write('VOL', 1, 35);
+    for (var v = 0; v < 10; v++) {
+      if (v < Math.round(level / 10)) pen.fillRect(22 + v * 4, 36, 3, 6);
+      else pen.fillRect(22 + v * 4, 41, 3, 1);
+    }
+  }
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function say(text) {
     song.textContent = text;
-    song.classList.remove('scroll');
-    var extra = song.offsetWidth - song.parentNode.clientWidth;     // too long: slide it back and forth
-    if (extra > 0) {
-      song.style.setProperty('--shift', -extra + 'px');
-      song.style.setProperty('--time', Math.max(4, extra / 12) + 's');
-      song.classList.add('scroll');
+    songText = plain(text);
+    slide = 0;
+    clearInterval(slider);
+    slider = null;
+    if (songText.length * 6 > W - 2 && open && !still) {
+      slider = setInterval(function () { slide++; draw(); }, 70);
     }
+    draw();
   }
   function show() {
     box.classList.toggle('on', playing);
@@ -573,7 +634,7 @@
     stateText.textContent = playing ? 'PLAY' : 'STOP';
     numText.textContent = (current + 1) + '/' + STATIONS.length;
     nameText.textContent = STATIONS[current][0].toUpperCase();
-    levelBar.style.width = level + '%';
+    draw();
   }
   function setOpen(on) {
     open = on;
