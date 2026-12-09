@@ -432,6 +432,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.9); }
   border-bottom-width: 3px;
   border-radius: 4px;
 }
+.player-guide dt .ico { width: 26px; height: 26px; vertical-align: -8px; }   /* mouse picture */
 .player-guide dd { margin: 0; }
 /* two columns of controls when the player is wide enough */
 @container (min-width: 560px) {
