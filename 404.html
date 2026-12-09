@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>&gt;_ not found</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .lost { min-height: 100dvh; display: grid; place-content: center; justify-items: start; gap: 18px; padding: 24px; }
+    .lost h1 { margin: 0; font-size: clamp(48px, 16vw, 120px); line-height: 1; }
+    .lost p { margin: 0; }
+  </style>
+</head>
+<body>
+  <!-- Shown for any address that doesn't exist on this site. -->
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <main class="lost">
+    <h1>404</h1>
+    <p>&gt; Nothing at this address.</p>
+    <a class="btn play" href="/">Back to the games</a>
+  </main>
+  <script src="/script.js"></script>
+</body>
+</html>
