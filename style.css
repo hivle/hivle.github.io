@@ -870,7 +870,7 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
 #tv, #radio { pointer-events: none; }
 #tv > *, #radio > * { pointer-events: auto; }
 
-/* "New tab": the running game takes over this whole tab (so nothing is lost)
+/* "Full tab": the running game takes over this whole tab (so nothing is lost)
    and the site is opened again in a new one. */
 .tabbed, .tabbed body { overflow: hidden; }
 .tabbed .player-main { transform: none !important; }

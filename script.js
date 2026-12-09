@@ -161,7 +161,7 @@ var leftDock = (function () {
   if (window.ResizeObserver) new ResizeObserver(zoomPage).observe(stage);
 
   // Computers have room for a panel beside the game, so the sound controls and
-  // the New tab link live there; on a phone they go back into the title bar.
+  // the Full tab link live there; on a phone they go back into the title bar.
   var wide = window.matchMedia('(min-width: 820px)');
   function placeControls() {
     var soundBox = document.getElementById('player-sound-box');
@@ -384,7 +384,7 @@ var leftDock = (function () {
   });
   applySound();
 
-  // New tab. A running game can't be handed to another tab without starting
+  // Full tab. A running game can't be handed to another tab without starting
   // again, so the tabs swap jobs instead: the game fills this tab, keeping its
   // progress, and the site opens in a new one. Back returns to the window.
   var siteTitle = document.title;
