@@ -48,7 +48,5 @@ payment card on file (charged only above 10 GB).
       there (one-time $5 developer fee, store listing, review), then change
       its card from "Download ZIP" + install steps to an "Add to Chrome"
       button.
-- [ ] **Not-found page for Plane War**: the step is on `claude/web-version`;
-      it goes live when that branch is merged into `main`.
 - [ ] **Chess**: merge the new screenshots branch
       (`claude/fix-bugs-improve-gameplay-BrbMT`) so the README shows them.
