@@ -331,24 +331,22 @@ footer .ico { width: 28px; height: 28px; display: block; }
 /* ---------- Radio: a pocket MP3 player from the 2000s ---------- */
 #radio {
   position: fixed;
-  left: 14px;
+  left: 0;
   bottom: 14px;
   z-index: 5;
   font: 12px/1.2 var(--mono);
 }
 #radio[hidden] { display: none; }
-
-/* put away: just a small button */
-#radio-open { padding: 7px 10px; font-size: 12px; background: rgba(0, 0, 0, 0.9); box-shadow: 0 3px 0 var(--dim); }
-#radio-open span::before { content: "> "; color: var(--dim); }
-#radio.on #radio-open span::after { content: " \266A"; }
-#radio.on #radio-open { box-shadow: 0 3px 0 var(--dim), 0 0 16px rgba(0, 255, 65, 0.5); }
-#radio.open #radio-open, #radio:not(.open) .mp3 { display: none; }
+/* Tucked away it sits off the left edge with only its round end showing;
+   .open slides it out. */
+.mp3 { transform: translateX(calc(-100% + 34px)); transition: transform 0.35s ease-out; }
+#radio.open .mp3 { transform: translateX(12px); }
+#radio:not(.open) .mp3 { cursor: pointer; }
 
 /* A long chrome capsule lying on its side: ridged knob on the end, a play
    tab, then the mirror body with the display shining through it. */
 .mp3 { display: flex; align-items: center; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8)); }
-#radio.on .mp3 { filter: drop-shadow(0 0 12px rgba(0, 255, 65, 0.45)); }
+#radio.on .mp3 { filter: drop-shadow(0 0 12px rgba(0, 255, 65, 0.6)); }
 .mp3 button { cursor: pointer; }
 
 .jog {
@@ -441,8 +439,8 @@ footer .ico { width: 28px; height: 28px; display: block; }
   right: 6px;
   transform: translateY(-50%);
   padding: 4px 3px;
-  font: bold 11px/1 var(--mono);
-  color: #aeb6b8;
+  font: bold 15px/1 var(--mono);
+  color: #c9d0d1;
   background: none;
   border: 0;
 }

@@ -366,11 +366,11 @@
 
   </main>
 
-  <!-- Radio, drawn as an old pocket MP3 player in the corner. Nothing is
-       fetched from the station until Play is pressed. Stations are listed at
+  <!-- Radio, drawn as an old pocket MP3 player. It tucks into the left edge
+       of the window with just its round end showing; click that to slide it
+       out. Nothing is fetched from the station until Play is pressed. Stations are listed at
        the top of the radio part of script.js. -->
   <aside id="radio" aria-label="Radio" hidden>
-    <button type="button" class="btn" id="radio-open" aria-expanded="false"><span>Radio</span></button>
     <div class="mp3" id="radio-device">
       <!-- the ridged knob on the end: previous / next station -->
       <div class="jog">
@@ -392,7 +392,7 @@
           <span id="radio-name">RADIO</span> <span id="radio-song">press play</span>
         </div>
         <a id="radio-credit" href="https://nightride.fm" target="_blank" rel="noopener" title="Music streamed from Nightride FM">nightride.fm</a>
-        <button type="button" id="radio-hide" aria-label="Put the radio away" title="Put away">&times;</button>
+        <button type="button" id="radio-hide" aria-label="Radio" aria-expanded="false" title="Radio">&lsaquo;</button>
       </div>
     </div>
   </aside>
