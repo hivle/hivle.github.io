@@ -890,7 +890,51 @@ var leftDock = (function () {
   // one after another and go round again.
   var CHANNELS = [
     // ['Channel name', ['https://www.youtube.com/watch?v=...', 'https://...']],
-    ['Liminal', ['https://www.youtube.com/watch?v=iSIP65HQ-iA']]
+    ['Liminal', ['https://www.youtube.com/watch?v=iSIP65HQ-iA']],
+    ['Music', [
+      'https://www.youtube.com/watch?v=LKLnifIvnDQ',
+      'https://www.youtube.com/watch?v=bQ8YAv2rcQU',
+      'https://www.youtube.com/watch?v=kZNvjmXM7eg',
+      'https://www.youtube.com/watch?v=NMfbPsv2ylU',
+      'https://www.youtube.com/watch?v=Yrt4-cHdOLU',
+      'https://www.youtube.com/watch?v=MhUUTvgjUFQ',
+      'https://www.youtube.com/watch?v=GZaNqLYSgOU',
+      'https://www.youtube.com/watch?v=bRMjNtYpNUo',
+      'https://www.youtube.com/watch?v=2IzV6tXK9Cw'
+    ]],
+    ['Cartoons', [
+      'https://www.youtube.com/watch?v=OSBtm2xN6Us',
+      'https://www.youtube.com/watch?v=8wWBbLzqkkw',
+      'https://www.youtube.com/watch?v=1O48_Q7F3D4',
+      'https://www.youtube.com/watch?v=zV7s4Dzq8wE',
+      'https://www.youtube.com/watch?v=NotJABJld0M',
+      'https://www.youtube.com/watch?v=mkLOFaFkm6U',
+      'https://www.youtube.com/watch?v=sYpobDoGYho',
+      'https://www.youtube.com/watch?v=QwotU7qloiw',
+      'https://www.youtube.com/watch?v=81b7awOfDes'
+    ]],
+    ['Ads', [
+      'https://www.youtube.com/watch?v=2828C2Qt4no',
+      'https://www.youtube.com/watch?v=5J4nySAi8lQ',
+      'https://www.youtube.com/watch?v=K-BkV9mhYdw',
+      'https://www.youtube.com/watch?v=y4DR1dOZXTU',
+      'https://www.youtube.com/watch?v=TMmKa7YAcgo',
+      'https://www.youtube.com/watch?v=i0P8WJCQxMk',
+      'https://www.youtube.com/watch?v=ogGvw4HGIPE',
+      'https://www.youtube.com/watch?v=yjCCTWwWDMA',
+      'https://www.youtube.com/watch?v=pZaEh2qnfTs'
+    ]],
+    ['Trailers', [
+      'https://www.youtube.com/watch?v=XcNQbkMQO68',
+      'https://www.youtube.com/watch?v=OXUzZg4jerc',
+      'https://www.youtube.com/watch?v=vEADPy6DYO0',
+      'https://www.youtube.com/watch?v=m2cIQAAtFsk',
+      'https://www.youtube.com/watch?v=BCBnw9j7qMk',
+      'https://www.youtube.com/watch?v=1Iw7uDickx4',
+      'https://www.youtube.com/watch?v=mPBBFRRvdVE',
+      'https://www.youtube.com/watch?v=j8q2CH--O5w',
+      'https://www.youtube.com/watch?v=VVoGFfW_lWI'
+    ]]
   ];
   CHANNELS.forEach(function (c) { if (typeof c[1] === 'string') c[1] = [c[1]]; });
   var box = document.getElementById('tv');
@@ -1098,7 +1142,7 @@ var leftDock = (function () {
     }, 70);
   }
   function tell(command, value) {       // talk to the YouTube player inside the frame
-    var frame = frameBox.querySelector('iframe');
+    var frame = frameBox.querySelector('iframe:not(.standby)');
     if (frame && frame.contentWindow) {
       frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [].concat(value) }), '*');
     }
@@ -1106,11 +1150,75 @@ var leftDock = (function () {
   // The player says when the video is really running. The snow stays until a
   // moment after that, so YouTube's own title and buttons are never seen.
   var running = false;
+  // A channel with several videos gets the next one ready before the current
+  // one ends: it is loaded out of sight, silent, a few seconds early, and
+  // swapped in just before the end. So neither YouTube's end screen nor its
+  // opening title is ever seen, and there is no gap.
+  var standby = null;        // { frame, i, readyAt } for the video waiting its turn
+  function post(frame, message) {
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), '*');
+  }
+  function playerFrame(link, from, alone, quiet) {
+    var src = address(link, from, alone);
+    if (!src) return null;
+    var frame = document.createElement('iframe');
+    frame.tabIndex = -1;
+    frame.allow = 'autoplay; encrypted-media';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = src + (quiet ? '&mute=1' : '');
+    return frame;
+  }
+  function prepareNext(i) {
+    var frame = playerFrame(CHANNELS[channel][1][i], 0, false, true);
+    if (!frame) return;
+    frame.className = 'standby';
+    frame.setAttribute('aria-hidden', 'true');
+    standby = { frame: frame, i: i, readyAt: 0 };
+    frame.addEventListener('load', function () {
+      post(frame, { event: 'listening', id: 2, channel: 'widget' });
+      post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
+      post(frame, { event: 'command', func: 'mute', args: [] });
+      post(frame, { event: 'command', func: 'playVideo', args: [] });
+    });
+    frameBox.appendChild(frame);
+  }
+  function swapIn() {                   // the waiting video takes over, from its start
+    var old = frameBox.querySelector('iframe:not(.standby)'), next = standby;
+    standby = null;
+    post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+    next.frame.className = '';
+    next.frame.removeAttribute('aria-hidden');
+    next.frame.title = CHANNELS[channel][0];
+    if (old) old.remove();
+    item = next.i;
+    places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: Date.now() };
+    tell('setVolume', volume);
+    if (!muted) tell('unMute');
+  }
   window.addEventListener('message', function (event) {
-    var frame = frameBox.querySelector('iframe');
-    if (!frame || event.source !== frame.contentWindow || typeof event.data !== 'string') return;
+    if (typeof event.data !== 'string') return;
+    if (standby && event.source === standby.frame.contentWindow) {
+      try {
+        var word = JSON.parse(event.data);
+        if (word.event === 'onError') {            // a video that has gone: line up the one after
+          var after = (standby.i + 1) % CHANNELS[channel][1].length;
+          standby.frame.remove();
+          standby = null;
+          if (after !== item) prepareNext(after);
+        } else if (word.info.playerState === 1 && !standby.readyAt) standby.readyAt = Date.now();
+      } catch (e) {}
+      return;
+    }
+    var frame = frameBox.querySelector('iframe:not(.standby)');
+    if (!frame || event.source !== frame.contentWindow) return;
     var state;
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
+    if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
+      // this video has gone from YouTube: skip to the next in the list
+      places.spots[CHANNELS[channel][0]] = { i: (item + 1) % CHANNELS[channel][1].length, t: 0, at: Date.now() };
+      tune(true);
+      return;
+    }
     var info = data.info;
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
@@ -1125,10 +1233,16 @@ var leftDock = (function () {
       if (typeof info.currentTime === 'number' && !jumpIn) {
         places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
       }
-      if (state === 0 && links.length > 1) {         // the video ended: on to the next
-        places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
-        tune(true);
-        return;
+      if (links.length > 1) {
+        var left = places.lengths[link] > 5 && typeof info.currentTime === 'number' ? places.lengths[link] - info.currentTime : Infinity;
+        var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
+        if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
+        if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
+        if (state === 0) {                           // ended with nothing ready: snow, then the next
+          places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
+          tune(true);
+          return;
+        }
       }
     }
     if (state === 1 && !running) {
@@ -1140,6 +1254,7 @@ var leftDock = (function () {
   function tune(next) {                 // next: the channel is moving on to its next video
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
+    standby = null;
     running = false;
     var wasMuted = muted;
     muted = false;
@@ -1159,6 +1274,7 @@ var leftDock = (function () {
     frame.src = src;
     frame.addEventListener('load', function () {
       frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+      tell('addEventListener', 'onError');
       tell('setVolume', volume);
       tell('playVideo');
       if (next && wasMuted) { muted = true; tell('mute'); }

@@ -600,6 +600,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
 /* The YouTube player is made far taller and a little wider than the glass,
    so its title bar, logo and buttons fall outside and only the picture
    shows; it can't be clicked, so nothing pops up over it either. */
+#tv-frame iframe.standby { opacity: 0; }   /* the next video, getting ready out of sight */
 #tv-frame iframe {
   position: absolute;
   left: -6.5%;
