@@ -947,6 +947,20 @@ var leftDock = (function () {
     ]]
   ];
   CHANNELS.forEach(function (c) { if (typeof c[1] === 'string') c[1] = [c[1]]; });
+  // How long each video is, in seconds, so the TV can work out what is on
+  // without having played it first. A video not listed here is learned the
+  // first time it plays.
+  var LENGTHS = {
+    'iSIP65HQ-iA': 2408, 'E_sadQXCuf0': 2161, '2NI9_0I3f-I': 1085, 'isDAjb45xhw': 1856, '4V7Mt_TcFjM': 955,
+    'w0PkUdrSUTI': 9864, 'Nlri-N9bt00': 2081, 'H4dGpz6cnHo': 554, 'rEzF0zLKI-Y': 7095, 'LKLnifIvnDQ': 279,
+    'bQ8YAv2rcQU': 2858, 'kZNvjmXM7eg': 320, 'NMfbPsv2ylU': 212, 'Yrt4-cHdOLU': 267, 'MhUUTvgjUFQ': 224,
+    'GZaNqLYSgOU': 180, 'bRMjNtYpNUo': 283, '2IzV6tXK9Cw': 259, 'OSBtm2xN6Us': 1324, '8wWBbLzqkkw': 179,
+    '1O48_Q7F3D4': 533, 'zV7s4Dzq8wE': 175, 'NotJABJld0M': 258, 'mkLOFaFkm6U': 1321, 'sYpobDoGYho': 25,
+    'QwotU7qloiw': 22, '81b7awOfDes': 394, '2828C2Qt4no': 31, '5J4nySAi8lQ': 724, 'K-BkV9mhYdw': 765,
+    'y4DR1dOZXTU': 36, 'TMmKa7YAcgo': 201, 'i0P8WJCQxMk': 364, 'ogGvw4HGIPE': 121, 'yjCCTWwWDMA': 854,
+    'pZaEh2qnfTs': 196, 'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184, 'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99,
+    'BCBnw9j7qMk': 68, '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31, 'VVoGFfW_lWI': 118
+  };
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
@@ -1095,6 +1109,10 @@ var leftDock = (function () {
   setInterval(function () { if (on && running) keepPlaces(); }, 5000);
   window.addEventListener('pagehide', keepPlaces);
   var item = 0;              // which video of the channel's list is on
+  function lengthOf(link) {
+    var id = /[?&]v=([\w-]{6,})/.exec(link);
+    return places.lengths[link] || (id && LENGTHS[id[1]]) || 0;
+  }
   var jumpIn = false;        // waiting to learn the video's length for a random start
   function randomStart(length) { return Math.floor(Math.random() * length * 0.85); }
   // What is on this channel now: { i: video in the list, t: seconds in }
@@ -1102,13 +1120,13 @@ var leftDock = (function () {
     var links = CHANNELS[channel][1], spot = places.spots[CHANNELS[channel][0]];
     jumpIn = false;
     if (!spot || !(spot.i < links.length)) {
-      var i = Math.floor(Math.random() * links.length), length = places.lengths[links[i]];
+      var i = Math.floor(Math.random() * links.length), length = lengthOf(links[i]);
       jumpIn = !(length > 5);
       return { i: i, t: length > 5 ? randomStart(length) : 0 };
     }
     var at = { i: spot.i, t: spot.t + Math.max(0, Date.now() - spot.at) / 1000 };
     for (var turns = 0; turns < 5000; turns++) {
-      var len = places.lengths[links[at.i]];
+      var len = lengthOf(links[at.i]);
       if (!(len > 5) || at.t < len) break;
       if (links.length === 1) { at.t %= len; break; }
       at.t -= len;
@@ -1267,7 +1285,7 @@ var leftDock = (function () {
         places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
       }
       if (links.length > 1 && Date.now() - changedAt > 3000) {
-        var left = places.lengths[link] > 5 && typeof info.currentTime === 'number' ? places.lengths[link] - info.currentTime : Infinity;
+        var left = lengthOf(link) > 5 && typeof info.currentTime === 'number' ? lengthOf(link) - info.currentTime : Infinity;
         if (document.hidden) {                       // nobody is looking: see carryOn()
           if (left < 0.9 || state === 0) carryOn();
           return;
