@@ -1111,7 +1111,7 @@ var leftDock = (function () {
   var item = 0;              // which video of the channel's list is on
   function lengthOf(link) {
     var id = /[?&]v=([\w-]{6,})/.exec(link);
-    return places.lengths[link] || (id && LENGTHS[id[1]]) || 0;
+    return (id && LENGTHS[id[1]]) || places.lengths[link] || 0;      // the listed length is the trusted one
   }
   var jumpIn = false;        // waiting to learn the video's length for a random start
   function randomStart(length) { return Math.floor(Math.random() * length * 0.85); }
@@ -1274,7 +1274,9 @@ var leftDock = (function () {
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
       if (info.duration > 0) {
-        places.lengths[link] = info.duration;
+        // Learn the length, but not just after the video was changed inside
+        // the same player: for a moment it still reports the old video's.
+        if (Date.now() - changedAt > 5000) places.lengths[link] = info.duration;
         if (jumpIn) {                  // first sight of this channel: tune in part-way through
           jumpIn = false;
           tell('seekTo', [randomStart(info.duration), true]);
