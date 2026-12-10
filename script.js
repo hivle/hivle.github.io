@@ -1198,6 +1198,21 @@ var leftDock = (function () {
     });
     frameBox.appendChild(frame);
   }
+  // In a background tab the browser won't start a newly made player until
+  // you come back, so there the next video is loaded into the player that is
+  // already running, which carries on. (That can show YouTube's loading
+  // spinner for a moment, but nobody is looking.)
+  var changedAt = 0;         // when the video was last changed this way
+  function carryOn() {
+    var links = CHANNELS[channel][1];
+    var next = (item + 1) % links.length;
+    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(links[next]);
+    if (standby) { standby.frame.remove(); standby = null; }
+    item = next;
+    changedAt = Date.now();
+    places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: changedAt };
+    if (video) tell('loadVideoById', [video[1], 0]);
+  }
   function swapIn() {                   // the waiting video takes over, from its start
     var old = frameBox.querySelector('iframe:not(.standby)'), next = standby;
     standby = null;
@@ -1231,6 +1246,7 @@ var leftDock = (function () {
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
     if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
       // this video has gone from YouTube: skip to the next in the list
+      if (document.hidden) { carryOn(); return; }
       places.spots[CHANNELS[channel][0]] = { i: (item + 1) % CHANNELS[channel][1].length, t: 0, at: Date.now() };
       tune(true);
       return;
@@ -1250,8 +1266,12 @@ var leftDock = (function () {
       if (typeof info.currentTime === 'number' && !jumpIn) {
         places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
       }
-      if (links.length > 1) {
+      if (links.length > 1 && Date.now() - changedAt > 3000) {
         var left = places.lengths[link] > 5 && typeof info.currentTime === 'number' ? places.lengths[link] - info.currentTime : Infinity;
+        if (document.hidden) {                       // nobody is looking: see carryOn()
+          if (left < 0.9 || state === 0) carryOn();
+          return;
+        }
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
         if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
         if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
