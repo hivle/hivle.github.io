@@ -1168,6 +1168,7 @@ var leftDock = (function () {
   // swapped in just before the end. So neither YouTube's end screen nor its
   // opening title is ever seen, and there is no gap.
   var standby = null;        // { frame, i, readyAt } for the video waiting its turn
+  var lastState = -1;        // what the player last said it was doing (3: loading)
   function post(frame, message) {
     if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), '*');
   }
@@ -1178,7 +1179,9 @@ var leftDock = (function () {
     frame.tabIndex = -1;
     frame.allow = 'autoplay; encrypted-media';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = src + (quiet ? '&mute=1' : '');
+    // A waiting video is started by hand at volume 0 rather than "muted":
+    // YouTube remembers a mute and would start later videos silent too.
+    frame.src = quiet ? src.replace('autoplay=1', 'autoplay=0') : src;
     return frame;
   }
   function prepareNext(i) {
@@ -1190,7 +1193,7 @@ var leftDock = (function () {
     frame.addEventListener('load', function () {
       post(frame, { event: 'listening', id: 2, channel: 'widget' });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
-      post(frame, { event: 'command', func: 'mute', args: [] });
+      post(frame, { event: 'command', func: 'setVolume', args: [0] });
       post(frame, { event: 'command', func: 'playVideo', args: [] });
     });
     frameBox.appendChild(frame);
@@ -1233,6 +1236,7 @@ var leftDock = (function () {
       return;
     }
     var info = data.info;
+    if (typeof state === 'number') lastState = state;
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
       if (info.duration > 0) {
@@ -1268,6 +1272,7 @@ var leftDock = (function () {
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
     standby = null;
+    lastState = -1;
     running = false;
     var wasMuted = muted;
     muted = false;
@@ -1291,12 +1296,19 @@ var leftDock = (function () {
       tell('setVolume', volume);
       tell('playVideo');
       if (next && wasMuted) { muted = true; tell('mute'); }
+      else tell('unMute');             // YouTube may have remembered an old mute
       // A browser that won't start it with sound: start it silent instead
       // (VOL + brings the sound back), then show the picture whatever happened.
-      tuneTimer = setTimeout(function () {
-        if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true, true); }
-        tuneTimer = setTimeout(function () { snowOn(false); }, 4000);
-      }, 5000);
+      // Not while the page is in a background tab, though (browsers hold
+      // videos back there until you return), nor while it is still loading.
+      var waits = 0;
+      (function check() {
+        tuneTimer = setTimeout(function () {
+          if (!running && (document.hidden || (lastState === 3 && ++waits < 4))) { check(); return; }
+          if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true, true); }
+          tuneTimer = setTimeout(function () { snowOn(false); }, 4000);
+        }, 5000);
+      })();
     });
     frameBox.appendChild(frame);
   }
