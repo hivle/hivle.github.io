@@ -567,7 +567,8 @@ var leftDock = (function () {
 // otherwise a menu that closes after a choice, a click elsewhere or Esc.
 (function () {
   var agent = navigator.userAgent;
-  var os = /Windows/.test(agent) ? 'win' : /Macintosh|Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent) ? 'mac' :
+  var os = /Windows/.test(agent) ? 'win' : /Macintosh|Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent) && !(navigator.maxTouchPoints > 1) ? 'mac' :   // an iPad calls itself a Mac but has a touch screen
+          
            /Linux/.test(agent) && !/Android/.test(agent) ? 'linux' : '';
   // A visitor on Windows, Mac or Linux gets one Download button for their own
   // system in place of the menu. Anyone else (a phone, say) keeps the menu.
