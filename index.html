@@ -8,7 +8,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=8">
+  <link rel="stylesheet" href="/style.css?v=9">
   <!-- lets the styles know scripts are on, so the enter screen shows at once -->
   <script>document.documentElement.className = 'js gated';</script>
 </head>
@@ -62,46 +62,9 @@
   <canvas id="rain" aria-hidden="true"></canvas>
 
   <main>
-    <div class="intro">
-      <!-- Title line. script.js types a few lines in before it settles on the
-           last one; change the wording in the "prompt" part of that file. -->
-      <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
-      <!-- TV: a 90s television standing at the right of the title line. It
-           plays YouTube videos, a few chained into each channel; the channels
-           are listed at the top of the TV part of script.js. Nothing is
-           fetched from YouTube until the power button is pressed. -->
-      <aside id="tv" aria-label="Television" hidden>
-        <div class="tv" id="tv-set">
-          <div class="tv-screen">
-            <!-- the opening in the cabinet, sloping in to the curved glass -->
-            <svg class="tv-bezel" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0.092,0.016 Q0.5,-0.0107 0.908,0.016 Q0.9826,0.0209 0.988,0.1227 Q1.008,0.5 0.988,0.8773 Q0.9826,0.9791 0.908,0.984 Q0.5,1.0107 0.092,0.984 Q0.0174,0.9791 0.012,0.8773 Q-0.008,0.5 0.012,0.1227 Q0.0174,0.0209 0.092,0.016 Z" fill="url(#tv-slope)" stroke="url(#tv-rim)" stroke-width="0.006"/>
-              <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" stroke="#000" stroke-width="0.014"/>
-            </svg>
-            <!-- the picture, cut to the outline of the glass and bent like it -->
-            <div class="tv-glass">
-              <div class="tv-picture">
-                <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
-                <div id="tv-frame"></div>
-              </div>
-              <!-- the shadow the bezel throws on the edge of the glass: everything
-                   outside the glass, blurred, so it fades smoothly inwards -->
-              <svg class="tv-edge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M-1,-1H2V2H-1Z M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" fill-opacity="0.9" fill-rule="evenodd" filter="url(#tv-edge-blur)"/>
-              </svg>
-              <span id="tv-osd" aria-live="polite"></span>
-            </div>
-          </div>
-          <div class="tv-panel">
-            <span class="tv-grille" aria-hidden="true"></span>
-            <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
-            <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
-            <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
-            <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
-          </div>
-        </div>
-      </aside>
-    </div>
+    <!-- Title line. script.js types a few lines in before it settles on the
+         last one; change the wording in the "prompt" part of that file. -->
+    <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
 
     <section aria-labelledby="games-title">
       <h2 id="games-title">Games</h2>
@@ -467,6 +430,43 @@
     </linearGradient>
   </svg>
 
+  <!-- TV: a 90s television that tucks into the left edge of the window.
+       It plays YouTube videos, a few chained into each channel; the channels
+       are listed at the top of the TV part of script.js. Nothing is fetched
+       from YouTube until the power button is pressed. -->
+  <aside id="tv" aria-label="Television" hidden>
+    <div class="tv" id="tv-set">
+      <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
+      <div class="tv-screen">
+        <!-- the opening in the cabinet, sloping in to the curved glass -->
+        <svg class="tv-bezel" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0.092,0.016 Q0.5,-0.0107 0.908,0.016 Q0.9826,0.0209 0.988,0.1227 Q1.008,0.5 0.988,0.8773 Q0.9826,0.9791 0.908,0.984 Q0.5,1.0107 0.092,0.984 Q0.0174,0.9791 0.012,0.8773 Q-0.008,0.5 0.012,0.1227 Q0.0174,0.0209 0.092,0.016 Z" fill="url(#tv-slope)" stroke="url(#tv-rim)" stroke-width="0.006"/>
+          <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" stroke="#000" stroke-width="0.014"/>
+        </svg>
+        <!-- the picture, cut to the outline of the glass and bent like it -->
+        <div class="tv-glass">
+          <div class="tv-picture">
+            <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
+            <div id="tv-frame"></div>
+          </div>
+          <!-- the shadow the bezel throws on the edge of the glass: everything
+               outside the glass, blurred, so it fades smoothly inwards -->
+          <svg class="tv-edge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-1,-1H2V2H-1Z M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" fill-opacity="0.9" fill-rule="evenodd" filter="url(#tv-edge-blur)"/>
+          </svg>
+          <span id="tv-osd" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="tv-panel">
+        <span class="tv-grille" aria-hidden="true"></span>
+        <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
+        <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
+        <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
+        <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
+      </div>
+    </div>
+  </aside>
+
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->
     <p id="visitors" hidden>Visitors <span id="visitor-count"></span></p>
@@ -522,6 +522,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=7"></script>
+  <script src="/script.js?v=8"></script>
 </body>
 </html>
