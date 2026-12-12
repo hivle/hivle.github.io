@@ -563,14 +563,38 @@ var leftDock = (function () {
     .catch(function () {});     // service unreachable: no counter shown
 })();
 
-// Download menus: mark the visitor's own system, and close the menu after a
-// choice, a click elsewhere or Esc.
+// Download menus: one button for the visitor's own system where it is known;
+// otherwise a menu that closes after a choice, a click elsewhere or Esc.
 (function () {
   var agent = navigator.userAgent;
   var os = /Windows/.test(agent) ? 'win' : /Macintosh|Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent) ? 'mac' :
            /Linux/.test(agent) && !/Android/.test(agent) ? 'linux' : '';
-  document.querySelectorAll('.download a[data-os="' + os + '"]').forEach(function (link) {
-    link.classList.add('yours');
+  // A visitor on Windows, Mac or Linux gets one Download button for their own
+  // system in place of the menu. Anyone else (a phone, say) keeps the menu.
+  document.querySelectorAll('.download').forEach(function (menu) {
+    var link = os && menu.querySelector('a[data-os="' + os + '"]');
+    if (!link) return;
+    var button = document.createElement('a');
+    button.className = menu.querySelector('summary').className;      // looks like the menu's own button
+    button.classList.add('download-one');
+    button.href = link.href;
+    button.title = 'Download for ' + link.textContent.trim();
+    button.appendChild(link.querySelector('.ico').cloneNode(true));
+    button.appendChild(document.createTextNode('Download'));
+    // Small print under the buttons: which system the file is for and how big it is.
+    var note = document.createElement('p');
+    note.className = 'download-note';
+    note.textContent = link.textContent.trim() + (link.dataset.size ? ' \u00b7 ' + link.dataset.size : '');
+    var row = menu.parentNode;
+    if (row.children.length > 1) note.classList.add('right');     // sits under the right-hand button
+    menu.replaceWith(button);
+    row.after(note);
+  });
+  // Where the menu stays, each choice shows its size at the right.
+  document.querySelectorAll('.download .menu a[data-size]').forEach(function (link) {
+    var size = document.createElement('small');
+    size.textContent = link.dataset.size;
+    link.appendChild(size);
   });
   document.addEventListener('click', function (event) {
     document.querySelectorAll('.download[open]').forEach(function (menu) {
