@@ -579,17 +579,11 @@ var leftDock = (function () {
     button.className = menu.querySelector('summary').className;      // looks like the menu's own button
     button.classList.add('download-one');
     button.href = link.href;
-    button.title = 'Download for ' + link.textContent.trim();
     button.appendChild(link.querySelector('.ico').cloneNode(true));
     button.appendChild(document.createTextNode('Download'));
-    // Small print under the buttons: which system the file is for and how big it is.
-    var note = document.createElement('p');
-    note.className = 'download-note';
-    note.textContent = link.textContent.trim() + (link.dataset.size ? ' \u00b7 ' + link.dataset.size : '');
-    var row = menu.parentNode;
-    if (row.children.length > 1) note.classList.add('right');     // sits under the right-hand button
+    // Which system and how big: a small tag that shows under the button on hover.
+    button.dataset.note = link.textContent.trim() + (link.dataset.size ? ' \u00b7 ' + link.dataset.size : '');
     menu.replaceWith(button);
-    row.after(note);
   });
   // Where the menu stays, each choice shows its size at the right.
   document.querySelectorAll('.download .menu a[data-size]').forEach(function (link) {

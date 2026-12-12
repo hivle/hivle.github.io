@@ -258,8 +258,16 @@ a.shot:hover .shot-play, a.shot:focus-visible .shot-play { opacity: 1; }
 /* Download button that opens a Windows / Mac / Linux menu */
 .download { position: relative; flex: 1 1 50px; display: flex; }
 .download-one { flex: 1 1 50px; justify-content: center; }   /* the single button that replaces the menu */
-.download-note { margin: 4px 0 0; color: var(--dim); font: 10px/1.2 var(--mono); letter-spacing: 0.06em; text-align: center; }
-.download-note.right { text-align: right; }
+.download-one { position: relative; }
+.download-one::after {            /* small tag under the button: system and file size */
+  content: attr(data-note);
+  position: absolute; top: calc(100% + 9px); right: 0; z-index: 3;
+  padding: 4px 7px;
+  background: #000; border: 1px solid var(--dim); color: var(--green);
+  font: normal 10px/1 var(--mono); letter-spacing: 0.06em; text-transform: none; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+.download-one:hover::after, .download-one:focus-visible::after { opacity: 1; }
 .download .menu a small { margin-left: auto; padding-left: 10px; font-size: 10px; font-weight: normal; opacity: 0.7; }
 .download summary { list-style: none; width: 100%; }
 .download summary::-webkit-details-marker { display: none; }
