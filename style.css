@@ -590,7 +590,6 @@ footer .ico { width: 28px; height: 28px; display: block; }
 }
 .tv-bezel, .tv-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .tv-edge { z-index: 2; }
-.tv-edge path { fill: none; stroke: #000; }
 /* The picture is a little bigger than the glass, so its bent edges fall
    outside. --crt is set by script.js: the fish-eye bend where the browser
    can do it, plus the punchy colours of an old tube. */

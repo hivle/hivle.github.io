@@ -8,7 +8,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
   <!-- lets the styles know scripts are on, so the enter screen shows at once -->
   <script>document.documentElement.className = 'js gated';</script>
 </head>
@@ -84,11 +84,10 @@
                 <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
                 <div id="tv-frame"></div>
               </div>
-              <!-- the shadow the bezel throws on the edge of the glass -->
+              <!-- the shadow the bezel throws on the edge of the glass: everything
+                   outside the glass, blurred, so it fades smoothly inwards -->
               <svg class="tv-edge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.09" stroke-opacity="0.16"/>
-                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.05" stroke-opacity="0.28"/>
-                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.022" stroke-opacity="0.45"/>
+                <path d="M-1,-1H2V2H-1Z M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" fill-opacity="0.9" fill-rule="evenodd" filter="url(#tv-edge-blur)"/>
               </svg>
               <span id="tv-osd" aria-live="polite"></span>
             </div>
@@ -450,6 +449,12 @@
     </clipPath>
     <!-- the bezel's slope down to the glass: in shadow at the top, catching
          the light at the bottom -->
+    <!-- softens that shadow. The two numbers differ because the drawing is
+         stretched to the screen's 4:3 shape; this way it is the same width
+         all round (and grows with the picture when the TV is made bigger). -->
+    <filter id="tv-edge-blur">
+      <feGaussianBlur stdDeviation="0.03 0.04"/>
+    </filter>
     <linearGradient id="tv-slope" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#040405"/>
       <stop offset="0.6" stop-color="#151618"/>
