@@ -614,9 +614,9 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv-frame iframe.standby { opacity: 0; }   /* the next video, getting ready out of sight */
 #tv-frame iframe {
   position: absolute;
-  left: -6.5%;
-  top: -100%;
-  width: 113%;
+  left: -14%;      /* wide enough that even an old square-ish programme, which */
+  top: -100%;      /* only fills the middle of the player, reaches past every */
+  width: 128%;     /* bent edge of the glass: no black bars */
   height: 300%;
   border: 0;
   pointer-events: none;
