@@ -534,65 +534,74 @@ footer .ico { width: 28px; height: 28px; display: block; }
 }
 #radio-hide:hover { color: #fff; }
 
-/* ---------- TV: a 90s television on the left edge ---------- */
-#tv { position: fixed; left: 0; top: 60px; z-index: 30; font: 9px/1 var(--mono); }
+/* ---------- Title line, with the TV standing at its right ---------- */
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 40px;
+}
+.intro #prompt { flex: 1 1 260px; align-self: flex-start; margin: 0; }
+
+/* ---------- TV: a 90s television, part of the page ---------- */
+#tv { position: relative; margin-left: auto; font: 9px/1 var(--mono); }
 #tv[hidden] { display: none; }
+/* On a wide window it stands on the line under "Games", beside the heading,
+   like a set on a shelf; on a narrow one it sits above the heading. */
+@media (min-width: 700px) {
+  #tv:not(.big) { margin-bottom: -76px; }      /* the 40px gap above the heading + the heading down to its line */
+}
+@media (min-width: 900px) {
+  #tv.big { margin-bottom: -76px; }            /* the big set needs a wider window to leave the heading room */
+}
+@media (max-width: 699px) {
+  #tv { margin-right: auto; }
+}
 .tv {
-  --screen: min(300px, 100vw - 110px);
+  --screen: min(240px, 100vw - 140px);
   --k: 1;      /* how big the side panel's parts are drawn */
   position: relative;
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 10px 24px 12px 10px;
+  padding: 10px 12px 12px 10px;
   background: linear-gradient(160deg, #3a3b3d, #1c1d1f 45%, #111213);
   border: 1px solid #000;
-  border-radius: 12px 14px 14px 12px;
-  touch-action: none;
+  border-radius: 10px;
   user-select: none;
-  cursor: ns-resize;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.5), 0 8px 22px rgba(0, 0, 0, 0.85);
-  /* tucked away: only the right edge with its arrow shows */
-  transform: translateX(calc(-100% + 22px));
-  transition: transform 0.35s ease-out;
 }
-#tv.open .tv { transform: translateX(12px); }
-#tv:not(.open) .tv { cursor: pointer; }
-#tv.big .tv { --screen: min(560px, 100vw - 110px); }
+#tv.big .tv { --screen: min(560px, 100vw - 140px); }
 @media (min-width: 900px) {
   #tv.big .tv { --k: 1.7; --screen: min(560px, 100vw - 170px); }      /* the buttons grow with the picture */
 }
 #tv.on .tv { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 65, 0.35); }
-#tv-hide {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 22px;
-  padding: 0;
-  font: bold 15px/1 var(--mono);
-  color: #9a9c9e;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-#tv-hide:hover { color: #fff; }
 
-/* the glass: bulging corners, dark when off */
+/* The screen: an opening in the box with round corners and slightly bowed
+   sides, sloping in to the glass, which bulges out more than the opening (so
+   the slope is thin at the middle of each side and wide at the corners, as
+   on a real tube). The shapes are drawn in index.html. */
 .tv-screen {
   position: relative;
   width: var(--screen);
   aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: #050605;
-  border: 3px solid #060606;
-  border-radius: 22px / 18px;
-  box-shadow: 0 0 0 2px #2c2d2f, inset 0 0 18px #000;
 }
+.tv-bezel, .tv-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tv-edge { z-index: 2; }
+.tv-edge path { fill: none; stroke: #000; }
 /* The picture is a little bigger than the glass, so its bent edges fall
    outside. --crt is set by script.js: the fish-eye bend where the browser
    can do it, plus the punchy colours of an old tube. */
-.tv-glass { position: absolute; inset: 0; overflow: hidden; clip-path: url(#tv-glass); }
+/* the glass: dark grey-green when the set is off */
+.tv-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: url(#tv-glass);
+  background: radial-gradient(ellipse 90% 80% at 45% 40%, #1a1f1c, #0a0c0b 60%, #040504);
+}
 .tv-picture { position: absolute; inset: -9%; filter: var(--crt, none); visibility: hidden; }
 #tv.on .tv-picture { visibility: visible; animation: tv-on 0.45s ease-out; }
 #tv.closing .tv-picture { visibility: visible; animation: tv-off 0.38s ease-in forwards; }
@@ -625,7 +634,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv.snow #tv-static { opacity: 1; }
 /* over the picture: scan lines, the red-green-blue stripes of the tube, a
    shine on the glass, dark corners and a slight flicker */
-.tv-screen::after {
+.tv-glass::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -636,16 +645,15 @@ footer .ico { width: 28px; height: 28px; display: block; }
     repeating-linear-gradient(90deg, rgba(255, 0, 0, 0.07) 0 1px, rgba(0, 255, 0, 0.07) 1px 2px, rgba(0, 0, 255, 0.07) 2px 3px),
     radial-gradient(ellipse 60% 45% at 30% 16%, rgba(255, 255, 255, 0.2), transparent 70%),
     radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.65) 100%);
-  box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.95);
 }
-#tv.on .tv-screen::after { animation: tv-flicker 0.12s steps(2) infinite; }
+#tv.on .tv-glass::after { animation: tv-flicker 0.12s steps(2) infinite; }
 @keyframes tv-flicker { 50% { opacity: 0.9; } }
 #tv-osd {
   position: absolute;
   z-index: 4;
-  /* inside the glass, clear of its bowed corners */
-  top: 9%;
-  right: 8%;
+  /* inside the glass, clear of its round corners */
+  top: 11%;
+  right: 10%;
   font: bold calc(20px * var(--k, 1))/1 var(--mono);
   letter-spacing: 0.05em;
   color: #39ff5a;
@@ -653,7 +661,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
   pointer-events: none;
 }
 
-#tv-osd.low { top: auto; right: auto; bottom: 10%; left: 50%; transform: translateX(-50%); font-size: calc(13px * var(--k, 1)); white-space: pre; }
+#tv-osd.low { top: auto; right: auto; bottom: 12%; left: 50%; transform: translateX(-50%); font-size: calc(13px * var(--k, 1)); white-space: pre; }
 
 /* the side panel: speaker slots and chunky plastic buttons */
 .tv-panel { display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); width: calc(58px * var(--k)); font-size: calc(9px * var(--k)); color: #8d8f91; letter-spacing: 0.08em; }
@@ -676,6 +684,9 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv-power { position: relative; width: calc(26px * var(--k)); height: calc(26px * var(--k)); border-radius: 50%; }
 #tv-power::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #3a0d0d; }
 #tv.on #tv-power::after { background: #ff3b30; box-shadow: 0 0 8px #ff3b30; }
+/* off: the standby light glows softly on and off, so it's clear the set can be switched on */
+#tv:not(.on) #tv-power::after { animation: tv-standby 3.2s ease-in-out infinite; }
+@keyframes tv-standby { 50% { background: #9c201a; box-shadow: 0 0 6px rgba(255, 59, 48, 0.7); } }
 
 /* ---------- Game player ---------- */
 dialog {
@@ -880,7 +891,7 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* The gadgets' invisible boxes must not swallow clicks meant for what is
-   under them; only the visible sets themselves take the pointer. */
-#tv, #radio { pointer-events: none; }
-#tv > *, #radio > * { pointer-events: auto; }
+/* The radio's invisible box must not swallow clicks meant for what is
+   under it; only the visible set itself takes the pointer. */
+#radio { pointer-events: none; }
+#radio > * { pointer-events: auto; }

@@ -1,6 +1,6 @@
-// The radio and the TV both live on the left edge of the window. Each can be
-// dragged up and down, but they keep their order: the TV above, the radio
-// below, never overlapping. The spot of each is remembered.
+// The radio lives on the left edge of the window and can be dragged up and
+// down it; its spot is remembered. (The dock can hold more than one gadget:
+// they keep their order and never overlap.)
 var leftDock = (function () {
   var items = [], GAP = 8;
   function height(item) { return item.body.offsetHeight; }
@@ -983,7 +983,6 @@ var leftDock = (function () {
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
-  var hideButton = document.getElementById('tv-hide');
   var picture = set.querySelector('.tv-picture');
   var frameBox = document.getElementById('tv-frame');
   var osd = document.getElementById('tv-osd');
@@ -992,11 +991,11 @@ var leftDock = (function () {
   var pen = snow.getContext('2d');
   box.hidden = false;
 
-  var open = window.innerWidth >= 900, on = false, channel = 0, volume = 60, big = false, muted = false;
+  var on = false, channel = 0, volume = 60, big = false, muted = false;
   var snowTimer = null, osdTimer = null, tuneTimer = null, offTimer = null;
   try {
-    var wasOpen = localStorage.getItem('tvOpen');
-    if (wasOpen) open = wasOpen === 'yes';
+    localStorage.removeItem('tvOpen');      // left over from when the TV slid in and out at the side
+    localStorage.removeItem('tvSpot');
     var ch = parseInt(localStorage.getItem('tvChannel'), 10);
     if (ch >= 0 && ch < CHANNELS.length) channel = ch;
     var v = parseInt(localStorage.getItem('tvVolume'), 10);
@@ -1372,15 +1371,9 @@ var leftDock = (function () {
     frameBox.appendChild(frame);
   }
   function show() {
-    box.classList.toggle('open', open);
     box.classList.toggle('on', on);
     box.classList.toggle('big', big);
-    hideButton.setAttribute('aria-expanded', open);
-    hideButton.textContent = open ? '‹' : '›';
-    hideButton.title = open ? 'Tuck away' : 'Slide out';
     powerButton.setAttribute('aria-pressed', on);
-    [].forEach.call(set.querySelectorAll('.tv-panel button'), function (b) { b.tabIndex = open ? 0 : -1; });
-    leftDock.layout();
   }
   function power(to) {
     if (on === to) return;
@@ -1398,22 +1391,7 @@ var leftDock = (function () {
     offTimer = setTimeout(function () { box.classList.remove('closing'); tune(); }, 400);
   }
 
-  // It can be dragged up and down the left edge (see leftDock at the top).
-  hideButton.classList.add('dock-handle');
-  var docked = leftDock.add(box, set, 'tvSpot', 0, 0.1);
-  set.addEventListener('click', function (event) {
-    if (docked.dragged) return;         // that was a drag, not a click
-    if (!open) { open = true; }
-    else if (event.target === hideButton) { open = false; }
-    else return;
-    try { localStorage.setItem('tvOpen', open ? 'yes' : 'no'); } catch (e) {}
-    show();
-  });
-  powerButton.addEventListener('click', function (event) {
-    if (!open) return;
-    event.stopPropagation();
-    power(!on);
-  });
+  powerButton.addEventListener('click', function () { power(!on); });
   function step(by) {
     if (!on) return;
     if (CHANNELS.length) channel = (channel + by + CHANNELS.length) % CHANNELS.length;
@@ -1436,19 +1414,10 @@ var leftDock = (function () {
   }
   document.getElementById('tv-vol-up').addEventListener('click', function () { loud(10); });
   document.getElementById('tv-vol-down').addEventListener('click', function () { loud(-10); });
-  document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); setTimeout(leftDock.layout, 50); });
+  document.getElementById('tv-size').addEventListener('click', function () { big = !big; show(); });
 
   // The enter screen switches the TV on as the visitor comes in.
-  document.addEventListener('tv-start', function () {
-    open = true;
-    show();
-    power(true);
-  });
-  // While a game is open the TV tucks itself in so it doesn't cover the game
-  // (it keeps playing and can be slid out); afterwards it comes back.
-  var wasOut = null;
-  document.addEventListener('player-open', function () { if (wasOut === null) { wasOut = open; open = false; show(); } });
-  document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); } });
+  document.addEventListener('tv-start', function () { power(true); });
   show();
 })();
 

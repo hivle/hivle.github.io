@@ -8,7 +8,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/style.css?v=7">
   <!-- lets the styles know scripts are on, so the enter screen shows at once -->
   <script>document.documentElement.className = 'js gated';</script>
 </head>
@@ -62,9 +62,47 @@
   <canvas id="rain" aria-hidden="true"></canvas>
 
   <main>
-    <!-- Title line. script.js types a few lines in before it settles on the
-         last one; change the wording in the "prompt" part of that file. -->
-    <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
+    <div class="intro">
+      <!-- Title line. script.js types a few lines in before it settles on the
+           last one; change the wording in the "prompt" part of that file. -->
+      <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
+      <!-- TV: a 90s television standing at the right of the title line. It
+           plays YouTube videos, a few chained into each channel; the channels
+           are listed at the top of the TV part of script.js. Nothing is
+           fetched from YouTube until the power button is pressed. -->
+      <aside id="tv" aria-label="Television" hidden>
+        <div class="tv" id="tv-set">
+          <div class="tv-screen">
+            <!-- the opening in the cabinet, sloping in to the curved glass -->
+            <svg class="tv-bezel" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0.092,0.016 Q0.5,-0.0107 0.908,0.016 Q0.9826,0.0209 0.988,0.1227 Q1.008,0.5 0.988,0.8773 Q0.9826,0.9791 0.908,0.984 Q0.5,1.0107 0.092,0.984 Q0.0174,0.9791 0.012,0.8773 Q-0.008,0.5 0.012,0.1227 Q0.0174,0.0209 0.092,0.016 Z" fill="url(#tv-slope)" stroke="url(#tv-rim)" stroke-width="0.006"/>
+              <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" stroke="#000" stroke-width="0.014"/>
+            </svg>
+            <!-- the picture, cut to the outline of the glass and bent like it -->
+            <div class="tv-glass">
+              <div class="tv-picture">
+                <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
+                <div id="tv-frame"></div>
+              </div>
+              <!-- the shadow the bezel throws on the edge of the glass -->
+              <svg class="tv-edge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.09" stroke-opacity="0.16"/>
+                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.05" stroke-opacity="0.28"/>
+                <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" stroke-width="0.022" stroke-opacity="0.45"/>
+              </svg>
+              <span id="tv-osd" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="tv-panel">
+            <span class="tv-grille" aria-hidden="true"></span>
+            <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
+            <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
+            <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
+            <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
+          </div>
+        </div>
+      </aside>
+    </div>
 
     <section aria-labelledby="games-title">
       <h2 id="games-title">Games</h2>
@@ -398,10 +436,6 @@
     </div>
   </aside>
 
-  <!-- TV: a 90s television that tucks into the left edge of the window.
-       It plays YouTube videos, one per channel; the channels are listed at
-       the top of the TV part of script.js. Nothing is fetched from YouTube
-       until the power button is pressed. -->
   <!-- Bends the TV picture outwards like the bulging glass of an old set.
        script.js paints the map that says how far each point moves. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -409,33 +443,24 @@
       <feImage id="tv-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
       <feDisplacementMap in="SourceGraphic" in2="map" scale="0.2" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
-    <!-- the outline of the picture: every edge bowed outwards, like a tube's face -->
+    <!-- the outline of the glass: round corners and every edge bowed outwards,
+         like a tube's face (the same outline is drawn in the TV's bezel) -->
     <clipPath id="tv-glass" clipPathUnits="objectBoundingBox">
-      <path d="M0.022,0.022 Q0.5,-0.02 0.978,0.022 Q1.016,0.5 0.978,0.978 Q0.5,1.02 0.022,0.978 Q-0.016,0.5 0.022,0.022 Z"/>
+      <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z"/>
     </clipPath>
+    <!-- the bezel's slope down to the glass: in shadow at the top, catching
+         the light at the bottom -->
+    <linearGradient id="tv-slope" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#040405"/>
+      <stop offset="0.6" stop-color="#151618"/>
+      <stop offset="1" stop-color="#3a3c3f"/>
+    </linearGradient>
+    <linearGradient id="tv-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#000" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
+    </linearGradient>
   </svg>
-  <aside id="tv" aria-label="Television" hidden>
-    <div class="tv" id="tv-set">
-      <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
-      <div class="tv-screen">
-        <!-- the picture, cut to a bowed outline and bent like curved glass -->
-        <div class="tv-glass">
-          <div class="tv-picture">
-            <canvas id="tv-static" width="80" height="60" aria-hidden="true"></canvas>
-            <div id="tv-frame"></div>
-          </div>
-          <span id="tv-osd" aria-live="polite"></span>
-        </div>
-      </div>
-      <div class="tv-panel">
-        <span class="tv-grille" aria-hidden="true"></span>
-        <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
-        <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
-        <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
-        <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
-      </div>
-    </div>
-  </aside>
 
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->
@@ -492,6 +517,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=6"></script>
+  <script src="/script.js?v=7"></script>
 </body>
 </html>
