@@ -1534,6 +1534,7 @@ var leftDock = (function () {
       var nowOn = frame === onAir;     // (flipped to before it had even loaded)
       post(frame, { event: 'listening', id: 3, channel: 'widget' });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
+      post(frame, { event: 'command', func: 'addEventListener', args: ['onAutoplayBlocked'] });
       post(frame, { event: 'command', func: 'setVolume', args: [nowOn ? volume : 0] });
       post(frame, { event: 'command', func: 'playVideo', args: [] });
       if (nowOn) post(frame, { event: 'command', func: 'unMute', args: [] });
@@ -1543,6 +1544,12 @@ var leftDock = (function () {
   function heardAhead(c, word) {        // news from a channel playing out of sight
     var spot = ahead[c], links = CHANNELS[c][1], info = word.info;
     if (word.event === 'onError') { aheadNext(c); return; }
+    if (word.event === 'onAutoplayBlocked') {
+      spot.silent = true;
+      post(spot.frame, { event: 'command', func: 'mute', args: [] });
+      post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
+      return;
+    }
     if (!info || typeof info !== 'object') return;
     if (typeof info.playerState === 'number') {
       spot.state = info.playerState;
@@ -1604,12 +1611,13 @@ var leftDock = (function () {
     onAir.removeAttribute('aria-hidden');
     onAir.title = CHANNELS[channel][0];
     muted = false;
+    silentTry = 0;
     // the sound cuts out for a split second while the set retunes
     var frame = onAir;
     setTimeout(function () {
       if (onAir !== frame) return;
-      tell('setVolume', volume);
-      tell('unMute');
+      if (spot.silent) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
+      else soundBack();
       if (!running) tell('playVideo');  // (in case the browser held it back out of sight)
     }, 150);
     if (ready) comeIn(); else watch();
@@ -1632,10 +1640,27 @@ var leftDock = (function () {
       try { heardAhead(+c, JSON.parse(event.data)); } catch (e) {}
       return;
     }
+    if (cooling && event.source === cooling.frame.contentWindow) {
+      try {
+        var said = JSON.parse(event.data);
+        if (said.event === 'onError') cooling.state = -1;
+        else if (said.info && typeof said.info.playerState === 'number') cooling.state = said.info.playerState;
+      } catch (e) {}
+      return;
+    }
     var frame = onAir;
     if (!frame || event.source !== frame.contentWindow) return;
     var state;
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
+    if (data.event === 'onAutoplayBlocked') { if (!running && !silentTry) silent(); return; }
+    // (a browser that pauses a video whose sound is turned back on without
+    // a click inside it: silent again, and say so)
+    if (state === 2 && Date.now() - soundBackAt < 1500) {
+      soundBackAt = 0;
+      silent();
+      silentTry = 0;
+      say('MUTE  (VOL +)', true, true);
+    }
     if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
       // this video has gone from YouTube: skip to the next in the list
       if (document.hidden) { carryOn(); return; }
@@ -1690,6 +1715,11 @@ var leftDock = (function () {
     if (state === 1 && !running) {
       running = true;
       clearTimeout(tuneTimer);
+      if (silentTry) {                  // it was tried silent (see watch())
+        if (Date.now() - silentTry < 3000) say('MUTE  (VOL +)', true, true);
+        else soundBack();
+        silentTry = 0;
+      }
     }
   });
   // Jump to what is on now after the page was asleep: retuned (a moment of
@@ -1711,6 +1741,7 @@ var leftDock = (function () {
     if (standby) { standby.frame.remove(); standby = null; }
     lastState = -1;
     running = false;
+    silentTry = 0;
     var wasMuted = muted;
     muted = false;
     if (!on) { dropAhead(); snowOn(false); osd.textContent = ''; return; }
@@ -1738,6 +1769,7 @@ var leftDock = (function () {
     frame.addEventListener('load', function () {
       frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
+      post(frame, { event: 'command', func: 'addEventListener', args: ['onAutoplayBlocked'] });
       if (frame !== onAir) return;     // (flipped away from already)
       tell('setVolume', volume);
       tell('playVideo');
@@ -1747,18 +1779,44 @@ var leftDock = (function () {
     });
     frameBox.appendChild(frame);
   }
-  // A browser that won't start a video with sound: start it silent instead
-  // (VOL + brings the sound back), then show the picture whatever happened.
-  // Not while the page is in a background tab, though (browsers hold
-  // videos back there until you return), nor while it is still loading.
+  // Sound. Some browsers (Safari, for one) won't let a video start with
+  // sound until you click inside it. YouTube says when that happens, and
+  // the video is started silent at once: MUTE shows, and VOL + brings the
+  // sound back. A video can also just be slow to start (still loading, or
+  // YouTube showing an advert first), and that is not a reason to take its
+  // sound away. So a video that hasn't started after 5 seconds is asked
+  // again, with sound, and only one still not going 5 seconds after that is
+  // tried silent. If that is what gets it going (straight away), sound
+  // really was the trouble; if it starts later, it was only slow, and its
+  // sound goes straight back on. (No waiting is counted while the page is in
+  // a background tab, where browsers hold videos back until you return, or
+  // while the video is loading.)
+  var silentTry = 0;         // when the video on now was tried silent (0: it wasn't)
+  var soundBackAt = 0;       // when its sound was last turned back on
   function watch() {
-    var waits = 0;
+    var waits = 0, asked = false;
+    silentTry = 0;
     (function check() {
       tuneTimer = setTimeout(function () {
-        if (!running && (document.hidden || (lastState === 3 && ++waits < 4))) { check(); return; }
-        if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true, true); }
+        if (running) return;
+        if (document.hidden || (lastState === 3 && ++waits < 4)) { check(); return; }
+        if (!asked) { asked = true; tell('playVideo'); check(); return; }
+        silent();
       }, 5000);
     })();
+  }
+  function silent() {                   // start the video on now without sound
+    clearTimeout(tuneTimer);
+    silentTry = Date.now();
+    muted = true;
+    tell('mute');
+    tell('playVideo');
+  }
+  function soundBack() {
+    muted = false;
+    soundBackAt = Date.now();
+    tell('setVolume', volume);
+    tell('unMute');
   }
   function show() {
     box.classList.toggle('open', open);
@@ -1800,7 +1858,8 @@ var leftDock = (function () {
       flipGlitch = false;
       powerSound(true, heat, away);
       show();
-      tune();
+      if (onAir) coolDown();            // (on again before it had even finished going off)
+      if (!warmBack()) tune();
       strays();
       return;
     }
@@ -1813,7 +1872,53 @@ var leftDock = (function () {
     tell('setVolume', 0);               // silent at once; it keeps playing while the picture folds, so no pause button
     keepPlaces();
     switchedOff();
-    offTimer = setTimeout(function () { box.classList.remove('closing'); tune(); }, 400);
+    offTimer = setTimeout(function () { box.classList.remove('closing'); coolDown(); tune(); }, 400);
+  }
+  // Off, the picture is gone but the channel carries on: its player is
+  // kept running a little longer, silent and out of sight, so a set
+  // switched straight back on has its picture again as soon as the tube
+  // lights, the way a warm set did. After 20 seconds it's let go.
+  var cooling = null, coolTimer = 0;
+  function coolDown() {
+    letGo();
+    if (!onAir || !running || document.hidden || (navigator.connection && navigator.connection.saveData)) return;
+    cooling = { frame: onAir, channel: channel, i: item, state: lastState, changedAt: changedAt, silent: muted };
+    onAir.className = 'cooling';
+    onAir.setAttribute('aria-hidden', 'true');
+    onAir = null;
+    coolTimer = setTimeout(letGo, 20000);
+  }
+  function letGo() {
+    clearTimeout(coolTimer);
+    if (cooling) { cooling.frame.remove(); cooling = null; }
+  }
+  function warmBack() {                 // on again in time: that player comes back on
+    var spot = cooling;
+    clearTimeout(coolTimer);
+    cooling = null;
+    if (!spot) return false;
+    // (not if it has stopped, or its video would have finished by now)
+    if (spot.channel !== channel || spot.state !== 1 || onNow().i !== spot.i) { spot.frame.remove(); return false; }
+    clearTimeout(tuneTimer);
+    clearTimeout(hideTimer);
+    hideTimer = null;
+    if (standby) { standby.frame.remove(); standby = null; }
+    snowOn(false);
+    say((channel < 9 ? '0' : '') + (channel + 1));
+    onAir = spot.frame;
+    item = spot.i;
+    changedAt = spot.changedAt;
+    heard = null;
+    lastState = 1;
+    running = true;
+    playingSince = Date.now() - 1000;
+    tuning = false;
+    silentTry = 0;
+    onAir.className = 'live';
+    onAir.removeAttribute('aria-hidden');
+    if (spot.silent) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
+    else soundBack();
+    return true;
   }
 
   // It can be dragged up and down the left edge (see leftDock at the top).
@@ -1860,8 +1965,8 @@ var leftDock = (function () {
     if (!on) return;
     volume = Math.max(0, Math.min(100, volume + by));
     try { localStorage.setItem('tvVolume', volume); } catch (e) {}
-    if (muted && by > 0) { muted = false; tell('unMute'); }
-    tell('setVolume', volume);
+    if (by > 0) soundBack();
+    else tell('setVolume', volume);
     if (hissGain) { hissGain.gain.cancelScheduledValues(0); hissGain.gain.value = 0.12 * volume / 100; }
     var bars = Math.round(volume / 10);       // always ten places wide, so the letters stay put
     say('VOL ' + new Array(bars + 1).join('|') + new Array(11 - bars).join(' '), false, true);
