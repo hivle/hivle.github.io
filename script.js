@@ -1355,7 +1355,7 @@ var leftDock = (function () {
     if (keptPlaces && keptPlaces.lengths && keptPlaces.spots) places = keptPlaces;
   } catch (e) {}
   function keepPlaces() { try { localStorage.setItem('tvPlaces2', JSON.stringify(places)); } catch (e) {} }
-  setInterval(function () { if (on && running) keepPlaces(); }, 5000);
+  setInterval(function () { if ((on && running) || ahead[channel]) keepPlaces(); }, 5000);
   window.addEventListener('pagehide', keepPlaces);
   var item = 0;              // which video of the channel's list is on
   function lengthOf(link) {
@@ -1692,29 +1692,41 @@ var leftDock = (function () {
     tell('setVolume', volume);
   }
 
-  // Every channel is kept playing, not only the one on: the others silent and
-  // out of sight, each at what it has on now, and each getting its next video
-  // ready before the end, the same as the one on. Flipping to one just brings
-  // it on, at once: no wait for YouTube to start, so no dark moment and none
-  // of its buttons. The channel left behind carries on out of sight, ready
-  // to flip back to. They are started one after another, nearest first, once
-  // the channel on has got going; until one has had a moment to start,
-  // flipping to it shows dark. (None of this while the TV is tucked away,
-  // the page is in a background tab, or the browser asks to save data.)
+  // Like real broadcasts, the channels go on whether anyone watches or not.
+  // With the set on, every channel is kept playing, not only the one on: the
+  // others silent and out of sight, each at what it has on now, and each
+  // getting its next video ready before the end, the same as the one on.
+  // Flipping to one just brings it on, at once: no wait for YouTube to start,
+  // so no dark moment and none of its buttons. The channel left behind
+  // carries on out of sight, ready to flip back to. They are started one
+  // after another, nearest first; until one has had a moment to start,
+  // flipping to it shows dark. (Not while the TV is tucked away.)
+  //
+  // Switched off, the channel it is on carries on the same way, silent and
+  // out of sight, for as long as the page is open, so switching back on
+  // brings it straight back, at whatever it has got to by then.
   //
   // Getting ready: as soon as the page has loaded, while the enter screen is
   // up, every channel is started the same way with the set still off, so
   // switching on (or coming in, which switches it on) brings the channel on
   // at once, its picture lighting up as the tube warms. Coming in without the
-  // TV, or still being on the enter screen two minutes on, lets them all go.
+  // TV, or still being on the enter screen two minutes on, lets the others go.
+  //
+  // (None of it before the page itself has finished loading, while it is in
+  // a background tab, where nobody sees it, or when the browser asks to save
+  // data. Coming back to the page, the set picks up wherever its channels
+  // have got to, by the clock.)
   var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt, silent, early, next }
   var aheadTimer = null;
   var getReady = false, readyTimer = null;
-  function wantAhead() {
-    if (navigator.connection && navigator.connection.saveData) return false;
-    return (on ? open : getReady) && !document.hidden;
+  var loaded = document.readyState === 'complete';
+  if (!loaded) window.addEventListener('load', function () { loaded = true; arrangeAhead(); });
+  function wantAhead() { return loaded && !document.hidden && !(navigator.connection && navigator.connection.saveData); }
+  function keepAhead(k) {
+    if (!CHANNELS[k][1].length) return false;
+    return on ? open && k !== channel : getReady || k === channel;
   }
-  function keepAhead(k) { return (k !== channel || !on) && CHANNELS[k][1].length > 0; }
+  function covered(k) { return !!ahead[k] || (k === channel && !!onAir); }   // (it has a player already)
   function apart(k) {                   // how far channel k is from the one on (up before down)
     var n = CHANNELS.length, up = (k - channel + n) % n, down = (channel - k + n) % n;
     return up <= down ? up * 2 : down * 2 + 1;
@@ -1729,13 +1741,13 @@ var leftDock = (function () {
     }
     for (var c in ahead) if (list.indexOf(+c) < 0) letAheadGo(+c);
     if (!on && list.length) first = list[0];        // (getting ready: the channel the set is on, first)
-    if (list.indexOf(first) >= 0 && !ahead[first]) prepareAhead(first);
+    if (list.indexOf(first) >= 0 && !covered(first)) prepareAhead(first);
     // the rest a moment later, once that one has got going, a little apart
     (function later(delay) {
       aheadTimer = setTimeout(function () {
         if (!wantAhead()) return;
         for (var j = 0; j < list.length; j++) {
-          if (keepAhead(list[j]) && !ahead[list[j]]) { prepareAhead(list[j]); later(700); return; }
+          if (keepAhead(list[j]) && !covered(list[j])) { prepareAhead(list[j]); later(700); return; }
         }
       }, delay);
     })(wait === undefined ? (on ? 2500 : 1500) : wait);
@@ -1748,13 +1760,15 @@ var leftDock = (function () {
     frame.setAttribute('aria-hidden', 'true');
     ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, silent: false, early: false, next: null };
     frame.addEventListener('load', function () {
-      var nowOn = frame === onAir;     // (flipped to before it had even loaded)
+      // (flipped to before it had even loaded: its sound, unless that is
+      // still to come as the set warms up, see bringOn)
+      var withSound = frame === onAir && soundHeld !== frame && !muted;
       post(frame, { event: 'listening', id: 3, channel: 'widget' });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onAutoplayBlocked'] });
-      post(frame, { event: 'command', func: 'setVolume', args: [nowOn ? volume : 0] });
+      post(frame, { event: 'command', func: 'setVolume', args: [withSound ? volume : 0] });
       post(frame, { event: 'command', func: 'playVideo', args: [] });
-      if (nowOn) post(frame, { event: 'command', func: 'unMute', args: [] });
+      if (withSound) post(frame, { event: 'command', func: 'unMute', args: [] });
     });
     frameBox.appendChild(frame);
   }
@@ -1808,17 +1822,14 @@ var leftDock = (function () {
     if (spot.next) spot.next.frame.remove();
     delete ahead[c];
   }
-  function dropAhead() {
-    clearTimeout(aheadTimer);
-    for (var c in ahead) letAheadGo(c);
-  }
-  function stepAside(from) {            // the channel being left keeps playing out of sight
+  function stepAside(from) {            // the channel being left (or switched off) carries on out of sight
     var frame = onAir, next = standby;
+    clearTimeout(rampTimer);
     onAir = null;
     standby = null;
     // (one that hadn't even started yet is simply closed: it is got ready
     // again properly, out of sight and silent, if it's still wanted)
-    if (!frame || !wantAhead() || !CHANNELS[from][1].length || lastState !== 1) {
+    if (!frame || !wantAhead() || !keepAhead(from) || lastState !== 1) {
       if (frame) frame.remove();
       if (next) next.frame.remove();
       return;
@@ -1829,7 +1840,8 @@ var leftDock = (function () {
     // (it takes its next video along, if that was already getting ready)
     ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, silent: muted, early: false, next: next };
   }
-  function bringOn(spot) {              // a channel kept playing out of sight comes on
+  // soundAfter: milliseconds till its sound comes (rising) as the set is switched on
+  function bringOn(spot, soundAfter) {  // a channel kept playing out of sight comes on
     delete ahead[channel];
     clearTimeout(tuneTimer);
     clearTimeout(hideTimer);
@@ -1853,15 +1865,22 @@ var leftDock = (function () {
     muted = false;
     silentTry = 0;
     // the sound cuts out for a split second while the set retunes
-    var frame = onAir;
+    var frame = onAir, at = Date.now();
+    soundHeld = frame;
     setTimeout(function () {
-      if (onAir !== frame) return;
-      if (keptQuiet(spot)) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
-      else soundBack();
+      if (soundHeld === frame) soundHeld = null;
+      if (onAir !== frame || !on) return;
+      // (not if turned up by hand meanwhile, or gone on silent meanwhile
+      // because the browser wouldn't let it have its sound: see the messages)
+      if (soundBackAt <= at && !muted) {
+        if (keptQuiet(spot)) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
+        else soundBack(soundAfter ? 400 : 0);
+      }
       if (!running) tell('playVideo');  // (in case the browser held it back out of sight)
-    }, 150);
+    }, soundAfter || 150);
     if (ready) comeIn(); else watch();
   }
+  var soundHeld = null;      // the player on whose sound is still to come (see above)
   window.addEventListener('message', function (event) {
     if (typeof event.data !== 'string') return;
     var word;
@@ -1888,14 +1907,6 @@ var leftDock = (function () {
         }
         return;
       }
-    }
-    if (cooling && event.source === cooling.frame.contentWindow) {
-      try {
-        var said = JSON.parse(event.data);
-        if (said.event === 'onError') cooling.state = -1;
-        else if (said.info && typeof said.info.playerState === 'number') cooling.state = said.info.playerState;
-      } catch (e) {}
-      return;
     }
     var frame = onAir;
     if (!frame || event.source !== frame.contentWindow) return;
@@ -1994,7 +2005,7 @@ var leftDock = (function () {
     silentTry = 0;
     var wasMuted = muted;
     muted = false;
-    if (!on) { dropAhead(); snowOn(false); osd.textContent = ''; return; }
+    if (!on) { arrangeAhead(); snowOn(false); osd.textContent = ''; return; }
     if (!CHANNELS.length) { snowOn(true); say('NO SIGNAL', true); return; }
     if (!next) say((channel < 9 ? '0' : '') + (channel + 1));
     // Snow only where there is no station. A channel that isn't already
@@ -2057,16 +2068,25 @@ var leftDock = (function () {
   }
   function silent() {                   // start the video on now without sound
     clearTimeout(tuneTimer);
+    clearTimeout(rampTimer);
     silentTry = Date.now();
     muted = true;
     tell('mute');
     tell('playVideo');
   }
-  function soundBack() {
+  var rampTimer = null;
+  function soundBack(rise) {            // rise: milliseconds for it to come up over (a set warming up)
+    clearTimeout(rampTimer);
     muted = false;
     soundBackAt = Date.now();
-    tell('setVolume', volume);
-    tell('unMute');
+    if (!rise) { tell('setVolume', volume); tell('unMute'); return; }
+    var step = 0;
+    (function up() {
+      step++;
+      tell('setVolume', Math.round(volume * step / 4));
+      if (step === 1) tell('unMute');
+      if (step < 4) rampTimer = setTimeout(up, rise / 4);
+    })();
   }
   function show() {
     box.classList.toggle('open', open);
@@ -2109,17 +2129,28 @@ var leftDock = (function () {
       powerSound(true, heat, away);
       getReady = false;                 // (from now on the usual rules: see ahead)
       clearTimeout(readyTimer);
-      if (onAir) coolDown();            // (on again before it had even finished going off)
-      // a channel got ready before the set was switched on comes straight on
-      var waiting = ahead[channel];
-      if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
-      if (waiting) { letGo(); say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting); }
-      else if (!warmBack()) tune();
+      // The channel has been going all along, out of sight (see ahead): it
+      // comes straight on, at whatever it has got to, and its sound rises as
+      // the tube begins to glow.
+      var going = !!onAir, waiting = ahead[channel];
+      if (going) {                      // (on again before it had even finished going off)
+        say((channel < 9 ? '0' : '') + (channel + 1));
+        if (muted) { tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
+        else soundBack(300);
+      } else {
+        // (one that has stopped, rather than playing or still getting going, is started afresh)
+        if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
+        if (waiting) { say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting, Math.max(150, wait * 1000)); }
+        else tune();
+      }
       show();
+      // the other channels: straight away if this one was going already, otherwise once it has got going
+      arrangeAhead(undefined, going || waiting ? 300 : 2500);
       strays();
       return;
     }
     clearTimeout(strayTimer);
+    clearTimeout(rampTimer);
     powerSound(false);
     show();
     // off: the picture folds to a line and a dot before it goes dark
@@ -2128,55 +2159,9 @@ var leftDock = (function () {
     tell('setVolume', 0);               // silent at once; it keeps playing while the picture folds, so no pause button
     keepPlaces();
     switchedOff();
-    offTimer = setTimeout(function () { box.classList.remove('closing'); coolDown(); tune(); }, 400);
+    // then the channel carries on out of sight, for when the set is switched back on
+    offTimer = setTimeout(function () { box.classList.remove('closing'); stepAside(channel); tune(); }, 400);
   }
-  // Off, the picture is gone but the channel carries on: its player is
-  // kept running a little longer, silent and out of sight, so a set
-  // switched straight back on has its picture again as soon as the tube
-  // lights, the way a warm set did. After 20 seconds it's let go.
-  var cooling = null, coolTimer = 0;
-  function coolDown() {
-    letGo();
-    if (!onAir || !running || document.hidden || (navigator.connection && navigator.connection.saveData)) return;
-    cooling = { frame: onAir, channel: channel, i: item, state: lastState, changedAt: changedAt, silent: muted };
-    onAir.className = 'cooling';
-    onAir.setAttribute('aria-hidden', 'true');
-    onAir = null;
-    coolTimer = setTimeout(letGo, 20000);
-  }
-  function letGo() {
-    clearTimeout(coolTimer);
-    if (cooling) { cooling.frame.remove(); cooling = null; }
-  }
-  function warmBack() {                 // on again in time: that player comes back on
-    var spot = cooling;
-    clearTimeout(coolTimer);
-    cooling = null;
-    if (!spot) return false;
-    // (not if it has stopped, or its video would have finished by now)
-    if (spot.channel !== channel || spot.state !== 1 || onNow().i !== spot.i) { spot.frame.remove(); return false; }
-    clearTimeout(tuneTimer);
-    clearTimeout(hideTimer);
-    hideTimer = null;
-    if (standby) { standby.frame.remove(); standby = null; }
-    snowOn(false);
-    say((channel < 9 ? '0' : '') + (channel + 1));
-    onAir = spot.frame;
-    item = spot.i;
-    changedAt = spot.changedAt;
-    heard = null;
-    lastState = 1;
-    running = true;
-    playingSince = Date.now() - 1000;
-    tuning = false;
-    silentTry = 0;
-    onAir.className = 'live';
-    onAir.removeAttribute('aria-hidden');
-    if (spot.silent) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
-    else soundBack();
-    return true;
-  }
-
   // It can be dragged up and down the left edge (see leftDock at the top).
   hideButton.classList.add('dock-handle');
   var docked = leftDock.add(box, set, 'tvSpot', 0, 0.1);
@@ -2214,6 +2199,7 @@ var leftDock = (function () {
   function loud(by) {
     press();
     if (!on) return;
+    clearTimeout(rampTimer);
     volume = Math.max(0, Math.min(100, volume + by));
     try { localStorage.setItem('tvVolume', volume); } catch (e) {}
     if (by > 0) soundBack();
@@ -2238,7 +2224,7 @@ var leftDock = (function () {
     clearTimeout(readyTimer);
     if (!getReady) return;
     getReady = false;
-    arrangeAhead();                     // (they all go, unless the set is on)
+    arrangeAhead();                     // (the others go, unless the set is on)
   }
   if (document.documentElement.classList.contains('gated')) {
     var startReady = function () {

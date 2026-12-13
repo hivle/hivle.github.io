@@ -454,8 +454,9 @@
   <!-- TV: a 90s television that tucks into the left edge of the window.
        It plays YouTube videos, a few chained into each channel; the channels
        are listed at the top of the TV part of script.js. The channels start
-       playing, silent and out of sight, once the page has loaded, so the set
-       comes on at once. -->
+       playing, silent and out of sight, once the page has loaded, and the
+       one the set is on keeps playing while it is off, so it comes on at
+       once. -->
   <aside id="tv" aria-label="Television" hidden>
     <div class="tv" id="tv-set">
       <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
@@ -545,6 +546,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=18"></script>
+  <script src="/script.js?v=19"></script>
 </body>
 </html>
