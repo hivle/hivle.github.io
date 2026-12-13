@@ -1275,8 +1275,8 @@ var leftDock = (function () {
     // Adult Swim's breakcore one ("Memory System"), round and round
     ['Breakcore', 'https://www.youtube.com/watch?v=H1d_aEantvc'],
     // Anime openings and Toonami, between 90s video game adverts and the
-    // early tournaments: Counter-Strike at the CPL, StarCraft in Korea, Age
-    // of Empires II and Warcraft III
+    // early tournaments (Counter-Strike at the CPL, StarCraft in Korea,
+    // Warcraft III), with Age of Empires II in a 1999 TV preview
     ['Anime & Games', [
       'https://www.youtube.com/watch?v=PnBCWz-sCyI',
       'https://www.youtube.com/watch?v=zq-zp0VfQes',
@@ -1293,7 +1293,7 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=9bwrOx7euY0',
       'https://www.youtube.com/watch?v=oNJ4aBoRipg',
       'https://www.youtube.com/watch?v=o_sWgRm8FXw',
-      'https://www.youtube.com/watch?v=tOUKK2iyqQo',
+      'https://www.youtube.com/watch?v=hmmPMGSSZS0',
       'https://www.youtube.com/watch?v=YvvlGma6COM',
       'https://www.youtube.com/watch?v=jB7ecG_12x8',
       'https://www.youtube.com/watch?v=k7nsBoqJ6s8',
@@ -1413,7 +1413,7 @@ var leftDock = (function () {
     'CvHp7xJZ4_U': 169, 'Mcap30hydUY': 117, 'H1d_aEantvc': 1655, 'PnBCWz-sCyI': 61, 'zq-zp0VfQes': 110,
     'fdZ6FbVANok': 1206, 'HbwvnaNJVZ4': 62, 'bun8tA_ksZw': 31, 'LGQCPOMcYJQ': 94, 'EL-D9LrFJd4': 90,
     '3JHjd4bkKhw': 886, 'OLgX0elBn9g': 447, 'nU21rCWkuJw': 92, 'pK-9pAEmN9g': 91, '-dypqA62KQ8': 525,
-    '9bwrOx7euY0': 121, 'oNJ4aBoRipg': 91, 'o_sWgRm8FXw': 627, 'tOUKK2iyqQo': 946, 'YvvlGma6COM': 94,
+    '9bwrOx7euY0': 121, 'oNJ4aBoRipg': 91, 'o_sWgRm8FXw': 627, 'hmmPMGSSZS0': 193, 'YvvlGma6COM': 94,
     'jB7ecG_12x8': 96, 'k7nsBoqJ6s8': 30, 'm4ArDLG_X5A': 1055, 'YxUZELJjCyI': 31, 'm_QP5_rdH_g': 104,
     '4OxFSy8G5wk': 91, 'ocj356F0xcY': 601, 'Ch_EsyP74BM': 1759, 'sot-yu9dIZE': 61, '5txHGxJRwtQ': 92,
     'QWjkGso2SIg': 1318, 'YWmbUMStlGI': 43, 'QIW4HMl81hw': 62, 'Olw2C6piDN8': 838, 'fdeVZHl9akU': 977,
@@ -1456,7 +1456,7 @@ var leftDock = (function () {
     'J4me9DbDmv4', '0vyImqK1Z0o', 'x4I4FSs-HE8', 'jMFFxnjVmrY', 'qszouBxXAeM', 'p-9RwNUuaYM', '81aj0u0Q8QQ',
     'uPW9LfGUpe4', 'nyNvkrkw4yo', 'UXDaeyN3hOg', 'bYXGYf3uTrw', 'HRyCvpM7auo', '90C7iI74sAs', '_3kkCMGWjAo',
     'aGRQPZzN7T8', 'zWkPntBywsE', 'VstodvIYMGE', 'YZ-Bj-emSXY', 'mcwSFiUfliw', 'PaogWNWJEHo', 'fJXwerDHg18',
-    'fNI-eI6ELaQ', 'Ce8NoME3kR0', 'qrYbGSVe-o8', 'UitL_LdUCpc'
+    'fNI-eI6ELaQ', 'Ce8NoME3kR0', 'qrYbGSVe-o8', 'UitL_LdUCpc', 'hmmPMGSSZS0'
   ];
   function videoId(link) {
     var id = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link || '');
@@ -1515,7 +1515,7 @@ var leftDock = (function () {
   picture.style.setProperty('--crt', tube);
 
   // ---- Sounds, all made in the browser: the hiss of an empty channel, and
-  // the clunk, hum and thin high whine of an old set switching on and off.
+  // the clunk, hum, static and thin high whine of an old set switching on and off.
   var audio = null, hiss = null, hissGain = null, whine = null, whineGain = null;
   function sound() {
     var Context = window.AudioContext || window.webkitAudioContext;
@@ -1533,8 +1533,8 @@ var leftDock = (function () {
     source.buffer = buffer;
     return source;
   }
-  function tone(type, from, to, seconds, loud) {    // one fading note that slides from one pitch to another
-    var now = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+  function tone(type, from, to, seconds, loud, at) {    // one fading note that slides from one pitch to another (at: seconds from now)
+    var now = audio.currentTime + (at || 0), osc = audio.createOscillator(), gain = audio.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(from, now);
     osc.frequency.exponentialRampToValueAtTime(to, now + seconds);
@@ -1558,13 +1558,30 @@ var leftDock = (function () {
     gain.connect(audio.destination);
     burst.start(now);
   }
-  function clunk() {                                // the switch itself
-    var click = noise(0.03), gain = audio.createGain();
-    gain.gain.value = 0.3;
-    click.connect(gain);
+  // a short burst of noise, at seconds from now, shaped by a filter: a click, a knock, a tick
+  function burst(at, seconds, type, pitch, loud) {
+    var when = audio.currentTime + at, click = noise(seconds), shape = audio.createBiquadFilter(), gain = audio.createGain();
+    shape.type = type;
+    shape.frequency.value = pitch;
+    gain.gain.setValueAtTime(loud, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + seconds);
+    click.connect(shape);
+    shape.connect(gain);
     gain.connect(audio.destination);
-    click.start();
-    tone('sine', 140, 45, 0.12, 0.35);
+    click.start(when);
+  }
+  function clunk() {                                // the power switch: "ka-chunk", its catch and then the switch closing
+    burst(0, 0.012, 'bandpass', 2800, 0.5);
+    burst(0.05, 0.06, 'lowpass', 1100, 0.55);
+    tone('sine', 170, 60, 0.16, 0.4, 0.05);         // (the cabinet knocking back)
+  }
+  // The tube charging up, or letting go: little ticks and snaps of static on
+  // the glass, count of them over seconds, from seconds from now.
+  function crackle(from, seconds, count, loud) {
+    for (var n = 0; n < count; n++) {
+      burst(from + seconds * Math.pow(Math.random(), 0.8), 0.002 + Math.random() * 0.006, 'highpass',
+        2500 + Math.random() * 3000, loud * (0.3 + Math.random() * 0.7));
+    }
   }
   // A button on a 90s set: a small plastic click as it goes in and a softer
   // one as it comes back out. (The big "ka-chunk" belonged to older sets
@@ -1585,20 +1602,43 @@ var leftDock = (function () {
       click.start(now + c[0]);
     });
   }
-  function degauss(strength) {                      // the deep "vrmmm" of a cold set clearing its tube
-    var now = audio.currentTime, osc = audio.createOscillator(), soften = audio.createBiquadFilter(), gain = audio.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.value = 60;
-    soften.type = 'lowpass';
-    soften.frequency.value = 520;
+  // A cold set clearing its tube ("degaussing"): the coil round it gets a big
+  // jolt of mains that dies away over a second or so. It starts with a thump
+  // and a loud buzzing "BWOMMM", the metal inside rattling with it: low
+  // enough to feel in headphones, buzzy enough to come through little
+  // laptop and phone speakers too.
+  function degauss(strength) {
+    var now = audio.currentTime + 0.08, end = now + 1.6;
+    var hum = audio.createOscillator(), over = audio.createOscillator(), overGain = audio.createGain(), shape = audio.createBiquadFilter();
+    var body = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain(), gain = audio.createGain();
+    hum.type = 'sawtooth';                          // the mains hum and its overtones, sagging a little as it dies
+    hum.frequency.setValueAtTime(62, now);
+    hum.frequency.exponentialRampToValueAtTime(57, end);
+    over.type = 'square';
+    over.frequency.setValueAtTime(124, now);
+    over.frequency.exponentialRampToValueAtTime(114, end);
+    overGain.gain.value = 0.35;
+    shape.type = 'lowpass';                         // bright at first, dull as it fades
+    shape.Q.value = 2;
+    shape.frequency.setValueAtTime(2200, now);
+    shape.frequency.exponentialRampToValueAtTime(260, end);
+    rattle.frequency.value = 13;                    // the rattle: the loudness shaken about a dozen times a second
+    shake.gain.value = 0.35;
+    body.gain.value = 1;
+    rattle.connect(shake);
+    shake.connect(body.gain);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16 * strength, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
-    osc.connect(soften);
-    soften.connect(gain);
+    gain.gain.exponentialRampToValueAtTime(0.18 * strength, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.05 * strength, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    hum.connect(shape);
+    over.connect(overGain);
+    overGain.connect(shape);
+    shape.connect(body);
+    body.connect(gain);
     gain.connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + 1.8);
+    [hum, over, rattle].forEach(function (o) { o.start(now); o.stop(end + 0.05); });
+    tone('sine', 110, 38, 0.35, 0.5 * strength, 0.08);   // (the thump as it starts)
   }
   // heat: how warm the tube still is (1: just switched off); away: seconds it was off
   function powerSound(up, heat, away) {
@@ -1610,6 +1650,8 @@ var leftDock = (function () {
       // has to cool down first, so straight off and on again it stays quiet.
       var cold = 1 - Math.exp(-away / 90);
       if (cold > 0.05) degauss(cold);
+      // then the static as the tube charges, while the picture starts to glow
+      crackle(0.5, 1.8, Math.round(3 + 11 * cold), 0.14);
       // The thin whistle old sets make: it climbs in pitch as the tube gets
       // going (quickly if it is still warm), then stays, very faint.
       var rise = 1.6 - 1.35 * heat;
@@ -1624,7 +1666,10 @@ var leftDock = (function () {
       whine.connect(whineGain);
       whineGain.connect(audio.destination);
       whine.start(now);
-    } else if (whine) {                             // the whistle drops away
+    } else {
+      crackle(0.05, 0.5, 4, 0.08);                  // (the charge letting go)
+    }
+    if (!up && whine) {                             // the whistle drops away
       whineGain.gain.cancelScheduledValues(now);
       whineGain.gain.setValueAtTime(0.03, now);
       whineGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
@@ -1835,10 +1880,15 @@ var leftDock = (function () {
   // screen only when it isn't (before it starts, while it loads, paused, at
   // the end), so those are never seen. Until then the glass stays dark.
   var running = false;
+  // A channel brought on that may have stopped meanwhile without saying so
+  // waits, dark, till it is seen moving on (see bringOn): mustMove. The
+  // video's clock as last heard, when it last moved on, and when the player
+  // last said anything, or said it was playing.
+  var mustMove = false, liveT = -Infinity, liveMovedAt = 0, heardAt = 0, aliveAt = 0;
   var playingSince = 0, hideTimer = null, tuning = false;
   var flipGlitch = false;    // this time the new channel comes in poorly for a moment (see step())
   function showPicture(frame) {
-    if (lastState === 1) {
+    if (lastState === 1 && !mustMove) {
       clearTimeout(hideTimer);
       hideTimer = null;
       if (!playingSince) playingSince = Date.now();
@@ -2029,6 +2079,7 @@ var leftDock = (function () {
     if (standby) { standby.frame.remove(); standby = null; }
     if (onAir) onAir.setAttribute('data-shape', shapeOf(links[next.i]));
     changedAt = Date.now();
+    liveT = -Infinity;
     if (next.i === item) tell('seekTo', [next.t, true]);
     else if (video) tell('loadVideoById', [video, next.t]);
     item = next.i;
@@ -2039,6 +2090,9 @@ var leftDock = (function () {
     var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > 600;
     standby = null;
     onAir = next.frame;
+    mustMove = false;
+    liveT = -Infinity;
+    liveMovedAt = ready ? Date.now() : 0;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     next.frame.className = ready ? 'live' : '';
@@ -2132,7 +2186,7 @@ var leftDock = (function () {
     if (!frame) return;
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
-    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, fixedAt: 0, fixes: 0, silent: false, early: false, next: null };
+    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, fixedAt: 0, fixes: 0, silent: false, early: false, next: null, lastT: -Infinity, movedAt: 0 };
     frame.addEventListener('load', function () {
       // (flipped to before it had even loaded: its sound, unless that is
       // still to come as the set warms up, see bringOn)
@@ -2160,6 +2214,10 @@ var leftDock = (function () {
       spot.state = info.playerState;
       if (spot.state === 1 && !spot.readyAt) spot.readyAt = Date.now();
       if (spot.state !== 1) spot.readyAt = 0;
+    }
+    if (typeof info.currentTime === 'number') {   // (when it was last seen moving on: see bringOn)
+      if (spot.state === 1 && info.currentTime > spot.lastT && info.currentTime - spot.lastT < 3) spot.movedAt = Date.now();
+      spot.lastT = info.currentTime;
     }
     if (Date.now() - spot.changedAt < 3000) return;
     if (spot.state === 0) { aheadNext(c); return; }
@@ -2198,11 +2256,14 @@ var leftDock = (function () {
       spot.readyAt = next.state === 1 ? next.readyAt : 0;
       spot.silent = next.silent;
       spot.early = next.early;
+      spot.lastT = -Infinity;
+      spot.movedAt = next.state === 1 ? Date.now() : 0;
       post(spot.frame, { event: 'command', func: 'seekTo', args: [0, true] });
       post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
     } else {                            // none: the next, in the same player
       spot.i = following(c, spot.i);
       spot.readyAt = 0;
+      spot.lastT = -Infinity;
       spot.frame.setAttribute('data-shape', shapeOf(links[spot.i]));
       post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
         : { event: 'command', func: 'loadVideoById', args: [videoId(links[spot.i]), 0] });
@@ -2231,10 +2292,11 @@ var leftDock = (function () {
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
     // (it takes its next video along, if that was already getting ready)
-    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next };
+    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
   }
-  // soundAfter: milliseconds till its sound comes (rising) as the set is switched on
-  function bringOn(spot, soundAfter) {  // a channel kept playing out of sight comes on
+  // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;
+  // recheck: the set is being switched on after a while (see below)
+  function bringOn(spot, soundAfter, recheck) {  // a channel kept playing out of sight comes on
     delete ahead[channel];
     clearTimeout(tuneTimer);
     clearTimeout(hideTimer);
@@ -2248,7 +2310,17 @@ var leftDock = (function () {
     stepFixAt = spot.fixedAt;
     stepFixes = spot.fixes;
     lastState = spot.state;
-    running = spot.state === 1;
+    // It shows at once if it was seen moving on just now. Switched on after
+    // a while, though (or one not heard moving on lately), it may have been
+    // stopped in the meantime without saying so, by the browser, say, with
+    // YouTube's button left showing over it. Then the glass stays dark, the
+    // player is asked to go on, and the picture comes once it is seen moving
+    // on: with the tube still warming up, nobody sees the wait. (See watch()
+    // for one that doesn't.)
+    liveT = spot.lastT === undefined ? -Infinity : spot.lastT;
+    liveMovedAt = spot.movedAt || 0;
+    mustMove = spot.state === 1 && (!!recheck || Date.now() - liveMovedAt > 1500);
+    running = spot.state === 1 && !mustMove;
     var ready = running && spot.readyAt && Date.now() - spot.readyAt > 600;
     playingSince = ready ? Date.now() - 1000 : 0;
     tuning = !ready;                    // (one still starting shows once it plays, as usual)
@@ -2257,6 +2329,7 @@ var leftDock = (function () {
     onAir.title = CHANNELS[channel][0];
     muted = false;
     silentTry = 0;
+    if (mustMove) tell('playVideo');
     // the sound cuts out for a split second while the set retunes
     var frame = onAir, at = Date.now();
     soundHeld = frame;
@@ -2325,6 +2398,19 @@ var leftDock = (function () {
     }
     var info = data.info;
     if (typeof state === 'number') lastState = state;
+    heardAt = Date.now();
+    if (lastState === 1 && data.info) {
+      aliveAt = heardAt;
+      var clock = data.info.currentTime;
+      if (typeof clock === 'number') {
+        // (moving on as a playing video does, not jumping: a jump is a seek)
+        if (clock > liveT && clock - liveT < 3) {
+          liveMovedAt = heardAt;
+          if (mustMove) { mustMove = false; running = true; playingSince = heardAt - 1000; }   // seen going: up it comes
+        }
+        liveT = clock;
+      }
+    }
     showPicture(frame);
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
@@ -2359,7 +2445,7 @@ var leftDock = (function () {
     }
     if (state === 1 && !running) {
       running = true;
-      clearTimeout(tuneTimer);
+      if (!mustMove) clearTimeout(tuneTimer);   // (one still to be seen moving on stays watched)
       if (silentTry) {                  // it was tried silent (see watch())
         if (Date.now() - silentTry < 3000) say('MUTE  (VOL +)', true, true);
         else soundBack();
@@ -2392,6 +2478,8 @@ var leftDock = (function () {
     if (standby) { standby.frame.remove(); standby = null; }
     lastState = -1;
     running = false;
+    mustMove = false;
+    liveT = -Infinity;
     silentTry = 0;
     var wasMuted = muted;
     muted = false;
@@ -2450,13 +2538,20 @@ var leftDock = (function () {
   // while the video is loading.)
   var silentTry = 0;         // when the video on now was tried silent (0: it wasn't)
   var soundBackAt = 0;       // when its sound was last turned back on
+  var freshAt = 0;            // when a channel brought on last had to be started afresh (see watch)
   function watch() {
-    var waits = 0, asked = false;
+    var waits = 0, asked = false, from = Date.now();
     silentTry = 0;
     (function check() {
       tuneTimer = setTimeout(function () {
-        if (running) return;
+        if (running && !mustMove) return;
         if (document.hidden || (lastState === 3 && ++waits < 4)) { check(); return; }
+        // One brought on that still hasn't been seen moving on (see bringOn):
+        // if it says it is playing, it is playing something that doesn't move
+        // its clock on (an advert, say), so up it comes; if it is silent or
+        // stopped, it is started afresh, in a new player (not over and over).
+        if (mustMove && aliveAt >= from) { mustMove = false; running = true; playingSince = Date.now() - 1000; showPicture(onAir); return; }
+        if (mustMove && Date.now() - freshAt > 60000) { freshAt = Date.now(); tune(); return; }
         if (!asked) { asked = true; tell('playVideo'); check(); return; }
         silent();
       }, 5000);
@@ -2496,7 +2591,13 @@ var leftDock = (function () {
     leftDock.layout();
     arrangeAhead();
   }
-  document.addEventListener('visibilitychange', function () { arrangeAhead(); });
+  document.addEventListener('visibilitychange', function () {
+    arrangeAhead();
+    // back on the page with the set on, and its channel was stopped while
+    // the page was away (by the browser, say): it is asked to go on, and
+    // shows once it does
+    if (!document.hidden && on && onAir && lastState === 2) { tuning = true; playingSince = 0; tell('playVideo'); }
+  });
   // Switching on: an old tube has to warm up, so the picture lights up slowly
   // out of the dark glass over a few seconds. A set switched off only a
   // moment ago is still warm and comes straight back; it cools over about a
@@ -2536,7 +2637,7 @@ var leftDock = (function () {
       } else {
         // (one that has stopped, rather than playing or still getting going, is started afresh)
         if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
-        if (waiting) { say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting, Math.max(150, wait * 1000)); }
+        if (waiting) { say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting, Math.max(150, wait * 1000), heat < 0.5); }
         else tune();
       }
       show();
