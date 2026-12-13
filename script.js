@@ -5,19 +5,21 @@ var leftDock = (function () {
   var items = [], GAP = 8;
   function height(item) { return item.body.offsetHeight; }
   function layout() {
+    // (one standing somewhere else for now, like the TV on the password screen, is left out)
+    var docked = items.filter(function (item) { return !item.box.classList.contains('centered'); });
     var i, room = window.innerHeight;
-    for (i = 0; i < items.length; i++) {            // nothing above the one before it
-      var least = i ? items[i - 1].top + height(items[i - 1]) + GAP : GAP;
-      items[i].top = Math.max(items[i].top, least);
+    for (i = 0; i < docked.length; i++) {           // nothing above the one before it
+      var least = i ? docked[i - 1].top + height(docked[i - 1]) + GAP : GAP;
+      docked[i].top = Math.max(docked[i].top, least);
     }
-    for (i = items.length - 1; i >= 0; i--) {       // nothing below the bottom or the one after it
-      var most = (i < items.length - 1 ? items[i + 1].top - GAP : room - GAP) - height(items[i]);
-      items[i].top = Math.min(items[i].top, most);
+    for (i = docked.length - 1; i >= 0; i--) {      // nothing below the bottom or the one after it
+      var most = (i < docked.length - 1 ? docked[i + 1].top - GAP : room - GAP) - height(docked[i]);
+      docked[i].top = Math.min(docked[i].top, most);
     }
-    for (i = 0; i < items.length; i++) {            // a window too short: stack from the top anyway
-      var floor = i ? items[i - 1].top + height(items[i - 1]) + GAP : GAP;
-      items[i].top = Math.max(items[i].top, floor);
-      items[i].box.style.top = Math.round(items[i].top) + 'px';
+    for (i = 0; i < docked.length; i++) {           // a window too short: stack from the top anyway
+      var floor = i ? docked[i - 1].top + height(docked[i - 1]) + GAP : GAP;
+      docked[i].top = Math.max(docked[i].top, floor);
+      docked[i].box.style.top = Math.round(docked[i].top) + 'px';
     }
   }
   window.addEventListener('resize', layout);
@@ -32,7 +34,7 @@ var leftDock = (function () {
       items.push(item);
       items.sort(function (a, b) { return a.order - b.order; });
       body.addEventListener('pointerdown', function (event) {
-        if (event.button || event.target.closest('button:not(.dock-handle), a, input')) return;
+        if (event.button || box.classList.contains('centered') || event.target.closest('button:not(.dock-handle), a, input')) return;
         grab = { y: event.clientY, top: item.top, moving: false };
       });
       window.addEventListener('pointermove', function (event) {
@@ -2136,7 +2138,38 @@ var leftDock = (function () {
   var wasOut = null;
   document.addEventListener('player-open', function () { if (wasOut === null) { wasOut = open; open = false; show(); } });
   document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); } });
+  // On a locked page the TV stands in the middle of the enter screen, above
+  // the password, for anyone to watch: slid out, and neither dragged nor
+  // tucked away there. Once the page is unlocked it goes over to its place
+  // on the left edge (staying slid out if it is on).
+  var gateSpot = document.getElementById('gate-tv'), openBefore = null;
+  function centre() {
+    var yes = !!gateSpot && document.documentElement.classList.contains('locked');
+    var was = box.classList.contains('centered');
+    if (yes && openBefore === null) { openBefore = open; open = true; }
+    if (!yes && openBefore !== null) { open = on || openBefore; openBefore = null; }
+    box.classList.toggle('centered', yes);
+    if (yes) place();
+    else if (was) {
+      box.classList.add('returning');
+      box.style.left = '';
+      setTimeout(function () { box.classList.remove('returning'); }, 600);
+    }
+    show();
+  }
+  function place() {                    // over the room the enter screen keeps for it
+    if (!box.classList.contains('centered')) return;
+    gateSpot.style.width = set.offsetWidth + 'px';
+    gateSpot.style.height = set.offsetHeight + 'px';
+    var at = gateSpot.getBoundingClientRect();
+    box.style.left = Math.round(at.left) + 'px';
+    box.style.top = Math.round(at.top) + 'px';
+  }
+  window.addEventListener('resize', place);
+  if (window.ResizeObserver) new ResizeObserver(place).observe(set);   // (SIZE, or a smaller window)
+  document.addEventListener('unlocked', centre);
   show();
+  centre();
 })();
 
 // Enter screen: shown on every visit. Any key or a click enters with the
@@ -2200,6 +2233,7 @@ var leftDock = (function () {
       if (code !== lock) { wrong(); return; }
       try { localStorage.setItem('siteKey', lock); } catch (e) {}
       root.classList.remove('locked');
+      document.dispatchEvent(new Event('unlocked'));
       enter(withSound);
     }, function () { trying = false; wrong(); });
   }
@@ -2219,6 +2253,18 @@ var leftDock = (function () {
   }
   form.addEventListener('submit', function (event) { event.preventDefault(); tryPassword(true); });
   if (locked()) pass.focus();
+})();
+
+// The lock button (top right of a locked page, once let in) locks it again
+// on this device: the page starts over with the password screen.
+(function () {
+  var button = document.getElementById('lock-again');
+  if (!button || !document.documentElement.getAttribute('data-lock')) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    try { localStorage.removeItem('siteKey'); } catch (e) {}
+    location.reload();
+  });
 })();
 
 // A password's code: PBKDF2 (SHA-256, many rounds) of the password with a

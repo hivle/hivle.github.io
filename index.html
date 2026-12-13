@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=12">
+  <link rel="stylesheet" href="/style.css?v=13">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -28,9 +28,11 @@
   <!-- Enter screen: the first thing a visitor sees. Pressing a key or
        clicking lets the browser play sound, so the radio can start as the
        site appears. Without scripts it never shows. While the page is locked
-       (see data-lock above) it asks for the password instead. -->
+       (see data-lock above) it asks for the password instead, with the TV
+       standing above it (in the room #gate-tv keeps) for anyone to watch. -->
   <div id="gate" role="dialog" aria-label="Enter">
     <p id="gate-line"><span class="with-keys">press any key to jack in</span><span class="with-touch">tap to jack in</span><span class="cursor" aria-hidden="true"></span></p>
+    <div id="gate-tv" aria-hidden="true"></div>
     <form id="gate-lock">
       <label id="gate-ask" for="gate-pass" aria-live="polite">password</label>
       <input id="gate-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -79,6 +81,8 @@
   <canvas id="rain" aria-hidden="true"></canvas>
 
   <main>
+    <!-- On a locked page: locks it again on this device (script.js shows it) -->
+    <button type="button" id="lock-again" hidden>lock</button>
     <!-- Title line. script.js types a few lines in before it settles on the
          last one; change the wording in the "prompt" part of that file. -->
     <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
@@ -540,6 +544,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=16"></script>
+  <script src="/script.js?v=17"></script>
 </body>
 </html>

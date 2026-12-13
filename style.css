@@ -390,7 +390,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
   .with-keys { display: none; }
   .with-touch { display: inline; }
 }
-#gate-quiet {
+#gate-quiet, #lock-again {
   padding: 6px 10px;
   font: 12px/1 var(--mono);
   letter-spacing: 0.1em;
@@ -400,9 +400,11 @@ footer .ico { width: 28px; height: 28px; display: block; }
   border: 1px solid var(--dark);
   cursor: pointer;
 }
-#gate-quiet::before { content: "[ "; }
-#gate-quiet::after { content: " ]"; }
-#gate-quiet:hover, #gate-quiet:focus-visible { color: var(--green); border-color: var(--dim); }
+#gate-quiet::before, #lock-again::before { content: "[ "; }
+#gate-quiet::after, #lock-again::after { content: " ]"; }
+#gate-quiet:hover, #gate-quiet:focus-visible, #lock-again:hover, #lock-again:focus-visible { color: var(--green); border-color: var(--dim); }
+#lock-again { position: absolute; top: 14px; right: 16px; z-index: 5; }
+#lock-again[hidden] { display: none; }
 /* Locked (see data-lock in index.html): the enter screen asks for the
    password, and nothing of the page shows behind it but the falling code.
    Without scripts a locked page shows nothing at all. */
@@ -442,6 +444,11 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #gate-lock.shake { animation: shake 0.35s; }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .js.locked main, .js.locked footer, .js.locked aside { visibility: hidden; }
+/* ...except the TV, which stands in the middle, above the password, in the
+   room #gate-tv keeps (see "On the password screen" below). */
+#gate-tv { display: none; }
+.js.locked #gate-tv { display: block; }
+.js.locked #tv.centered { visibility: visible; }
 html[data-lock]:not([data-lock=""]):not(.js) main,
 html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 
@@ -604,6 +611,22 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   #tv.big .tv { --k: 1.7; --screen: min(560px, 100vw - 170px); }      /* the buttons grow with the picture */
 }
 #tv.on .tv { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 65, 0.35); }
+/* On the password screen (a locked page) the set stands in the middle, over
+   the room #gate-tv keeps for it, sized by script.js. A shorter window gets
+   a smaller picture, so the password still fits below it. */
+#tv.centered { z-index: 60; }
+#tv.centered .tv {
+  --screen: min(300px, 100vw - 110px, (100vh - 210px) * 4 / 3);
+  padding-right: 10px;
+  transform: none;
+  cursor: default;
+}
+#tv.centered.big .tv { --screen: min(560px, 100vw - 110px, (100vh - 210px) * 4 / 3); }
+@media (min-width: 900px) {
+  #tv.centered.big .tv { --screen: min(560px, 100vw - 170px, (100vh - 210px) * 4 / 3); }
+}
+#tv.centered #tv-hide { display: none; }
+#tv.returning { transition: left 0.5s ease-in-out, top 0.5s ease-in-out; }
 #tv-hide {
   position: absolute;
   right: 0;
