@@ -905,6 +905,67 @@ var leftDock = (function () {
 // or a live stream: paste it exactly as copied from the browser.
 // Nothing is fetched from YouTube until the TV is switched on.
 (function () {
+  // Like real 90s TV, the adverts come in breaks between the programmes, and
+  // each channel has its own: toys, cereal and snacks between the cartoons;
+  // soda, sneakers, video games and films between the music videos. A BREAK
+  // in a list below plays the next few of the channel's adverts, in turn, so
+  // one break differs from the next and the adverts come round again, the
+  // way they did.
+  var BREAK = 'BREAK';
+  function withBreaks(adverts, size, list) {
+    var out = [], next = 0;
+    list.forEach(function (link) {
+      if (link !== BREAK) { out.push(link); return; }
+      for (var k = 0; k < size; k++) out.push(adverts[next++ % adverts.length]);
+    });
+    return out;
+  }
+  var KIDS_ADS = [
+    'https://www.youtube.com/watch?v=G0LWsL9UfAw',
+    'https://www.youtube.com/watch?v=KogaICRbn7c',
+    'https://www.youtube.com/watch?v=CYFma2IDwak',
+    'https://www.youtube.com/watch?v=H7KNcfrhyzw',
+    'https://www.youtube.com/watch?v=8EI02Ijlcww',
+    'https://www.youtube.com/watch?v=xQip9oKTRik',
+    'https://www.youtube.com/watch?v=qHxPjNgleCA',
+    'https://www.youtube.com/watch?v=G5maAwDkf9E',
+    'https://www.youtube.com/watch?v=5myZofX55q8',
+    'https://www.youtube.com/watch?v=O-5NIviSXV4',
+    'https://www.youtube.com/watch?v=bzBhXz1bosk',
+    'https://www.youtube.com/watch?v=sdMA9WLFm0I',
+    'https://www.youtube.com/watch?v=OCy3hHCGpjA',
+    'https://www.youtube.com/watch?v=t7LLUvUZCOU',
+    'https://www.youtube.com/watch?v=ztPWE4EKvb8',
+    'https://www.youtube.com/watch?v=q1eJ-I2CwHE',
+    'https://www.youtube.com/watch?v=vwbc575sjoU',
+    'https://www.youtube.com/watch?v=QtyjA_ko_YM',
+    'https://www.youtube.com/watch?v=3Ga0aTzC8bo',
+    'https://www.youtube.com/watch?v=7gnhlfNYs-I',
+    'https://www.youtube.com/watch?v=y4DR1dOZXTU',
+    'https://www.youtube.com/watch?v=yZmqQhP3U5A'
+  ];
+  var TEEN_ADS = [
+    'https://www.youtube.com/watch?v=64t5qYItAIY',
+    'https://www.youtube.com/watch?v=hObxaCAsQ7M',
+    'https://www.youtube.com/watch?v=8mxM0nZwf2A',
+    'https://www.youtube.com/watch?v=pebtf4q96cE',
+    'https://www.youtube.com/watch?v=YLGw8C1vO90',
+    'https://www.youtube.com/watch?v=J1c_3zBYkI4',
+    'https://www.youtube.com/watch?v=VDwFD9tH93I',
+    'https://www.youtube.com/watch?v=chdH1Lr8v-c',
+    'https://www.youtube.com/watch?v=fdoVjrhJn8Y',
+    'https://www.youtube.com/watch?v=R217aY_WfCQ',
+    'https://www.youtube.com/watch?v=LiAxyinK8Hs',
+    'https://www.youtube.com/watch?v=jPoM2o9kIBM',
+    'https://www.youtube.com/watch?v=_H4WKpfyipY',
+    'https://www.youtube.com/watch?v=H__444KDiiA',
+    'https://www.youtube.com/watch?v=5irYDUHDI3c',
+    'https://www.youtube.com/watch?v=QxafIhYFOr0',
+    'https://www.youtube.com/watch?v=2JblWVGqvTY',
+    'https://www.youtube.com/watch?v=nxuna944dls',
+    'https://www.youtube.com/watch?v=Oq5N8mP7y3Y'
+  ];
+  var ADVERTS = KIDS_ADS.concat(TEEN_ADS);
   // Each channel is a name and one YouTube link, or a list of links that play
   // one after another and go round again.
   var CHANNELS = [
@@ -930,74 +991,74 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=ATjwFQntE_Q',
       'https://www.youtube.com/watch?v=wWNMsZ44ooc'
     ]],
-    ['Music', [
+    ['Music', withBreaks(TEEN_ADS, 2, [
       'https://www.youtube.com/watch?v=eJZfhdMvRd8',
-      'https://www.youtube.com/watch?v=bQ8YAv2rcQU',
       'https://www.youtube.com/watch?v=FFBLqY57gb0',
+      BREAK,
+      'https://www.youtube.com/watch?v=bQ8YAv2rcQU',
+      BREAK,
       'https://www.youtube.com/watch?v=uW4PLTlQsgw',
       'https://www.youtube.com/watch?v=Yrt4-cHdOLU',
+      BREAK,
       'https://www.youtube.com/watch?v=MhUUTvgjUFQ',
       'https://www.youtube.com/watch?v=GZaNqLYSgOU',
+      BREAK,
       'https://www.youtube.com/watch?v=bRMjNtYpNUo',
       'https://www.youtube.com/watch?v=2IzV6tXK9Cw',
+      BREAK,
       'https://www.youtube.com/watch?v=GLvohMXgcBo',
       'https://www.youtube.com/watch?v=i7iQbBbMAFE',
+      BREAK,
       'https://www.youtube.com/watch?v=-UE7tXDKIus',
       'https://www.youtube.com/watch?v=XhzpxjuwZy0',
+      BREAK,
       'https://www.youtube.com/watch?v=fe2G4h13wiE',
       'https://www.youtube.com/watch?v=JYIaWeVL1JM',
+      BREAK,
       'https://www.youtube.com/watch?v=GXCh9OhDiCI',
       'https://www.youtube.com/watch?v=uAT3DcCjN3Y',
-      'https://www.youtube.com/watch?v=2C0sANgB9Qk',
+      BREAK,
       'https://www.youtube.com/watch?v=oG4hesaGkTk',
+      BREAK,
+      'https://www.youtube.com/watch?v=2C0sANgB9Qk',
       'https://www.youtube.com/watch?v=U8b88US-6ts',
-      'https://www.youtube.com/watch?v=CFTQD-NBBXw'
-    ]],
-    ['Cartoons', [
+      'https://www.youtube.com/watch?v=CFTQD-NBBXw',
+      BREAK
+    ])],
+    ['Cartoons', withBreaks(KIDS_ADS, 3, [
       'https://www.youtube.com/watch?v=OSBtm2xN6Us',
+      BREAK,
+      'https://www.youtube.com/watch?v=UwiOP9wsA-U',
       'https://www.youtube.com/watch?v=8wWBbLzqkkw',
       'https://www.youtube.com/watch?v=1O48_Q7F3D4',
-      'https://www.youtube.com/watch?v=zV7s4Dzq8wE',
-      'https://www.youtube.com/watch?v=NotJABJld0M',
+      BREAK,
       'https://www.youtube.com/watch?v=mkLOFaFkm6U',
+      BREAK,
+      'https://www.youtube.com/watch?v=zV7s4Dzq8wE',
       'https://www.youtube.com/watch?v=sYpobDoGYho',
       'https://www.youtube.com/watch?v=QwotU7qloiw',
-      'https://www.youtube.com/watch?v=81b7awOfDes',
-      'https://www.youtube.com/watch?v=MUxzf7qw1J0',
-      'https://www.youtube.com/watch?v=ejp4svchonk',
+      'https://www.youtube.com/watch?v=NotJABJld0M',
+      BREAK,
       'https://www.youtube.com/watch?v=KINV-aDKXck',
+      BREAK,
+      'https://www.youtube.com/watch?v=ejp4svchonk',
+      'https://www.youtube.com/watch?v=81b7awOfDes',
+      BREAK,
+      'https://www.youtube.com/watch?v=MUxzf7qw1J0',
+      BREAK,
       'https://www.youtube.com/watch?v=40x3x1B7O_o',
       'https://www.youtube.com/watch?v=SEnrzuRlOcY',
       'https://www.youtube.com/watch?v=rHWHMlKZv3g',
+      BREAK,
       'https://www.youtube.com/watch?v=X3eyk2VcB3o',
-      'https://www.youtube.com/watch?v=UwiOP9wsA-U',
+      BREAK,
       'https://www.youtube.com/watch?v=mDCirt_bo0g',
+      BREAK,
       'https://www.youtube.com/watch?v=tHJUNueFjr8',
-      'https://www.youtube.com/watch?v=BlbQnesGGFQ'
-    ]],
-    ['Ads', [
-      'https://www.youtube.com/watch?v=2828C2Qt4no',
-      'https://www.youtube.com/watch?v=5J4nySAi8lQ',
-      'https://www.youtube.com/watch?v=K-BkV9mhYdw',
-      'https://www.youtube.com/watch?v=y4DR1dOZXTU',
-      'https://www.youtube.com/watch?v=TMmKa7YAcgo',
-      'https://www.youtube.com/watch?v=i0P8WJCQxMk',
-      'https://www.youtube.com/watch?v=ogGvw4HGIPE',
-      'https://www.youtube.com/watch?v=yjCCTWwWDMA',
-      'https://www.youtube.com/watch?v=pZaEh2qnfTs',
-      'https://www.youtube.com/watch?v=7gnhlfNYs-I',
-      'https://www.youtube.com/watch?v=M_mf8AMrTBI',
-      'https://www.youtube.com/watch?v=ztPWE4EKvb8',
-      'https://www.youtube.com/watch?v=UspnuAphzN8',
-      'https://www.youtube.com/watch?v=kd_Z0i2cAjM',
-      'https://www.youtube.com/watch?v=w39v98-S7Zk',
-      'https://www.youtube.com/watch?v=JrDQCZjMVjY',
-      'https://www.youtube.com/watch?v=4Zi7qRifkBo',
-      'https://www.youtube.com/watch?v=6O8xOSgYa0w',
-      'https://www.youtube.com/watch?v=9ifdj7SjWcE',
-      'https://www.youtube.com/watch?v=zEyqR6jtCfs',
-      'https://www.youtube.com/watch?v=-9r1zF9sCb0'
-    ]],
+      BREAK,
+      'https://www.youtube.com/watch?v=BlbQnesGGFQ',
+      BREAK
+    ])],
     ['Trailers', [
       'https://www.youtube.com/watch?v=XcNQbkMQO68',
       'https://www.youtube.com/watch?v=OXUzZg4jerc',
@@ -1023,6 +1084,8 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=PeH_fzD5W8w',
       'https://www.youtube.com/watch?v=CvHp7xJZ4_U'
     ]],
+    // Adult Swim's breakcore one ("Memory System"), round and round
+    ['Breakcore', 'https://www.youtube.com/watch?v=H1d_aEantvc'],
     // No station on this one, so it shows snow and hisses, like turning the
     // dial to an empty channel. (A channel with an empty list is always snow.)
     ['Snow', []]
@@ -1036,23 +1099,27 @@ var leftDock = (function () {
     'w0PkUdrSUTI': 9864, 'Nlri-N9bt00': 2081, 'H4dGpz6cnHo': 554, 'rEzF0zLKI-Y': 7095, 'bQ8YAv2rcQU': 2858,
     'Yrt4-cHdOLU': 267, 'MhUUTvgjUFQ': 224, 'GZaNqLYSgOU': 180, 'bRMjNtYpNUo': 283, '2IzV6tXK9Cw': 259,
     'OSBtm2xN6Us': 1324, '8wWBbLzqkkw': 179, '1O48_Q7F3D4': 533, 'zV7s4Dzq8wE': 175, 'NotJABJld0M': 258,
-    'mkLOFaFkm6U': 1321, 'sYpobDoGYho': 25, 'QwotU7qloiw': 22, '81b7awOfDes': 394, '2828C2Qt4no': 31,
-    '5J4nySAi8lQ': 724, 'K-BkV9mhYdw': 765, 'y4DR1dOZXTU': 36, 'TMmKa7YAcgo': 201, 'i0P8WJCQxMk': 364,
-    'ogGvw4HGIPE': 121, 'yjCCTWwWDMA': 854, 'pZaEh2qnfTs': 196, 'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184,
-    'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99, 'BCBnw9j7qMk': 68, '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31,
-    'VVoGFfW_lWI': 118, 'j8q2CH--O5w': 121, 'sA5PxGHqpTo': 803, 'OpUF8-daa2Q': 464, '5Ey23IouApM': 491,
-    '9DYOG1RuJ4w': 245, 'JQavcOVJ0HA': 889, 'dJ7bfw2vR1Q': 483, 'EjY897CCu4g': 728, 'xKTD_-Rsg-8': 376,
-    'ATjwFQntE_Q': 1842, 'wWNMsZ44ooc': 2778, 'GLvohMXgcBo': 268, 'i7iQbBbMAFE': 255, '-UE7tXDKIus': 274,
-    'XhzpxjuwZy0': 242, 'fe2G4h13wiE': 229, 'JYIaWeVL1JM': 222, 'GXCh9OhDiCI': 304, 'uAT3DcCjN3Y': 240,
-    '2C0sANgB9Qk': 202, 'oG4hesaGkTk': 2192, 'U8b88US-6ts': 235, 'CFTQD-NBBXw': 158, 'MUxzf7qw1J0': 1370,
-    'ejp4svchonk': 61, 'KINV-aDKXck': 1347, '40x3x1B7O_o': 171, 'SEnrzuRlOcY': 625, 'rHWHMlKZv3g': 93,
-    'X3eyk2VcB3o': 1278, 'UwiOP9wsA-U': 70, 'mDCirt_bo0g': 1304, 'tHJUNueFjr8': 1357, 'BlbQnesGGFQ': 1247,
-    '7gnhlfNYs-I': 31, 'M_mf8AMrTBI': 1245, 'ztPWE4EKvb8': 31, 'UspnuAphzN8': 2034, 'kd_Z0i2cAjM': 447,
-    'w39v98-S7Zk': 348, 'JrDQCZjMVjY': 1826, '4Zi7qRifkBo': 1043, '6O8xOSgYa0w': 1447, '9ifdj7SjWcE': 693,
-    'zEyqR6jtCfs': 1811, '-9r1zF9sCb0': 1701, 'bAlHIbPvtcw': 64, 'FMJPwRWaZBI': 88, '5sa4RCIOf_o': 17,
-    '-4rzqSsqaqA': 107, 'nqUVDojtiG4': 32, 'TBHIO60whNw': 121, 'Tlzvh0cR9q4': 116, 'AdCp0qLqnCY': 87,
-    'lcpCapjKT9I': 92, 'oPXL4_eZ4-M': 144, 'p2EZkRcw3LA': 126, '8uubih798tg': 154, 'PeH_fzD5W8w': 135,
-    'CvHp7xJZ4_U': 169, 'eJZfhdMvRd8': 285, 'FFBLqY57gb0': 201, 'uW4PLTlQsgw': 212
+    'mkLOFaFkm6U': 1321, 'sYpobDoGYho': 25, 'QwotU7qloiw': 22, '81b7awOfDes': 394, 'y4DR1dOZXTU': 36,
+    'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184, 'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99, 'BCBnw9j7qMk': 68,
+    '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31, 'VVoGFfW_lWI': 118, 'j8q2CH--O5w': 121, 'sA5PxGHqpTo': 803,
+    'OpUF8-daa2Q': 464, '5Ey23IouApM': 491, '9DYOG1RuJ4w': 245, 'JQavcOVJ0HA': 889, 'dJ7bfw2vR1Q': 483,
+    'EjY897CCu4g': 728, 'xKTD_-Rsg-8': 376, 'ATjwFQntE_Q': 1842, 'wWNMsZ44ooc': 2778, 'GLvohMXgcBo': 268,
+    'i7iQbBbMAFE': 255, '-UE7tXDKIus': 274, 'XhzpxjuwZy0': 242, 'fe2G4h13wiE': 229, 'JYIaWeVL1JM': 222,
+    'GXCh9OhDiCI': 304, 'uAT3DcCjN3Y': 240, '2C0sANgB9Qk': 202, 'oG4hesaGkTk': 2192, 'U8b88US-6ts': 235,
+    'CFTQD-NBBXw': 158, 'MUxzf7qw1J0': 1370, 'ejp4svchonk': 61, 'KINV-aDKXck': 1347, '40x3x1B7O_o': 171,
+    'SEnrzuRlOcY': 625, 'rHWHMlKZv3g': 93, 'X3eyk2VcB3o': 1278, 'UwiOP9wsA-U': 70, 'mDCirt_bo0g': 1304,
+    'tHJUNueFjr8': 1357, 'BlbQnesGGFQ': 1247, '7gnhlfNYs-I': 31, 'ztPWE4EKvb8': 31, 'bAlHIbPvtcw': 64,
+    'FMJPwRWaZBI': 88, '5sa4RCIOf_o': 17, '-4rzqSsqaqA': 107, 'nqUVDojtiG4': 32, 'TBHIO60whNw': 121,
+    'Tlzvh0cR9q4': 116, 'AdCp0qLqnCY': 87, 'lcpCapjKT9I': 92, 'oPXL4_eZ4-M': 144, 'p2EZkRcw3LA': 126,
+    '8uubih798tg': 154, 'PeH_fzD5W8w': 135, 'CvHp7xJZ4_U': 169, 'eJZfhdMvRd8': 285, 'FFBLqY57gb0': 201,
+    'uW4PLTlQsgw': 212, 'H1d_aEantvc': 1655, 'G0LWsL9UfAw': 30, 'KogaICRbn7c': 31, 'CYFma2IDwak': 31,
+    'H7KNcfrhyzw': 33, '8EI02Ijlcww': 33, 'xQip9oKTRik': 31, 'qHxPjNgleCA': 30, 'G5maAwDkf9E': 31,
+    '5myZofX55q8': 30, 'O-5NIviSXV4': 31, 'bzBhXz1bosk': 31, 'sdMA9WLFm0I': 30, 'OCy3hHCGpjA': 30,
+    't7LLUvUZCOU': 31, 'q1eJ-I2CwHE': 37, 'vwbc575sjoU': 31, 'QtyjA_ko_YM': 30, '3Ga0aTzC8bo': 32,
+    'yZmqQhP3U5A': 30, '64t5qYItAIY': 30, 'hObxaCAsQ7M': 31, '8mxM0nZwf2A': 30, 'pebtf4q96cE': 31,
+    'YLGw8C1vO90': 31, 'J1c_3zBYkI4': 31, 'VDwFD9tH93I': 31, 'chdH1Lr8v-c': 30, 'fdoVjrhJn8Y': 31,
+    'R217aY_WfCQ': 32, 'LiAxyinK8Hs': 31, 'jPoM2o9kIBM': 30, '_H4WKpfyipY': 30, 'H__444KDiiA': 30,
+    '5irYDUHDI3c': 31, 'QxafIhYFOr0': 31, '2JblWVGqvTY': 30, 'nxuna944dls': 31, 'Oq5N8mP7y3Y': 31
   };
   // The videos made in the old, square-ish 4:3 shape. They fill the screen as
   // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
@@ -1060,13 +1127,16 @@ var leftDock = (function () {
   // only a sliver round the edge is lost, about what a real set lost.
   var SQUARE = [
     '2NI9_0I3f-I', 'H4dGpz6cnHo', 'bQ8YAv2rcQU', 'Yrt4-cHdOLU', '2IzV6tXK9Cw', 'OSBtm2xN6Us', '8wWBbLzqkkw',
-    'NotJABJld0M', 'mkLOFaFkm6U', 'sYpobDoGYho', 'QwotU7qloiw', '81b7awOfDes', '5J4nySAi8lQ', 'K-BkV9mhYdw',
-    'y4DR1dOZXTU', 'TMmKa7YAcgo', 'i0P8WJCQxMk', 'ogGvw4HGIPE', 'pZaEh2qnfTs', 'XcNQbkMQO68', '1Iw7uDickx4',
-    'mPBBFRRvdVE', 'j8q2CH--O5w', 'sA5PxGHqpTo', '5Ey23IouApM', '9DYOG1RuJ4w', 'ATjwFQntE_Q', 'GLvohMXgcBo',
-    'fe2G4h13wiE', 'GXCh9OhDiCI', '2C0sANgB9Qk', 'oG4hesaGkTk', 'MUxzf7qw1J0', 'ejp4svchonk', 'KINV-aDKXck',
-    '40x3x1B7O_o', 'rHWHMlKZv3g', 'UwiOP9wsA-U', 'mDCirt_bo0g', 'BlbQnesGGFQ', '7gnhlfNYs-I', 'M_mf8AMrTBI',
-    'ztPWE4EKvb8', 'kd_Z0i2cAjM', 'w39v98-S7Zk', 'JrDQCZjMVjY', '4Zi7qRifkBo', '9ifdj7SjWcE', 'zEyqR6jtCfs',
-    'bAlHIbPvtcw', '5sa4RCIOf_o', '-4rzqSsqaqA', 'nqUVDojtiG4', 'Tlzvh0cR9q4', 'p2EZkRcw3LA'
+    'NotJABJld0M', 'mkLOFaFkm6U', 'sYpobDoGYho', 'QwotU7qloiw', '81b7awOfDes', 'y4DR1dOZXTU', 'XcNQbkMQO68',
+    '1Iw7uDickx4', 'mPBBFRRvdVE', 'j8q2CH--O5w', 'sA5PxGHqpTo', '5Ey23IouApM', '9DYOG1RuJ4w', 'ATjwFQntE_Q',
+    'GLvohMXgcBo', 'fe2G4h13wiE', 'GXCh9OhDiCI', '2C0sANgB9Qk', 'oG4hesaGkTk', 'MUxzf7qw1J0', 'ejp4svchonk',
+    'KINV-aDKXck', '40x3x1B7O_o', 'rHWHMlKZv3g', 'UwiOP9wsA-U', 'mDCirt_bo0g', 'BlbQnesGGFQ', '7gnhlfNYs-I',
+    'ztPWE4EKvb8', 'bAlHIbPvtcw', '5sa4RCIOf_o', '-4rzqSsqaqA', 'nqUVDojtiG4', 'Tlzvh0cR9q4', 'p2EZkRcw3LA',
+    'G0LWsL9UfAw', 'KogaICRbn7c', 'CYFma2IDwak', 'H7KNcfrhyzw', '8EI02Ijlcww', 'xQip9oKTRik', 'qHxPjNgleCA',
+    'G5maAwDkf9E', '5myZofX55q8', 'O-5NIviSXV4', 'bzBhXz1bosk', 'OCy3hHCGpjA', 't7LLUvUZCOU', 'q1eJ-I2CwHE',
+    'vwbc575sjoU', '3Ga0aTzC8bo', 'yZmqQhP3U5A', '64t5qYItAIY', 'hObxaCAsQ7M', '8mxM0nZwf2A', 'pebtf4q96cE',
+    'YLGw8C1vO90', 'J1c_3zBYkI4', 'VDwFD9tH93I', 'chdH1Lr8v-c', 'fdoVjrhJn8Y', 'R217aY_WfCQ', 'LiAxyinK8Hs',
+    'jPoM2o9kIBM', '_H4WKpfyipY', 'H__444KDiiA', '5irYDUHDI3c', 'QxafIhYFOr0', '2JblWVGqvTY', 'nxuna944dls'
   ];
   function videoId(link) {
     var id = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link || '');
@@ -1273,7 +1343,8 @@ var leftDock = (function () {
   // open) it works out what "is on now" by adding the time gone by and moving
   // on through the list. (Video A 10 min, video B 20 min: off at 5 min into
   // A for 10 minutes, it comes back 5 min into B.) A channel never seen before
-  // starts on a random video at a random moment, as if tuning in part-way.
+  // starts on a random programme (not an advert) at a random moment, as if
+  // tuning in part-way.
   // places = { lengths: { link: seconds }, spots: { channel name: { i, t, at } } }
   var places = { lengths: {}, spots: {} };
   try {
@@ -1297,7 +1368,9 @@ var leftDock = (function () {
     var links = CHANNELS[c][1], spot = places.spots[CHANNELS[c][0]];
     if (c === channel) jumpIn = false;
     if (!spot || !(spot.i < links.length)) {
-      var i = Math.floor(Math.random() * links.length), length = lengthOf(links[i]);
+      var shows = links.filter(function (link) { return ADVERTS.indexOf(link) < 0; });
+      if (!shows.length) shows = links;
+      var i = links.indexOf(shows[Math.floor(Math.random() * shows.length)]), length = lengthOf(links[i]);
       if (c === channel) jumpIn = !(length > 5);
       return { i: i, t: length > 5 ? randomStart(length) : 0 };
     }
@@ -1313,14 +1386,15 @@ var leftDock = (function () {
   }
 
   // The player address for a pasted YouTube link (the no-cookie player).
-  function address(link, from, alone) {
+  function address(link, from) {
     var list = /[?&]list=([\w-]+)/.exec(link);
     var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
     var base = 'https://www.youtube-nocookie.com/embed/';
     var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
     if (from > 2) options += '&start=' + from;
-    // a channel with one video just goes round; a longer list moves on itself
-    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : alone ? '&loop=1&playlist=' + video[1] : '');
+    // (a YouTube playlist moves on by itself; a channel's own list, even of
+    // one video, goes round by the TV's doing: see standby below)
+    if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '');
     if (list) return base + 'videoseries?list=' + list[1] + '&' + options;
     return '';
   }
@@ -1490,18 +1564,19 @@ var leftDock = (function () {
       strays();
     }, (120 + Math.random() * 300) * 1000);
   }
-  // A channel with several videos gets the next one ready before the current
-  // one ends: it is loaded out of sight, silent, a few seconds early, and
-  // swapped in just before the end. So neither YouTube's end screen nor its
-  // opening title is ever seen, and there is no gap.
+  // A channel gets its next video ready before the current one ends (a
+  // channel of one video gets that one ready again): it is loaded out of
+  // sight, silent, a few seconds early, and swapped in just before the end.
+  // So neither YouTube's end screen nor its opening title is ever seen, and
+  // there is no gap.
   var standby = null;        // { frame, i, readyAt } for the video waiting its turn
   var onAir = null;          // the player of the video on now
   var lastState = -1;        // what the player last said it was doing (3: loading)
   function post(frame, message) {
     if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), '*');
   }
-  function playerFrame(link, from, alone, quiet) {
-    var src = address(link, from, alone);
+  function playerFrame(link, from, quiet) {
+    var src = address(link, from);
     if (!src) return null;
     var frame = document.createElement('iframe');
     frame.tabIndex = -1;
@@ -1514,7 +1589,7 @@ var leftDock = (function () {
     return frame;
   }
   function prepareNext(i) {
-    var frame = playerFrame(CHANNELS[channel][1][i], 0, false, true);
+    var frame = playerFrame(CHANNELS[channel][1][i], 0, true);
     if (!frame) return;
     frame.className = 'standby';
     frame.setAttribute('aria-hidden', 'true');
@@ -1600,7 +1675,7 @@ var leftDock = (function () {
   }
   function prepareAhead(c) {
     var links = CHANNELS[c][1], now = onNow(c);
-    var frame = playerFrame(links[now.i], now.t, links.length === 1, true);
+    var frame = playerFrame(links[now.i], now.t, true);
     if (!frame) return;
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
@@ -1636,7 +1711,7 @@ var leftDock = (function () {
     if (spot.state === 1 && typeof info.currentTime === 'number') {
       places.spots[CHANNELS[c][0]] = { i: spot.i, t: info.currentTime, at: Date.now() };
       var length = lengthOf(links[spot.i]);
-      if (links.length > 1 && length > 5 && length - info.currentTime < 0.9) aheadNext(c);
+      if (length > 5 && length - info.currentTime < 0.9) aheadNext(c);
     }
   }
   function aheadNext(c) {               // its video is over (or gone): the next, in the same player
@@ -1771,7 +1846,7 @@ var leftDock = (function () {
         }
         places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
       }
-      if (links.length > 1 && Date.now() - changedAt > 3000) {
+      if (Date.now() - changedAt > 3000) {
         var left = lengthOf(link) > 5 && typeof info.currentTime === 'number' ? lengthOf(link) - info.currentTime : Infinity;
         if (document.hidden) {                       // nobody is looking: see carryOn()
           if (left < 0.9 || state === 0) carryOn();
@@ -1831,7 +1906,7 @@ var leftDock = (function () {
     var now = onNow();
     item = now.i;
     heard = null;
-    var src = address(links[item], now.t, links.length === 1);
+    var src = address(links[item], now.t);
     if (!src) { snowOn(true); say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
     frame.title = CHANNELS[channel][0];
