@@ -918,18 +918,40 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=w0PkUdrSUTI',
       'https://www.youtube.com/watch?v=Nlri-N9bt00',
       'https://www.youtube.com/watch?v=H4dGpz6cnHo',
-      'https://www.youtube.com/watch?v=rEzF0zLKI-Y'
+      'https://www.youtube.com/watch?v=rEzF0zLKI-Y',
+      'https://www.youtube.com/watch?v=sA5PxGHqpTo',
+      'https://www.youtube.com/watch?v=OpUF8-daa2Q',
+      'https://www.youtube.com/watch?v=5Ey23IouApM',
+      'https://www.youtube.com/watch?v=9DYOG1RuJ4w',
+      'https://www.youtube.com/watch?v=JQavcOVJ0HA',
+      'https://www.youtube.com/watch?v=dJ7bfw2vR1Q',
+      'https://www.youtube.com/watch?v=EjY897CCu4g',
+      'https://www.youtube.com/watch?v=xKTD_-Rsg-8',
+      'https://www.youtube.com/watch?v=ATjwFQntE_Q',
+      'https://www.youtube.com/watch?v=wWNMsZ44ooc'
     ]],
     ['Music', [
-      'https://www.youtube.com/watch?v=LKLnifIvnDQ',
+      'https://www.youtube.com/watch?v=eJZfhdMvRd8',
       'https://www.youtube.com/watch?v=bQ8YAv2rcQU',
-      'https://www.youtube.com/watch?v=kZNvjmXM7eg',
-      'https://www.youtube.com/watch?v=NMfbPsv2ylU',
+      'https://www.youtube.com/watch?v=FFBLqY57gb0',
+      'https://www.youtube.com/watch?v=uW4PLTlQsgw',
       'https://www.youtube.com/watch?v=Yrt4-cHdOLU',
       'https://www.youtube.com/watch?v=MhUUTvgjUFQ',
       'https://www.youtube.com/watch?v=GZaNqLYSgOU',
       'https://www.youtube.com/watch?v=bRMjNtYpNUo',
-      'https://www.youtube.com/watch?v=2IzV6tXK9Cw'
+      'https://www.youtube.com/watch?v=2IzV6tXK9Cw',
+      'https://www.youtube.com/watch?v=GLvohMXgcBo',
+      'https://www.youtube.com/watch?v=i7iQbBbMAFE',
+      'https://www.youtube.com/watch?v=-UE7tXDKIus',
+      'https://www.youtube.com/watch?v=XhzpxjuwZy0',
+      'https://www.youtube.com/watch?v=fe2G4h13wiE',
+      'https://www.youtube.com/watch?v=JYIaWeVL1JM',
+      'https://www.youtube.com/watch?v=GXCh9OhDiCI',
+      'https://www.youtube.com/watch?v=uAT3DcCjN3Y',
+      'https://www.youtube.com/watch?v=2C0sANgB9Qk',
+      'https://www.youtube.com/watch?v=oG4hesaGkTk',
+      'https://www.youtube.com/watch?v=U8b88US-6ts',
+      'https://www.youtube.com/watch?v=CFTQD-NBBXw'
     ]],
     ['Cartoons', [
       'https://www.youtube.com/watch?v=OSBtm2xN6Us',
@@ -940,7 +962,18 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=mkLOFaFkm6U',
       'https://www.youtube.com/watch?v=sYpobDoGYho',
       'https://www.youtube.com/watch?v=QwotU7qloiw',
-      'https://www.youtube.com/watch?v=81b7awOfDes'
+      'https://www.youtube.com/watch?v=81b7awOfDes',
+      'https://www.youtube.com/watch?v=MUxzf7qw1J0',
+      'https://www.youtube.com/watch?v=ejp4svchonk',
+      'https://www.youtube.com/watch?v=KINV-aDKXck',
+      'https://www.youtube.com/watch?v=40x3x1B7O_o',
+      'https://www.youtube.com/watch?v=SEnrzuRlOcY',
+      'https://www.youtube.com/watch?v=rHWHMlKZv3g',
+      'https://www.youtube.com/watch?v=X3eyk2VcB3o',
+      'https://www.youtube.com/watch?v=UwiOP9wsA-U',
+      'https://www.youtube.com/watch?v=mDCirt_bo0g',
+      'https://www.youtube.com/watch?v=tHJUNueFjr8',
+      'https://www.youtube.com/watch?v=BlbQnesGGFQ'
     ]],
     ['Ads', [
       'https://www.youtube.com/watch?v=2828C2Qt4no',
@@ -951,7 +984,19 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=i0P8WJCQxMk',
       'https://www.youtube.com/watch?v=ogGvw4HGIPE',
       'https://www.youtube.com/watch?v=yjCCTWwWDMA',
-      'https://www.youtube.com/watch?v=pZaEh2qnfTs'
+      'https://www.youtube.com/watch?v=pZaEh2qnfTs',
+      'https://www.youtube.com/watch?v=7gnhlfNYs-I',
+      'https://www.youtube.com/watch?v=M_mf8AMrTBI',
+      'https://www.youtube.com/watch?v=ztPWE4EKvb8',
+      'https://www.youtube.com/watch?v=UspnuAphzN8',
+      'https://www.youtube.com/watch?v=kd_Z0i2cAjM',
+      'https://www.youtube.com/watch?v=w39v98-S7Zk',
+      'https://www.youtube.com/watch?v=JrDQCZjMVjY',
+      'https://www.youtube.com/watch?v=4Zi7qRifkBo',
+      'https://www.youtube.com/watch?v=6O8xOSgYa0w',
+      'https://www.youtube.com/watch?v=9ifdj7SjWcE',
+      'https://www.youtube.com/watch?v=zEyqR6jtCfs',
+      'https://www.youtube.com/watch?v=-9r1zF9sCb0'
     ]],
     ['Trailers', [
       'https://www.youtube.com/watch?v=XcNQbkMQO68',
@@ -962,7 +1007,21 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=1Iw7uDickx4',
       'https://www.youtube.com/watch?v=mPBBFRRvdVE',
       'https://www.youtube.com/watch?v=j8q2CH--O5w',
-      'https://www.youtube.com/watch?v=VVoGFfW_lWI'
+      'https://www.youtube.com/watch?v=VVoGFfW_lWI',
+      'https://www.youtube.com/watch?v=bAlHIbPvtcw',
+      'https://www.youtube.com/watch?v=FMJPwRWaZBI',
+      'https://www.youtube.com/watch?v=5sa4RCIOf_o',
+      'https://www.youtube.com/watch?v=-4rzqSsqaqA',
+      'https://www.youtube.com/watch?v=nqUVDojtiG4',
+      'https://www.youtube.com/watch?v=TBHIO60whNw',
+      'https://www.youtube.com/watch?v=Tlzvh0cR9q4',
+      'https://www.youtube.com/watch?v=AdCp0qLqnCY',
+      'https://www.youtube.com/watch?v=lcpCapjKT9I',
+      'https://www.youtube.com/watch?v=oPXL4_eZ4-M',
+      'https://www.youtube.com/watch?v=p2EZkRcw3LA',
+      'https://www.youtube.com/watch?v=8uubih798tg',
+      'https://www.youtube.com/watch?v=PeH_fzD5W8w',
+      'https://www.youtube.com/watch?v=CvHp7xJZ4_U'
     ]],
     // No station on this one, so it shows snow and hisses, like turning the
     // dial to an empty channel. (A channel with an empty list is always snow.)
@@ -974,24 +1033,40 @@ var leftDock = (function () {
   // first time it plays.
   var LENGTHS = {
     'iSIP65HQ-iA': 2408, 'E_sadQXCuf0': 2161, '2NI9_0I3f-I': 1085, 'isDAjb45xhw': 1856, '4V7Mt_TcFjM': 955,
-    'w0PkUdrSUTI': 9864, 'Nlri-N9bt00': 2081, 'H4dGpz6cnHo': 554, 'rEzF0zLKI-Y': 7095, 'LKLnifIvnDQ': 279,
-    'bQ8YAv2rcQU': 2858, 'kZNvjmXM7eg': 320, 'NMfbPsv2ylU': 212, 'Yrt4-cHdOLU': 267, 'MhUUTvgjUFQ': 224,
-    'GZaNqLYSgOU': 180, 'bRMjNtYpNUo': 283, '2IzV6tXK9Cw': 259, 'OSBtm2xN6Us': 1324, '8wWBbLzqkkw': 179,
-    '1O48_Q7F3D4': 533, 'zV7s4Dzq8wE': 175, 'NotJABJld0M': 258, 'mkLOFaFkm6U': 1321, 'sYpobDoGYho': 25,
-    'QwotU7qloiw': 22, '81b7awOfDes': 394, '2828C2Qt4no': 31, '5J4nySAi8lQ': 724, 'K-BkV9mhYdw': 765,
-    'y4DR1dOZXTU': 36, 'TMmKa7YAcgo': 201, 'i0P8WJCQxMk': 364, 'ogGvw4HGIPE': 121, 'yjCCTWwWDMA': 854,
-    'pZaEh2qnfTs': 196, 'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184, 'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99,
-    'BCBnw9j7qMk': 68, '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31, 'VVoGFfW_lWI': 118, 'j8q2CH--O5w': 121
+    'w0PkUdrSUTI': 9864, 'Nlri-N9bt00': 2081, 'H4dGpz6cnHo': 554, 'rEzF0zLKI-Y': 7095, 'bQ8YAv2rcQU': 2858,
+    'Yrt4-cHdOLU': 267, 'MhUUTvgjUFQ': 224, 'GZaNqLYSgOU': 180, 'bRMjNtYpNUo': 283, '2IzV6tXK9Cw': 259,
+    'OSBtm2xN6Us': 1324, '8wWBbLzqkkw': 179, '1O48_Q7F3D4': 533, 'zV7s4Dzq8wE': 175, 'NotJABJld0M': 258,
+    'mkLOFaFkm6U': 1321, 'sYpobDoGYho': 25, 'QwotU7qloiw': 22, '81b7awOfDes': 394, '2828C2Qt4no': 31,
+    '5J4nySAi8lQ': 724, 'K-BkV9mhYdw': 765, 'y4DR1dOZXTU': 36, 'TMmKa7YAcgo': 201, 'i0P8WJCQxMk': 364,
+    'ogGvw4HGIPE': 121, 'yjCCTWwWDMA': 854, 'pZaEh2qnfTs': 196, 'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184,
+    'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99, 'BCBnw9j7qMk': 68, '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31,
+    'VVoGFfW_lWI': 118, 'j8q2CH--O5w': 121, 'sA5PxGHqpTo': 803, 'OpUF8-daa2Q': 464, '5Ey23IouApM': 491,
+    '9DYOG1RuJ4w': 245, 'JQavcOVJ0HA': 889, 'dJ7bfw2vR1Q': 483, 'EjY897CCu4g': 728, 'xKTD_-Rsg-8': 376,
+    'ATjwFQntE_Q': 1842, 'wWNMsZ44ooc': 2778, 'GLvohMXgcBo': 268, 'i7iQbBbMAFE': 255, '-UE7tXDKIus': 274,
+    'XhzpxjuwZy0': 242, 'fe2G4h13wiE': 229, 'JYIaWeVL1JM': 222, 'GXCh9OhDiCI': 304, 'uAT3DcCjN3Y': 240,
+    '2C0sANgB9Qk': 202, 'oG4hesaGkTk': 2192, 'U8b88US-6ts': 235, 'CFTQD-NBBXw': 158, 'MUxzf7qw1J0': 1370,
+    'ejp4svchonk': 61, 'KINV-aDKXck': 1347, '40x3x1B7O_o': 171, 'SEnrzuRlOcY': 625, 'rHWHMlKZv3g': 93,
+    'X3eyk2VcB3o': 1278, 'UwiOP9wsA-U': 70, 'mDCirt_bo0g': 1304, 'tHJUNueFjr8': 1357, 'BlbQnesGGFQ': 1247,
+    '7gnhlfNYs-I': 31, 'M_mf8AMrTBI': 1245, 'ztPWE4EKvb8': 31, 'UspnuAphzN8': 2034, 'kd_Z0i2cAjM': 447,
+    'w39v98-S7Zk': 348, 'JrDQCZjMVjY': 1826, '4Zi7qRifkBo': 1043, '6O8xOSgYa0w': 1447, '9ifdj7SjWcE': 693,
+    'zEyqR6jtCfs': 1811, '-9r1zF9sCb0': 1701, 'bAlHIbPvtcw': 64, 'FMJPwRWaZBI': 88, '5sa4RCIOf_o': 17,
+    '-4rzqSsqaqA': 107, 'nqUVDojtiG4': 32, 'TBHIO60whNw': 121, 'Tlzvh0cR9q4': 116, 'AdCp0qLqnCY': 87,
+    'lcpCapjKT9I': 92, 'oPXL4_eZ4-M': 144, 'p2EZkRcw3LA': 126, '8uubih798tg': 154, 'PeH_fzD5W8w': 135,
+    'CvHp7xJZ4_U': 169, 'eJZfhdMvRd8': 285, 'FFBLqY57gb0': 201, 'uW4PLTlQsgw': 212
   };
   // The videos made in the old, square-ish 4:3 shape. They fill the screen as
   // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
   // programme that is just the part between its black side bars. Either way
   // only a sliver round the edge is lost, about what a real set lost.
   var SQUARE = [
-    '2NI9_0I3f-I', 'H4dGpz6cnHo', 'LKLnifIvnDQ', 'bQ8YAv2rcQU', 'NMfbPsv2ylU', 'Yrt4-cHdOLU', '2IzV6tXK9Cw',
-    'OSBtm2xN6Us', '8wWBbLzqkkw', 'NotJABJld0M', 'mkLOFaFkm6U', 'sYpobDoGYho', 'QwotU7qloiw', '81b7awOfDes',
-    '5J4nySAi8lQ', 'K-BkV9mhYdw', 'y4DR1dOZXTU', 'TMmKa7YAcgo', 'i0P8WJCQxMk', 'ogGvw4HGIPE', 'pZaEh2qnfTs',
-    'XcNQbkMQO68', '1Iw7uDickx4', 'mPBBFRRvdVE', 'j8q2CH--O5w'
+    '2NI9_0I3f-I', 'H4dGpz6cnHo', 'bQ8YAv2rcQU', 'Yrt4-cHdOLU', '2IzV6tXK9Cw', 'OSBtm2xN6Us', '8wWBbLzqkkw',
+    'NotJABJld0M', 'mkLOFaFkm6U', 'sYpobDoGYho', 'QwotU7qloiw', '81b7awOfDes', '5J4nySAi8lQ', 'K-BkV9mhYdw',
+    'y4DR1dOZXTU', 'TMmKa7YAcgo', 'i0P8WJCQxMk', 'ogGvw4HGIPE', 'pZaEh2qnfTs', 'XcNQbkMQO68', '1Iw7uDickx4',
+    'mPBBFRRvdVE', 'j8q2CH--O5w', 'sA5PxGHqpTo', '5Ey23IouApM', '9DYOG1RuJ4w', 'ATjwFQntE_Q', 'GLvohMXgcBo',
+    'fe2G4h13wiE', 'GXCh9OhDiCI', '2C0sANgB9Qk', 'oG4hesaGkTk', 'MUxzf7qw1J0', 'ejp4svchonk', 'KINV-aDKXck',
+    '40x3x1B7O_o', 'rHWHMlKZv3g', 'UwiOP9wsA-U', 'mDCirt_bo0g', 'BlbQnesGGFQ', '7gnhlfNYs-I', 'M_mf8AMrTBI',
+    'ztPWE4EKvb8', 'kd_Z0i2cAjM', 'w39v98-S7Zk', 'JrDQCZjMVjY', '4Zi7qRifkBo', '9ifdj7SjWcE', 'zEyqR6jtCfs',
+    'bAlHIbPvtcw', '5sa4RCIOf_o', '-4rzqSsqaqA', 'nqUVDojtiG4', 'Tlzvh0cR9q4', 'p2EZkRcw3LA'
   ];
   function videoId(link) {
     var id = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link || '');
