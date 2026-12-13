@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-lock="">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,16 +8,31 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=11">
-  <!-- lets the styles know scripts are on, so the enter screen shows at once -->
-  <script>document.documentElement.className = 'js gated';</script>
+  <link rel="stylesheet" href="/style.css?v=12">
+  <!-- Lets the styles know scripts are on, so the enter screen shows at once.
+       data-lock (on <html> above) is the password lock of this page: empty,
+       the page is open to all; holding a password's code (made at /lock/),
+       the enter screen asks for that password, once per device. Only this
+       page is locked: the games and every other page open as usual. -->
+  <script>
+    (function (root) {
+      var lock = root.getAttribute('data-lock'), kept = null;
+      try { kept = localStorage.getItem('siteKey'); } catch (e) {}
+      root.className = 'js gated' + (lock && kept !== lock ? ' locked' : '');
+    })(document.documentElement);
+  </script>
 </head>
 <body>
   <!-- Enter screen: the first thing a visitor sees. Pressing a key or
        clicking lets the browser play sound, so the radio can start as the
-       site appears. Without scripts it never shows. -->
+       site appears. Without scripts it never shows. While the page is locked
+       (see data-lock above) it asks for the password instead. -->
   <div id="gate" role="dialog" aria-label="Enter">
     <p id="gate-line"><span class="with-keys">press any key to jack in</span><span class="with-touch">tap to jack in</span><span class="cursor" aria-hidden="true"></span></p>
+    <form id="gate-lock">
+      <label id="gate-ask" for="gate-pass" aria-live="polite">password</label>
+      <input id="gate-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    </form>
     <button type="button" id="gate-quiet">enter without sound</button>
   </div>
 
@@ -523,6 +538,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=15"></script>
+  <script src="/script.js?v=16"></script>
 </body>
 </html>

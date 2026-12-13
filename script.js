@@ -2141,7 +2141,10 @@ var leftDock = (function () {
 
 // Enter screen: shown on every visit. Any key or a click enters with the
 // TV switched on (that key or click is what lets a browser play sound); the
-// small button enters quietly.
+// small button enters quietly. While the page is locked (data-lock in
+// index.html) it asks for the password first: Enter tries it (the small
+// button too, quietly), and once it has been right this device goes straight
+// to the usual screen, until the password is changed.
 (function () {
   var gate = document.getElementById('gate');
   var root = document.documentElement;
@@ -2160,6 +2163,7 @@ var leftDock = (function () {
     }, 450);
   }
   function onKey(event) {
+    if (locked()) return;               // (the password is being typed)
     // Tab and the modifier keys are left alone so the quiet button can be reached
     if (/^(Tab|Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return;
     if (event.target === quiet && (event.key === 'Enter' || event.key === ' ')) return;
@@ -2167,7 +2171,71 @@ var leftDock = (function () {
     enter(true);
   }
   var quiet = document.getElementById('gate-quiet');
-  quiet.addEventListener('click', function (event) { event.stopPropagation(); enter(false); });
-  gate.addEventListener('click', function () { enter(true); });
+  quiet.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (locked()) tryPassword(false); else enter(false);
+  });
+  gate.addEventListener('click', function (event) {
+    if (!locked()) enter(true);
+    else if (event.target !== pass) pass.focus();   // (on a phone, brings up the keyboard)
+  });
   document.addEventListener('keydown', onKey);
+
+  // The lock. The page holds only the password's code, never the password.
+  var lock = root.getAttribute('data-lock') || '';
+  var form = document.getElementById('gate-lock');
+  var pass = document.getElementById('gate-pass');
+  var ask = document.getElementById('gate-ask');
+  var trying = false, askTimer = null;
+  function locked() { return root.classList.contains('locked'); }
+  function tryPassword(withSound) {
+    if (trying) return;
+    if (!pass.value) { pass.focus(); return; }
+    var parts = lock.split(':');
+    if (!passwordCode.works() || parts.length !== 3) { say("can't check it in this browser", true); return; }
+    trying = true;
+    say('checking');
+    passwordCode(pass.value, parts[1], +parts[0]).then(function (code) {
+      trying = false;
+      if (code !== lock) { wrong(); return; }
+      try { localStorage.setItem('siteKey', lock); } catch (e) {}
+      root.classList.remove('locked');
+      enter(withSound);
+    }, function () { trying = false; wrong(); });
+  }
+  function say(text, bad) {
+    clearTimeout(askTimer);
+    ask.textContent = text;
+    ask.classList.toggle('wrong', !!bad);
+  }
+  function wrong() {
+    say('access denied', true);
+    pass.value = '';
+    pass.focus();
+    form.classList.remove('shake');
+    void form.offsetWidth;              // (so the shake plays again)
+    form.classList.add('shake');
+    askTimer = setTimeout(function () { say('password'); }, 1600);
+  }
+  form.addEventListener('submit', function (event) { event.preventDefault(); tryPassword(true); });
+  if (locked()) pass.focus();
 })();
+
+// A password's code: PBKDF2 (SHA-256, many rounds) of the password with a
+// random salt, written "rounds:salt:hash" in hex. It can't be turned back
+// into the password, so it is safe to put in the page; a guess has to go
+// through all the rounds, so trying guesses is slow. Used by the lock above,
+// and by /lock/ to make the code of a new password.
+function passwordCode(password, salt, rounds) {
+  function hex(bytes) {
+    return Array.prototype.map.call(bytes, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+  var saltBytes = new Uint8Array(salt.match(/../g).map(function (pair) { return parseInt(pair, 16); }));
+  var text = new TextEncoder().encode(password.normalize('NFC'));
+  return crypto.subtle.importKey('raw', text, 'PBKDF2', false, ['deriveBits']).then(function (key) {
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations: rounds }, key, 256);
+  }).then(function (bits) { return rounds + ':' + salt + ':' + hex(new Uint8Array(bits)); });
+}
+passwordCode.works = function () {
+  return !!(window.crypto && crypto.subtle && window.TextEncoder && String.prototype.normalize);
+};
