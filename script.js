@@ -963,7 +963,10 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=mPBBFRRvdVE',
       'https://www.youtube.com/watch?v=j8q2CH--O5w',
       'https://www.youtube.com/watch?v=VVoGFfW_lWI'
-    ]]
+    ]],
+    // No station on this one, so it shows snow and hisses, like turning the
+    // dial to an empty channel. (A channel with an empty list is always snow.)
+    ['Snow', []]
   ];
   CHANNELS.forEach(function (c) { if (typeof c[1] === 'string') c[1] = [c[1]]; });
   // How long each video is, in seconds, so the TV can work out what is on
@@ -980,6 +983,21 @@ var leftDock = (function () {
     'pZaEh2qnfTs': 196, 'XcNQbkMQO68': 61, 'OXUzZg4jerc': 184, 'vEADPy6DYO0': 140, 'm2cIQAAtFsk': 99,
     'BCBnw9j7qMk': 68, '1Iw7uDickx4': 32, 'mPBBFRRvdVE': 31, 'VVoGFfW_lWI': 118, 'j8q2CH--O5w': 121
   };
+  // The videos made in the old, square-ish 4:3 shape. They fill the screen as
+  // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
+  // programme that is just the part between its black side bars. Either way
+  // only a sliver round the edge is lost, about what a real set lost.
+  var SQUARE = [
+    '2NI9_0I3f-I', 'H4dGpz6cnHo', 'LKLnifIvnDQ', 'bQ8YAv2rcQU', 'NMfbPsv2ylU', 'Yrt4-cHdOLU', '2IzV6tXK9Cw',
+    'OSBtm2xN6Us', '8wWBbLzqkkw', 'NotJABJld0M', 'mkLOFaFkm6U', 'sYpobDoGYho', 'QwotU7qloiw', '81b7awOfDes',
+    '5J4nySAi8lQ', 'K-BkV9mhYdw', 'y4DR1dOZXTU', 'TMmKa7YAcgo', 'i0P8WJCQxMk', 'ogGvw4HGIPE', 'pZaEh2qnfTs',
+    'XcNQbkMQO68', '1Iw7uDickx4', 'mPBBFRRvdVE', 'j8q2CH--O5w'
+  ];
+  function videoId(link) {
+    var id = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link || '');
+    return id && id[1];
+  }
+  function shapeOf(link) { return SQUARE.indexOf(videoId(link)) >= 0 ? '4:3' : '16:9'; }
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
@@ -993,7 +1011,7 @@ var leftDock = (function () {
   box.hidden = false;
 
   var open = window.innerWidth >= 900, on = false, channel = 0, volume = 60, big = false, muted = false;
-  var snowTimer = null, osdTimer = null, tuneTimer = null, offTimer = null;
+  var osdTimer = null, tuneTimer = null, offTimer = null;
   try {
     var wasOpen = localStorage.getItem('tvOpen');
     if (wasOpen) open = wasOpen === 'yes';
@@ -1060,6 +1078,19 @@ var leftDock = (function () {
     osc.start(now);
     osc.stop(now + seconds + 0.05);
   }
+  function crackle(seconds, loud) {                 // a burst of static that dies away
+    if (!sound() || !volume) return;
+    var now = audio.currentTime, burst = noise(seconds), shape = audio.createBiquadFilter(), gain = audio.createGain();
+    shape.type = 'bandpass';
+    shape.frequency.value = 2600;
+    shape.Q.value = 0.6;
+    gain.gain.setValueAtTime(loud * volume / 100, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    burst.connect(shape);
+    shape.connect(gain);
+    gain.connect(audio.destination);
+    burst.start(now);
+  }
   function clunk() {                                // the switch itself
     var click = noise(0.03), gain = audio.createGain();
     gain.gain.value = 0.3;
@@ -1068,19 +1099,42 @@ var leftDock = (function () {
     click.start();
     tone('sine', 140, 45, 0.12, 0.35);
   }
-  function powerSound(up) {
+  function degauss(strength) {                      // the deep "vrmmm" of a cold set clearing its tube
+    var now = audio.currentTime, osc = audio.createOscillator(), soften = audio.createBiquadFilter(), gain = audio.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 60;
+    soften.type = 'lowpass';
+    soften.frequency.value = 520;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16 * strength, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+    osc.connect(soften);
+    soften.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + 1.8);
+  }
+  // heat: how warm the tube still is (1: just switched off); away: seconds it was off
+  function powerSound(up, heat, away) {
     if (!sound()) return;
     var now = audio.currentTime;
     clunk();
     if (up) {
-      tone('sawtooth', 120, 52, 0.7, 0.07);         // the tube waking: a falling hum
-      whine = audio.createOscillator();             // the thin whistle old sets make while they're on
+      // A set that has been off a while hums as it clears its tube; that part
+      // has to cool down first, so straight off and on again it stays quiet.
+      var cold = 1 - Math.exp(-away / 90);
+      if (cold > 0.05) degauss(cold);
+      // The thin whistle old sets make: it climbs in pitch as the tube gets
+      // going (quickly if it is still warm), then stays, very faint.
+      var rise = 1.6 - 1.35 * heat;
+      whine = audio.createOscillator();
       whineGain = audio.createGain();
-      whine.frequency.setValueAtTime(9000, now);
-      whine.frequency.exponentialRampToValueAtTime(15625, now + 0.35);
+      whine.frequency.setValueAtTime(1800, now);
+      whine.frequency.exponentialRampToValueAtTime(15625, now + rise);
       whineGain.gain.setValueAtTime(0.0001, now);
-      whineGain.gain.exponentialRampToValueAtTime(0.02, now + 0.15);
-      whineGain.gain.exponentialRampToValueAtTime(0.006, now + 1.2);
+      whineGain.gain.exponentialRampToValueAtTime(0.012, now + 0.06);
+      whineGain.gain.exponentialRampToValueAtTime(0.008, now + rise);
+      whineGain.gain.exponentialRampToValueAtTime(0.004, now + rise + 1.5);
       whine.connect(whineGain);
       whineGain.connect(audio.destination);
       whine.start(now);
@@ -1105,7 +1159,10 @@ var leftDock = (function () {
       soften.type = 'lowpass';
       soften.frequency.value = 5000;
       hissGain = audio.createGain();
-      hissGain.gain.value = 0.12 * volume / 100;
+      // while the set is still warming up, the hiss comes up with it
+      var loudness = 0.12 * volume / 100, warming = Math.max(0, warmUntil - Date.now()) / 2000, now = audio.currentTime;
+      hissGain.gain.setValueAtTime(warming ? 0.0001 : loudness, now);
+      if (warming && loudness) hissGain.gain.exponentialRampToValueAtTime(loudness, now + warming);
       hiss.connect(soften);
       soften.connect(hissGain);
       hissGain.connect(audio.destination);
@@ -1176,23 +1233,50 @@ var leftDock = (function () {
     osd.classList.toggle('low', !!low);
     osd.textContent = text;
     clearTimeout(osdTimer);
-    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500);
+    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + Math.max(0, warmUntil - Date.now()));
   }
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
-    clearInterval(snowTimer);
-    snowTimer = null;
     hissOn(yes);
-    if (!yes) return;
-    snowTimer = setInterval(function () {
-      var grain = pen.createImageData(snow.width, snow.height), data = grain.data;
-      for (var i = 0; i < data.length; i += 4) {
-        var grey = Math.random() * 255 | 0;
-        data[i] = data[i + 1] = data[i + 2] = grey;
-        data[i + 3] = 255;
+    grain(yes);
+  }
+  // Real snow is fine and fast: each speck is a short streak along the scan
+  // line (the signal can't change quicker than that), the lines differ a
+  // little in brightness, and all of it changes 50 or 60 times a second. A
+  // tall strip of it is made once; each frame shows a different piece of
+  // the strip, which costs next to nothing and never seems to repeat.
+  var film = null, snowFrame = 0, lastSnow = 0;
+  function makeFilm() {
+    var width = snow.width;
+    film = document.createElement('canvas');
+    film.width = width;
+    film.height = snow.height * 4;
+    var ink = film.getContext('2d'), dots = ink.createImageData(width, film.height), data = dots.data;
+    for (var y = 0; y < film.height; y++) {
+      var line = (Math.random() + Math.random() - 1) * 14, streak = 0;
+      for (var x = 0; x < width; x++) {
+        streak = streak * 0.5 + Math.random() + Math.random() + Math.random() - 1.5;
+        var at = (y * width + x) * 4;
+        data[at] = data[at + 1] = data[at + 2] = 128 + line + streak * 120;   // (kept within 0-255 by the array)
+        data[at + 3] = 255;
       }
-      pen.putImageData(grain, 0, 0);
-    }, 70);
+    }
+    ink.putImageData(dots, 0, 0);
+  }
+  function grain(yes) {                 // keep the snow moving (it only shows when the styles say so)
+    cancelAnimationFrame(snowFrame);
+    snowFrame = 0;
+    if (!yes) return;
+    if (!film) makeFilm();
+    lastSnow = 0;
+    (function draw(time) {
+      snowFrame = requestAnimationFrame(draw);
+      if (time - lastSnow < 15) return;          // no more than about 60 times a second
+      lastSnow = time;
+      var w = snow.width, h = snow.height, x = Math.random() * w | 0, y = Math.random() * (film.height - h) | 0;
+      pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
+      if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
+    })(performance.now());
   }
   function tell(command, value) {       // talk to the YouTube player inside the frame
     var frame = frameBox.querySelector('iframe:not(.standby)');
@@ -1200,9 +1284,43 @@ var leftDock = (function () {
       frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: value === undefined ? [] : [].concat(value) }), '*');
     }
   }
-  // The player says when the video is really running. The snow stays until a
-  // moment after that, so YouTube's own title and buttons are never seen.
+  // The player says when the video is really running. The picture is only
+  // shown while it is: YouTube puts up its own buttons, spinner and end
+  // screen only when it isn't (before it starts, while it loads, paused, at
+  // the end), so those are never seen. Until then the glass stays dark.
   var running = false;
+  var playingSince = 0, hideTimer = null, tuning = false, wobbleTimer = null;
+  function showPicture(frame) {
+    if (lastState === 1) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      if (!playingSince) playingSince = Date.now();
+      // a fresh channel waits a little longer: YouTube's big button takes a moment to fade
+      if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? 600 : 250)) {
+        frame.classList.add('live');
+        // (not while the tube is still lighting up: the picture just comes up with it)
+        if (tuning) { tuning = false; if (Date.now() > warmUntil) wobble(); }
+      }
+    } else {
+      playingSince = 0;
+      // a moment's loading is allowed for before the picture goes dark
+      if (!hideTimer) hideTimer = setTimeout(function () { hideTimer = null; frame.classList.remove('live'); }, lastState === 3 ? 300 : 0);
+    }
+  }
+  // Locking on to a channel: the picture rolls and shakes for a moment, with
+  // a little snow over it and a burst of static that dies away.
+  function wobble() {
+    box.classList.remove('wobble');
+    void box.offsetWidth;               // so the shake starts again from the top
+    box.classList.add('wobble');
+    grain(true);
+    crackle(0.55, 0.2);
+    clearTimeout(wobbleTimer);
+    wobbleTimer = setTimeout(function () {
+      box.classList.remove('wobble');
+      if (!box.classList.contains('snow')) grain(false);
+    }, 700);
+  }
   // A channel with several videos gets the next one ready before the current
   // one ends: it is loaded out of sight, silent, a few seconds early, and
   // swapped in just before the end. So neither YouTube's end screen nor its
@@ -1222,6 +1340,7 @@ var leftDock = (function () {
     // A waiting video is started by hand at volume 0 rather than "muted":
     // YouTube remembers a mute and would start later videos silent too.
     frame.src = quiet ? src.replace('autoplay=1', 'autoplay=0') : src;
+    frame.setAttribute('data-shape', shapeOf(link));
     return frame;
   }
   function prepareNext(i) {
@@ -1246,13 +1365,14 @@ var leftDock = (function () {
   function carryOn(to) {               // to: { i, t } to jump to; otherwise the next video, from its start
     var links = CHANNELS[channel][1];
     var next = to || { i: (item + 1) % links.length, t: 0 };
-    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(links[next.i]);
+    var video = videoId(links[next.i]), playing = frameBox.querySelector('iframe:not(.standby)');
     if (standby) { standby.frame.remove(); standby = null; }
+    if (playing) playing.setAttribute('data-shape', shapeOf(links[next.i]));
     changedAt = Date.now();
     heard = null;
     places.spots[CHANNELS[channel][0]] = { i: next.i, t: next.t, at: changedAt };
     if (next.i === item) tell('seekTo', [next.t, true]);
-    else if (video) tell('loadVideoById', [video[1], next.t]);
+    else if (video) tell('loadVideoById', [video, next.t]);
     item = next.i;
   }
   function swapIn() {                   // the waiting video takes over, from its start
@@ -1260,7 +1380,10 @@ var leftDock = (function () {
     standby = null;
     heard = null;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
-    next.frame.className = '';
+    next.frame.className = 'live';
+    playingSince = Date.now() - 1000;
+    clearTimeout(hideTimer);
+    hideTimer = null;
     next.frame.removeAttribute('aria-hidden');
     next.frame.title = CHANNELS[channel][0];
     if (old) old.remove();
@@ -1296,6 +1419,7 @@ var leftDock = (function () {
     }
     var info = data.info;
     if (typeof state === 'number') lastState = state;
+    showPicture(frame);
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
       if (info.duration > 0) {
@@ -1330,7 +1454,7 @@ var leftDock = (function () {
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
         if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
         if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
-        if (state === 0) {                           // ended with nothing ready: snow, then the next
+        if (state === 0) {                           // ended with nothing ready: a moment of dark, then the next
           places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
           tune(true);
           return;
@@ -1340,11 +1464,11 @@ var leftDock = (function () {
     if (state === 1 && !running) {
       running = true;
       clearTimeout(tuneTimer);
-      tuneTimer = setTimeout(function () { snowOn(false); }, 3500);
     }
   });
-  // Jump to what is on now after the page was asleep: through snow if someone
-  // is looking, otherwise quietly inside the running player.
+  // Jump to what is on now after the page was asleep: retuned (a moment of
+  // dark, then the picture rolls in) if someone is looking, otherwise
+  // quietly inside the running player.
   var heard = null;          // the last playing moment heard from the player: { t, at }
   function catchUp() {
     heard = null;
@@ -1353,6 +1477,10 @@ var leftDock = (function () {
   }
   function tune(next) {                 // next: the channel is moving on to its next video
     clearTimeout(tuneTimer);
+    clearTimeout(hideTimer);
+    hideTimer = null;
+    playingSince = 0;
+    tuning = true;
     frameBox.textContent = '';
     standby = null;
     lastState = -1;
@@ -1360,16 +1488,22 @@ var leftDock = (function () {
     var wasMuted = muted;
     muted = false;
     if (!on) { snowOn(false); osd.textContent = ''; return; }
-    snowOn(true);                       // snow between channels
-    if (!CHANNELS.length) { say('NO SIGNAL', true); return; }
+    if (!CHANNELS.length) { snowOn(true); say('NO SIGNAL', true); return; }
     if (!next) say((channel < 9 ? '0' : '') + (channel + 1));
+    // Snow only where there is no station. Between two that work, the glass
+    // stays dark for the moment the video takes to start, then the picture
+    // rolls in (see wobble()).
+    var links = CHANNELS[channel][1];
+    snowOn(!links.length);
+    if (!links.length) return;
     var now = onNow();
     item = now.i;
     heard = null;
-    var src = address(CHANNELS[channel][1][item], now.t, CHANNELS[channel][1].length === 1);
-    if (!src) { say('NO SIGNAL', true); return; }
+    var src = address(links[item], now.t, links.length === 1);
+    if (!src) { snowOn(true); say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
     frame.title = CHANNELS[channel][0];
+    frame.setAttribute('data-shape', shapeOf(links[item]));
     frame.tabIndex = -1;
     frame.allow = 'autoplay; encrypted-media';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -1390,7 +1524,6 @@ var leftDock = (function () {
         tuneTimer = setTimeout(function () {
           if (!running && (document.hidden || (lastState === 3 && ++waits < 4))) { check(); return; }
           if (!running) { muted = true; tell('mute'); tell('playVideo'); say('MUTE  (VOL +)', true, true); }
-          tuneTimer = setTimeout(function () { snowOn(false); }, 4000);
         }, 5000);
       })();
     });
@@ -1407,19 +1540,43 @@ var leftDock = (function () {
     [].forEach.call(set.querySelectorAll('.tv-panel button'), function (b) { b.tabIndex = open ? 0 : -1; });
     leftDock.layout();
   }
+  // Switching on: an old tube has to warm up, so the picture lights up slowly
+  // out of the dark glass over a few seconds. A set switched off only a
+  // moment ago is still warm and comes straight back; it cools over about a
+  // minute. (The page noting when it was last switched off, or shut with
+  // the TV on, is how it knows.)
+  var offAt = 0, warmUntil = 0;
+  try { offAt = parseInt(localStorage.getItem('tvOffAt'), 10) || 0; } catch (e) {}
+  function switchedOff() {
+    offAt = Date.now();
+    try { localStorage.setItem('tvOffAt', offAt); } catch (e) {}
+  }
+  window.addEventListener('pagehide', function () { if (on) switchedOff(); });
   function power(to) {
     if (on === to) return;
     on = to;
-    powerSound(on);
     clearTimeout(offTimer);
     box.classList.remove('closing');
+    if (on) {
+      var away = offAt ? Math.max(0, Date.now() - offAt) / 1000 : Infinity;
+      var heat = Math.exp(-away / 25);
+      var wait = 0.9 - 0.85 * heat, warm = 2.8 - 2.45 * heat;     // seconds: 0.9 + 2.8 from cold
+      box.style.setProperty('--warm-wait', wait.toFixed(2) + 's');
+      box.style.setProperty('--warm', warm.toFixed(2) + 's');
+      warmUntil = Date.now() + (wait + warm) * 1000;
+      powerSound(true, heat, away);
+      show();
+      tune();
+      return;
+    }
+    powerSound(false);
     show();
-    if (on) { tune(); return; }
     // off: the picture folds to a line and a dot before it goes dark
     box.classList.add('closing');
-    snowOn(false);
-    tell('pauseVideo');
+    hissOn(false);
+    tell('setVolume', 0);               // silent at once; it keeps playing while the picture folds, so no pause button
     keepPlaces();
+    switchedOff();
     offTimer = setTimeout(function () { box.classList.remove('closing'); tune(); }, 400);
   }
 
@@ -1455,7 +1612,7 @@ var leftDock = (function () {
     try { localStorage.setItem('tvVolume', volume); } catch (e) {}
     if (muted && by > 0) { muted = false; tell('unMute'); }
     tell('setVolume', volume);
-    if (hissGain) hissGain.gain.value = 0.12 * volume / 100;
+    if (hissGain) { hissGain.gain.cancelScheduledValues(0); hissGain.gain.value = 0.12 * volume / 100; }
     var bars = Math.round(volume / 10);       // always ten places wide, so the letters stay put
     say('VOL ' + new Array(bars + 1).join('|') + new Array(11 - bars).join(' '), false, true);
   }

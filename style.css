@@ -601,35 +601,67 @@ footer .ico { width: 28px; height: 28px; display: block; }
   background: radial-gradient(ellipse 90% 80% at 45% 40%, #1a1f1c, #0a0c0b 60%, #040504);
 }
 .tv-picture { position: absolute; inset: -9%; filter: var(--crt, none); visibility: hidden; }
-#tv.on .tv-picture { visibility: visible; animation: tv-on 0.45s ease-out; }
+/* Switching on: the tube has to warm up, so after a moment the picture
+   lights up slowly out of the dark glass, a little too big at first. How
+   long it takes is set by script.js: a few seconds from cold, almost at once
+   if the set was only just switched off. The channel number, drawn by the
+   same tube, comes up with it. Off: the picture folds to a line and a dot. */
+#tv.on .tv-picture { visibility: visible; animation: tv-warm var(--warm, 2.8s) linear var(--warm-wait, 0.9s) both; }
+#tv.on #tv-osd { animation: tv-warm-osd var(--warm, 2.8s) linear var(--warm-wait, 0.9s) both; }
 #tv.closing .tv-picture { visibility: visible; animation: tv-off 0.38s ease-in forwards; }
-/* switching on: a bright line that opens into the picture; off: the reverse */
-@keyframes tv-on {
-  0% { transform: scale(0.3, 0.006); }
-  35% { transform: scale(1, 0.006); }
-  100% { transform: none; }
+@keyframes tv-warm {
+  0%   { opacity: 0; transform: scale(1.035); }
+  25%  { opacity: 0.08; }
+  55%  { opacity: 0.45; }
+  80%  { opacity: 0.85; }
+  100% { opacity: 1; transform: none; }
 }
+@keyframes tv-warm-osd { 0% { opacity: 0; } 25% { opacity: 0.08; } 55% { opacity: 0.45; } 80% { opacity: 0.85; } 100% { opacity: 1; } }
 @keyframes tv-off {
   0% { transform: none; }
   55% { transform: scale(1, 0.006); }
   100% { transform: scale(0, 0.006); }
 }
 #tv-static, #tv-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* The YouTube player is made far taller and a little wider than the glass,
-   so its title bar, logo and buttons fall outside and only the picture
-   shows; it can't be clicked, so nothing pops up over it either. */
-#tv-frame iframe.standby { opacity: 0; }   /* the next video, getting ready out of sight */
+/* The YouTube player is made far taller than the glass, so its title bar,
+   logo and buttons fall outside and only the picture shows; it can't be
+   clicked, so nothing pops up over it either. It is just wide enough for
+   the picture to fill the glass with only a sliver lost round the edge (as
+   on a real set): a 16:9 video is cut to its middle 4:3, which for an old
+   programme is exactly the part between its black side bars, and a video
+   made in the old 4:3 shape (data-shape, set by script.js) fits as it is.
+   It is invisible until script.js says it is really playing (.live), so
+   its loading spinner and play button are never seen; the next video of a
+   channel gets ready the same way, out of sight. */
 #tv-frame iframe {
   position: absolute;
-  left: -14%;      /* wide enough that even an old square-ish programme, which */
-  top: -100%;      /* only fills the middle of the player, reaches past every */
-  width: 128%;     /* bent edge of the glass: no black bars */
+  left: -7.63%;    /* (this box is 1.18 times the glass, see .tv-picture: */
+  top: -100%;      /* these put the picture 1% past each edge of the glass) */
+  width: 115.25%;
   height: 300%;
   border: 0;
   pointer-events: none;
+  opacity: 0;
 }
-#tv-static { image-rendering: pixelated; opacity: 0; z-index: 1; }
+#tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: 86.44%; }
+#tv-frame iframe.live { opacity: 1; }
+#tv-static { opacity: 0; z-index: 1; }
 #tv.snow #tv-static { opacity: 1; }
+/* Locking on to a channel: the picture rolls and shakes before it settles
+   (a rolling picture shows the dark band between frames, as on an old set),
+   with a little snow over it that fades and a crackle (script.js). */
+#tv.wobble #tv-frame { animation: tv-wobble 0.65s ease-out; }
+#tv.wobble #tv-static { animation: tv-wobble-snow 0.65s ease-out forwards; }
+@keyframes tv-wobble {
+  0%   { transform: translateY(-16%) skewX(7deg) scale(1.04, 1.1); filter: brightness(1.7) contrast(1.3); }
+  12%  { transform: translate(2.5%, 9%) skewX(-6deg) scale(1.02, 1.05); }
+  26%  { transform: translate(-2%, -5%) skewX(4deg); filter: brightness(1.2); }
+  40%  { transform: translate(1%, 2.5%) skewX(-2.5deg); }
+  55%  { transform: translateY(-1%) skewX(1.5deg); filter: none; }
+  72%  { transform: translateX(-0.4%) skewX(-0.6deg); }
+  100% { transform: none; }
+}
+@keyframes tv-wobble-snow { from { opacity: 0.32; } to { opacity: 0; } }
 /* over the picture: scan lines, the red-green-blue stripes of the tube, a
    shine on the glass, dark corners and a slight flicker */
 .tv-glass::after {
