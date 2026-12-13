@@ -452,12 +452,13 @@
   </svg>
 
   <!-- TV: a 90s television that tucks into the left edge of the window.
-       It plays YouTube videos, a few chained into each channel; the channels
+       It plays YouTube videos, many chained into each channel; the channels
        are listed at the top of the TV part of script.js. Every channel runs
        to one timetable, worked out from the clock, so everyone sees the same
-       moment of the same video. The channels start playing, silent and out
-       of sight, once the page has loaded, and the one the set is on keeps
-       playing while it is off, so it comes on at once. -->
+       moment of the same video. The channel the set is on and the ones near
+       it start playing, silent and out of sight, once the page has loaded,
+       and the one the set is on keeps playing while it is off, so it comes
+       on at once. -->
   <aside id="tv" aria-label="Television" hidden>
     <div class="tv" id="tv-set">
       <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
@@ -547,6 +548,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=20"></script>
+  <script src="/script.js?v=21"></script>
 </body>
 </html>
