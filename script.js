@@ -904,7 +904,8 @@ var leftDock = (function () {
 
 // TV: a 90s television on the left edge that plays YouTube videos.
 // Each channel is [name, YouTube link]. The link can be a video, a playlist
-// or a live stream: paste it exactly as copied from the browser.
+// or a live stream: paste it exactly as copied from the browser. A video
+// also needs its length listed in LENGTHS, below.
 // The channels start playing (silent, out of sight) as soon as the page has
 // loaded, so the set comes on at once: see "Getting ready" below.
 (function () {
@@ -968,7 +969,6 @@ var leftDock = (function () {
     'https://www.youtube.com/watch?v=nxuna944dls',
     'https://www.youtube.com/watch?v=Oq5N8mP7y3Y'
   ];
-  var ADVERTS = KIDS_ADS.concat(TEEN_ADS);
   // Each channel is a name and one YouTube link, or a list of links that play
   // one after another and go round again.
   var CHANNELS = [
@@ -1094,9 +1094,9 @@ var leftDock = (function () {
     ['Snow', []]
   ];
   CHANNELS.forEach(function (c) { if (typeof c[1] === 'string') c[1] = [c[1]]; });
-  // How long each video is, in seconds, so the TV can work out what is on
-  // without having played it first. A video not listed here is learned the
-  // first time it plays.
+  // How long each video is, in seconds. Every channel's timetable is worked
+  // out from these (see onNow), the same for every visitor, so every video
+  // needs its length here: one that hasn't is left out.
   var LENGTHS = {
     'iSIP65HQ-iA': 2408, 'E_sadQXCuf0': 2161, '2NI9_0I3f-I': 1085, 'isDAjb45xhw': 1856, '4V7Mt_TcFjM': 955,
     'w0PkUdrSUTI': 9864, 'Nlri-N9bt00': 2081, 'H4dGpz6cnHo': 554, 'rEzF0zLKI-Y': 7095, 'bQ8YAv2rcQU': 2858,
@@ -1340,52 +1340,106 @@ var leftDock = (function () {
   }
 
   // Channels behave like broadcasts: each one plays its list round and round,
-  // every video in full, whether anyone is watching or not. For each channel
-  // the TV notes which video was on, how far in, and when; coming back later
-  // (TV off, another channel, page shut, or the computer asleep with the page
-  // open) it works out what "is on now" by adding the time gone by and moving
-  // on through the list. (Video A 10 min, video B 20 min: off at 5 min into
-  // A for 10 minutes, it comes back 5 min into B.) A channel never seen before
-  // starts on a random programme (not an advert) at a random moment, as if
-  // tuning in part-way.
-  // places = { lengths: { link: seconds }, spots: { channel name: { i, t, at } } }
-  var places = { lengths: {}, spots: {} };
-  try {
-    var keptPlaces = JSON.parse(localStorage.getItem('tvPlaces2'));
-    if (keptPlaces && keptPlaces.lengths && keptPlaces.spots) places = keptPlaces;
-  } catch (e) {}
-  function keepPlaces() { try { localStorage.setItem('tvPlaces2', JSON.stringify(places)); } catch (e) {} }
-  setInterval(function () { if ((on && running) || ahead[channel]) keepPlaces(); }, 5000);
-  window.addEventListener('pagehide', keepPlaces);
-  var item = 0;              // which video of the channel's list is on
-  function lengthOf(link) {
-    var id = /[?&]v=([\w-]{6,})/.exec(link);
-    return (id && LENGTHS[id[1]]) || places.lengths[link] || 0;      // the listed length is the trusted one
+  // every video in full, whether anyone is watching or not, and to the one
+  // timetable for everybody. The timetable is worked out from the time alone:
+  // every channel started its list at the same moment (EPOCH) and has gone
+  // round it ever since, each video taking the time listed for it in
+  // LENGTHS. So everyone, anywhere, sees the same moment of the same video
+  // on each channel, and coming back later (TV off, another channel, page
+  // shut, the computer asleep) finds whatever is on by then. (So every video
+  // needs its length listed: one that isn't has no place in the timetable.)
+  //
+  // A device's clock can be wrong. The site's own server tells the time with
+  // every answer, so the page asks it once, and a clock more than two
+  // seconds out is put right for the TV.
+  //
+  // The players are kept to the timetable as they go: one that has fallen
+  // behind (a slow connection, a computer that slept) is put back where the
+  // timetable has it.
+  var EPOCH = Date.UTC(2026, 0, 1);
+  var clockOff = 0;          // milliseconds this device's clock is out by
+  function clock() { return Date.now() + clockOff; }
+  if (window.fetch) {
+    var askedAt = Date.now();
+    fetch('/', { method: 'HEAD', cache: 'no-store' }).then(function (answer) {
+      var back = Date.now(), said = Date.parse(answer.headers.get('Date') || '');
+      if (!(said > 0) || back - askedAt > 4000) return;   // (no time given, or too slow an answer to go by)
+      var off = said + 500 - (askedAt + back) / 2;        // (it tells the time in whole seconds)
+      if (Math.abs(off) > 2000) clockOff = off;
+    }).catch(function () {});
   }
-  var jumpIn = false;        // waiting to learn the video's length for a random start
-  function randomStart(length) { return Math.floor(Math.random() * length * 0.85); }
-  // What is on a channel now (this one unless another is given):
-  // { i: video in the list, t: seconds in }
-  function onNow(c) {
+  try { localStorage.removeItem('tvPlaces2'); } catch (e) {}   // (where each device kept its own places before)
+  var item = 0;              // which video of the channel's list is on
+  function listed(link) { return LENGTHS[videoId(link)] || 0; }
+  var learned = {};          // the lengths YouTube gives for videos not listed (for their ends only)
+  function lengthOf(link) { return listed(link) || learned[link] || 0; }
+  // A video's turn in the timetable: its length, less the last second.
+  // That last moment is where YouTube puts up its end screen, so the next
+  // video comes on just before it, at the very moment the timetable says.
+  function turnOf(link) { var length = listed(link); return length > 5 ? length - 1 : length; }
+  // How long video i of channel c, t seconds in, has left of its turn: by
+  // the timetable, unless the video itself is about to run out (it can be a
+  // little ahead), or the timetable has it elsewhere. (One not listed: until
+  // just before the end of the length YouTube gives.)
+  function leftOf(c, i, t) {
+    var link = CHANNELS[c][1][i], turn = turnOf(link);
+    if (!turn) { var length = lengthOf(link); return length > 5 ? length - 0.9 - t : Infinity; }
+    var w = onNow(c);
+    return w.i === i ? Math.min(turn - w.t, turn - t + 0.75) : turn - t;
+  }
+  // A video gone from YouTube keeps its place in the timetable (which has to
+  // stay the same for everyone); while it would be on, the channel shows the
+  // videos after it instead, in turn, from the start of its place.
+  var gone = {};             // video: true
+  function stand(c, at) {
+    var links = CHANNELS[c][1], lap = 0;
+    if (!gone[videoId(links[at.i])]) return at;
+    links.forEach(function (link) { if (!gone[videoId(link)]) lap += turnOf(link); });
+    if (!(lap > 0)) return at;                     // (all gone)
+    var t = at.t % lap, k = at.i;
+    for (var turns = 0; turns < links.length; turns++) {
+      k = (k + 1) % links.length;
+      var length = gone[videoId(links[k])] ? 0 : turnOf(links[k]);
+      if (t < length) return { i: k, t: t };
+      t -= length;
+    }
+    return at;
+  }
+  // What is on a channel (this one unless another is given), now or at the
+  // moment given: { i: video in the list, t: seconds in }
+  function onNow(c, when) {
     if (c === undefined) c = channel;
-    var links = CHANNELS[c][1], spot = places.spots[CHANNELS[c][0]];
-    if (c === channel) jumpIn = false;
-    if (!spot || !(spot.i < links.length)) {
-      var shows = links.filter(function (link) { return ADVERTS.indexOf(link) < 0; });
-      if (!shows.length) shows = links;
-      var i = links.indexOf(shows[Math.floor(Math.random() * shows.length)]), length = lengthOf(links[i]);
-      if (c === channel) jumpIn = !(length > 5);
-      return { i: i, t: length > 5 ? randomStart(length) : 0 };
+    var links = CHANNELS[c][1], total = 0, k;
+    for (k = 0; k < links.length; k++) total += turnOf(links[k]);
+    if (!(total > 0)) return { i: 0, t: 0 };       // (nothing listed: a live stream, say)
+    var t = (((when === undefined ? clock() : when) - EPOCH) / 1000) % total;
+    if (t < 0) t += total;
+    for (k = 0; k < links.length; k++) {
+      var length = turnOf(links[k]);
+      if (t < length) break;
+      t -= length;
     }
-    var at = { i: spot.i, t: spot.t + Math.max(0, Date.now() - spot.at) / 1000 };
-    for (var turns = 0; turns < 5000; turns++) {
-      var len = lengthOf(links[at.i]);
-      if (!(len > 5) || at.t < len) break;
-      if (links.length === 1) { at.t %= len; break; }
-      at.t -= len;
-      at.i = (at.i + 1) % links.length;
+    return stand(c, { i: k, t: t });
+  }
+  // The video after video i of channel c in its list (leaving out any gone).
+  function following(c, i) {
+    var links = CHANNELS[c][1];
+    for (var turns = 1; turns <= links.length; turns++) {
+      var k = (i + turns) % links.length;
+      if (!gone[videoId(links[k])] && (listed(links[k]) || links.length === 1)) return k;
     }
-    return { i: at.i, t: Math.floor(at.t) };
+    return (i + 1) % links.length;
+  }
+  // Is video i of channel c, t seconds in, where the timetable has it (to
+  // within slack seconds)? Looked at a few seconds either side of now too,
+  // so that one just begun, or about to end, counts.
+  function inStep(c, i, t, slack) {
+    if (!listed(CHANNELS[c][1][i])) return true;   // (no place in the timetable to keep to)
+    for (var dt = -4; dt <= 4; dt += 2) {
+      var w = onNow(c, clock() + dt * 1000);
+      if (w.i === i && Math.abs(w.t - (t + dt)) < slack) return true;
+    }
+    return false;
   }
 
   // The player address for a pasted YouTube link (the no-cookie player).
@@ -1394,7 +1448,7 @@ var leftDock = (function () {
     var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link);
     var base = 'https://www.youtube-nocookie.com/embed/';
     var options = 'autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
-    if (from > 2) options += '&start=' + from;
+    if (from > 2) options += '&start=' + Math.floor(from);
     // (a YouTube playlist moves on by itself; a channel's own list, even of
     // one video, goes round by the TV's doing: see standby below)
     if (video) return base + video[1] + '?' + options + (list ? '&list=' + list[1] : '');
@@ -1570,9 +1624,9 @@ var leftDock = (function () {
   // Every channel (the one on, and those playing out of sight, see ahead
   // below) gets its next video ready before the current one ends (a channel
   // of one video gets that one ready again): it is started out of sight,
-  // silent, 15 seconds early, and swapped in just before the end. So neither
-  // YouTube's end screen nor its opening title, spinner or buttons is ever
-  // seen, and there is no gap.
+  // silent, 15 seconds early, and swapped in when the timetable says, a
+  // second before the end (see turnOf). So neither YouTube's end screen nor
+  // its opening title, spinner or buttons is ever seen, and there is no gap.
   var standby = null;        // { frame, i, state, readyAt, silent, early } for the video waiting its turn
   var onAir = null;          // the player of the video on now
   var lastState = -1;        // what the player last said it was doing (3: loading)
@@ -1620,7 +1674,7 @@ var leftDock = (function () {
     if (!frame) return null;
     frame.className = 'standby';
     frame.setAttribute('aria-hidden', 'true');
-    var next = { frame: frame, i: i, state: -1, readyAt: 0, silent: false, early: false };
+    var next = { frame: frame, c: c, i: i, state: -1, readyAt: 0, silent: false, early: false };
     frame.addEventListener('load', function () {
       var nowOn = frame === onAir;     // (it had to take over before it had even loaded)
       post(frame, { event: 'listening', id: 2, channel: 'widget' });
@@ -1636,7 +1690,7 @@ var leftDock = (function () {
   // News from a next video getting ready. False if it has gone from YouTube
   // (its player is closed; the one after should be got ready instead).
   function heardNext(next, word) {
-    if (word.event === 'onError') { next.frame.remove(); return false; }
+    if (word.event === 'onError') { gone[videoId(CHANNELS[next.c][1][next.i])] = true; next.frame.remove(); return false; }
     if (word.event === 'onAutoplayBlocked') { quietPlay(next); return true; }
     var state = word.info && word.info.playerState;
     if (typeof state === 'number') {
@@ -1653,13 +1707,11 @@ var leftDock = (function () {
   var changedAt = 0;         // when the video was last changed this way
   function carryOn(to) {               // to: { i, t } to jump to; otherwise the next video, from its start
     var links = CHANNELS[channel][1];
-    var next = to || { i: (item + 1) % links.length, t: 0 };
+    var next = to || { i: following(channel, item), t: 0 };
     var video = videoId(links[next.i]);
     if (standby) { standby.frame.remove(); standby = null; }
     if (onAir) onAir.setAttribute('data-shape', shapeOf(links[next.i]));
     changedAt = Date.now();
-    heard = null;
-    places.spots[CHANNELS[channel][0]] = { i: next.i, t: next.t, at: changedAt };
     if (next.i === item) tell('seekTo', [next.t, true]);
     else if (video) tell('loadVideoById', [video, next.t]);
     item = next.i;
@@ -1670,7 +1722,6 @@ var leftDock = (function () {
     var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > 600;
     standby = null;
     onAir = next.frame;
-    heard = null;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     next.frame.className = ready ? 'live' : '';
@@ -1683,7 +1734,6 @@ var leftDock = (function () {
     next.frame.title = CHANNELS[channel][0];
     if (old) old.remove();
     item = next.i;
-    places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: Date.now() };
     // its sound (should the browser stop it for that, it goes on silent: see the messages below)
     if (!muted && !keptQuiet(next)) { soundBack(); return; }
     if (!muted) say('MUTE  (VOL +)', true, true);
@@ -1716,7 +1766,7 @@ var leftDock = (function () {
   // a background tab, where nobody sees it, or when the browser asks to save
   // data. Coming back to the page, the set picks up wherever its channels
   // have got to, by the clock.)
-  var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt, silent, early, next }
+  var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt, fixedAt, fixes, silent, early, next }
   var aheadTimer = null;
   var getReady = false, readyTimer = null;
   var loaded = document.readyState === 'complete';
@@ -1754,11 +1804,12 @@ var leftDock = (function () {
   }
   function prepareAhead(c) {
     var links = CHANNELS[c][1], now = onNow(c);
+    if (gone[videoId(links[now.i])]) return;      // (none of its videos left)
     var frame = playerFrame(links[now.i], now.t, true);
     if (!frame) return;
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
-    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, silent: false, early: false, next: null };
+    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, fixedAt: 0, fixes: 0, silent: false, early: false, next: null };
     frame.addEventListener('load', function () {
       // (flipped to before it had even loaded: its sound, unless that is
       // still to come as the set warms up, see bringOn)
@@ -1774,7 +1825,12 @@ var leftDock = (function () {
   }
   function heardAhead(c, word) {        // news from a channel playing out of sight
     var spot = ahead[c], links = CHANNELS[c][1], info = word.info;
-    if (word.event === 'onError') { aheadNext(c); return; }
+    if (word.event === 'onError') {     // its video has gone from YouTube: what it shows instead (see stand)
+      gone[videoId(links[spot.i])] = true;
+      var instead = onNow(c);
+      if (gone[videoId(links[instead.i])]) letAheadGo(c); else aheadTo(c, instead);
+      return;
+    }
     if (word.event === 'onAutoplayBlocked') { quietPlay(spot); return; }
     if (!info || typeof info !== 'object') return;
     if (typeof info.playerState === 'number') {
@@ -1785,11 +1841,26 @@ var leftDock = (function () {
     if (Date.now() - spot.changedAt < 3000) return;
     if (spot.state === 0) { aheadNext(c); return; }
     if (spot.state === 1 && typeof info.currentTime === 'number') {
-      places.spots[CHANNELS[c][0]] = { i: spot.i, t: info.currentTime, at: Date.now() };
-      var length = lengthOf(links[spot.i]), left = length > 5 ? length - info.currentTime : Infinity;
-      if (left < 15 && !spot.next) spot.next = nextPlayer(c, (spot.i + 1) % links.length);
-      if (left < 0.9) aheadNext(c);
+      // kept to the timetable (see onNow; less and less often if it can't keep up)
+      if (Date.now() - spot.fixedAt > 3000 * (1 + Math.min(spot.fixes, 10))) {
+        if (inStep(c, spot.i, info.currentTime, 1)) spot.fixes = 0;
+        else { spot.fixes++; aheadTo(c, onNow(c)); return; }
+      }
+      var left = leftOf(c, spot.i, info.currentTime);
+      if (left < 15 && !spot.next) spot.next = nextPlayer(c, following(c, spot.i));
+      if (left < 0.25) aheadNext(c);
     }
+  }
+  function aheadTo(c, to) {             // a channel out of sight put where the timetable has it: { i, t }
+    var spot = ahead[c], links = CHANNELS[c][1];
+    spot.fixedAt = Date.now();
+    if (to.i === spot.i) { post(spot.frame, { event: 'command', func: 'seekTo', args: [to.t + 0.5, true] }); return; }
+    if (spot.next) { spot.next.frame.remove(); spot.next = null; }
+    spot.i = to.i;
+    spot.changedAt = Date.now();
+    spot.readyAt = 0;
+    spot.frame.setAttribute('data-shape', shapeOf(links[to.i]));
+    post(spot.frame, { event: 'command', func: 'loadVideoById', args: [videoId(links[to.i]), to.t + 0.5] });
   }
   function aheadNext(c) {               // its video is over (or gone): the next comes on
     var spot = ahead[c], links = CHANNELS[c][1], next = spot.next;
@@ -1807,13 +1878,12 @@ var leftDock = (function () {
       post(spot.frame, { event: 'command', func: 'seekTo', args: [0, true] });
       post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
     } else {                            // none: the next, in the same player
-      spot.i = (spot.i + 1) % links.length;
+      spot.i = following(c, spot.i);
       spot.readyAt = 0;
       spot.frame.setAttribute('data-shape', shapeOf(links[spot.i]));
       post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
         : { event: 'command', func: 'loadVideoById', args: [videoId(links[spot.i]), 0] });
     }
-    places.spots[CHANNELS[c][0]] = { i: spot.i, t: 0, at: spot.changedAt };
   }
   function letAheadGo(c) {
     var spot = ahead[c];
@@ -1838,7 +1908,7 @@ var leftDock = (function () {
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
     // (it takes its next video along, if that was already getting ready)
-    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, silent: muted, early: false, next: next };
+    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next };
   }
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on
   function bringOn(spot, soundAfter) {  // a channel kept playing out of sight comes on
@@ -1851,9 +1921,9 @@ var leftDock = (function () {
     standby = spot.next;                // (its next video, if already getting ready)
     onAir = spot.frame;
     item = spot.i;
-    heard = null;
-    jumpIn = false;
     changedAt = spot.changedAt;
+    stepFixAt = spot.fixedAt;
+    stepFixes = spot.fixes;
     lastState = spot.state;
     running = spot.state === 1;
     var ready = running && spot.readyAt && Date.now() - spot.readyAt > 600;
@@ -1887,7 +1957,7 @@ var leftDock = (function () {
     if (standby && event.source === standby.frame.contentWindow) {
       try { word = JSON.parse(event.data); } catch (e) { return; }
       if (!heardNext(standby, word)) {             // a video that has gone: line up the one after
-        var after = (standby.i + 1) % CHANNELS[channel][1].length;
+        var after = following(channel, standby.i);
         standby = null;
         if (after !== item) prepareNext(after);
       }
@@ -1902,7 +1972,7 @@ var leftDock = (function () {
       if (spot.next && event.source === spot.next.frame.contentWindow) {
         try { word = JSON.parse(event.data); } catch (e) { return; }
         if (!heardNext(spot.next, word)) {         // (the same, out of sight)
-          var then = (spot.next.i + 1) % CHANNELS[c][1].length;
+          var then = following(+c, spot.next.i);
           spot.next = then !== spot.i ? nextPlayer(+c, then) : null;
         }
         return;
@@ -1922,9 +1992,11 @@ var leftDock = (function () {
       say('MUTE  (VOL +)', true, true);
     }
     if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
-      // this video has gone from YouTube: skip to the next in the list
-      if (document.hidden) { carryOn(); return; }
-      places.spots[CHANNELS[channel][0]] = { i: (item + 1) % CHANNELS[channel][1].length, t: 0, at: Date.now() };
+      // this video has gone from YouTube: what the channel shows instead (see stand)
+      gone[videoId(CHANNELS[channel][1][item])] = true;
+      var instead = onNow();
+      if (gone[videoId(CHANNELS[channel][1][instead.i])]) { tune(); return; }   // (none left: see tune)
+      if (document.hidden) { carryOn(instead); return; }
       tune(true);
       return;
     }
@@ -1933,44 +2005,33 @@ var leftDock = (function () {
     showPicture(frame);
     if (info && on && CHANNELS[channel]) {          // note what is on and how far in
       var links = CHANNELS[channel][1], link = links[item];
-      if (info.duration > 0) {
-        // Learn the length, but not just after the video was changed inside
-        // the same player: for a moment it still reports the old video's.
-        if (Date.now() - changedAt > 5000) places.lengths[link] = info.duration;
-        if (jumpIn) {                  // first sight of this channel: tune in part-way through
-          jumpIn = false;
-          heard = null;
-          tell('seekTo', [randomStart(info.duration), true]);
-          return;
+      // The length of a video not listed, as YouTube gives it (not just after
+      // the video was changed inside the same player: for a moment it still
+      // gives the old video's).
+      if (info.duration > 0 && !listed(link) && Date.now() - changedAt > 5000) learned[link] = info.duration;
+      // Kept to the timetable (see onNow). (Not just after the video was
+      // changed inside the same player: for a moment it may still give the old
+      // one's time.) Once the picture is up, where putting it right can be
+      // seen, with more leeway and only now and then; out of sight, less and
+      // less often if the connection just can't keep up.
+      if (state === 1 && typeof info.currentTime === 'number' && Date.now() - changedAt > 3000) {
+        var shown = frame.classList.contains('live') && !document.hidden;
+        if (Date.now() - stepFixAt > (shown ? 20000 : 3000 * (1 + Math.min(stepFixes, 10)))) {
+          if (inStep(channel, item, info.currentTime, shown ? 3 : 1)) stepFixes = 0;
+          else { keepStep(); return; }
         }
-      }
-      // (Just after a video was changed inside the same player it may still
-      // report the old one's time for a moment: the place noted then stands.)
-      if (typeof info.currentTime === 'number' && !jumpIn && Date.now() - changedAt > 3000) {
-        // Fallen well behind the clock? The computer slept, or the browser
-        // paused this page while nobody was looking: catch up with what is on
-        // now, the way a real channel would have moved on meanwhile.
-        if (state === 1) {
-          if (heard && info.currentTime < heard.t + (Date.now() - heard.at) / 1000 - 45) { catchUp(); return; }
-          heard = { t: info.currentTime, at: Date.now() };
-        }
-        places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
       }
       if (Date.now() - changedAt > 3000) {
-        var left = lengthOf(link) > 5 && typeof info.currentTime === 'number' ? lengthOf(link) - info.currentTime : Infinity;
+        var left = typeof info.currentTime === 'number' ? leftOf(channel, item, info.currentTime) : Infinity;
         if (document.hidden) {                       // nobody is looking: see carryOn()
-          if (left < 0.9 || state === 0) carryOn();
+          if (left < 0.25 || state === 0) carryOn();
           return;
         }
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
-        if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
-        if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
+        if (left < 15 && !standby && running) prepareNext(following(channel, item));
+        if (ready && (left < 0.25 || state === 0)) { swapIn(); return; }
         if (state === 0 && standby) { swapIn(); return; }   // (not quite ready: it shows once it plays)
-        if (state === 0) {                           // ended with nothing ready: a moment of dark, then the next
-          places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
-          tune(true);
-          return;
-        }
+        if (state === 0) { tune(true); return; }     // ended with nothing ready: a moment of dark, then the next
       }
     }
     if (state === 1 && !running) {
@@ -1983,14 +2044,20 @@ var leftDock = (function () {
       }
     }
   });
-  // Jump to what is on now after the page was asleep: retuned (a moment of
-  // dark, then the picture comes on) if someone is looking, otherwise
-  // quietly inside the running player.
-  var heard = null;          // the last playing moment heard from the player: { t, at }
-  function catchUp() {
-    heard = null;
-    if (!document.hidden) { tune(true); return; }
-    carryOn(onNow());
+  // The video on has got out of step with the timetable (fallen behind on a
+  // slow connection, say, or the computer slept): put back where it should
+  // be. Inside the same video it is moved along (to half a second ahead, for
+  // the moment it takes to load from there); another video is retuned to (a
+  // moment of dark, then the picture) if someone is looking, otherwise loaded
+  // quietly into the running player.
+  var stepFixAt = 0, stepFixes = 0;    // when it was last put back in step; how many times running
+  function keepStep() {
+    var want = onNow();
+    stepFixAt = Date.now();
+    stepFixes++;
+    if (want.i === item) tell('seekTo', [want.t + 0.5, true]);
+    else if (document.hidden) carryOn(want);
+    else tune(true);
   }
   function tune(next) {                 // next: the channel is moving on to its next video
     clearTimeout(tuneTimer);
@@ -2015,8 +2082,14 @@ var leftDock = (function () {
     snowOn(!links.length);
     if (!links.length) { flipGlitch = false; return; }
     var now = onNow();
+    // (moving on from a video that has just ended, a moment before the
+    // timetable does: the one after it, from its start)
+    if (next && now.i === item && (!turnOf(links[item]) || turnOf(links[item]) - now.t < 3)) now = { i: following(channel, item), t: 0 };
+    // (none of the channel's videos left on YouTube: an empty channel)
+    if (gone[videoId(links[now.i])]) { snowOn(true); say('NO SIGNAL', true); flipGlitch = false; return; }
     item = now.i;
-    heard = null;
+    stepFixAt = 0;
+    stepFixes = 0;
     var src = address(links[item], now.t);
     if (!src) { snowOn(true); say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
@@ -2157,7 +2230,6 @@ var leftDock = (function () {
     box.classList.add('closing');
     hissOn(false);
     tell('setVolume', 0);               // silent at once; it keeps playing while the picture folds, so no pause button
-    keepPlaces();
     switchedOff();
     // then the channel carries on out of sight, for when the set is switched back on
     offTimer = setTimeout(function () { box.classList.remove('closing'); stepAside(channel); tune(); }, 400);
@@ -2184,7 +2256,6 @@ var leftDock = (function () {
     var from = channel;
     channel = (channel + by + CHANNELS.length) % CHANNELS.length;
     try { localStorage.setItem('tvChannel', channel); } catch (e) {}
-    keepPlaces();
     flipGlitch = Math.random() < 0.25;  // about one flip in four comes in poorly for a moment
     stepAside(from);
     var waiting = ahead[channel];
