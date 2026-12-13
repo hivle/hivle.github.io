@@ -905,7 +905,8 @@ var leftDock = (function () {
 // TV: a 90s television on the left edge that plays YouTube videos.
 // Each channel is [name, YouTube link]. The link can be a video, a playlist
 // or a live stream: paste it exactly as copied from the browser.
-// Nothing is fetched from YouTube until the TV is switched on.
+// The channels start playing (silent, out of sight) as soon as the page has
+// loaded, so the set comes on at once: see "Getting ready" below.
 (function () {
   // Like real 90s TV, the adverts come in breaks between the programmes, and
   // each channel has its own: toys, cereal and snacks between the cartoons;
@@ -1566,17 +1567,39 @@ var leftDock = (function () {
       strays();
     }, (120 + Math.random() * 300) * 1000);
   }
-  // A channel gets its next video ready before the current one ends (a
-  // channel of one video gets that one ready again): it is loaded out of
-  // sight, silent, a few seconds early, and swapped in just before the end.
-  // So neither YouTube's end screen nor its opening title is ever seen, and
-  // there is no gap.
-  var standby = null;        // { frame, i, readyAt } for the video waiting its turn
+  // Every channel (the one on, and those playing out of sight, see ahead
+  // below) gets its next video ready before the current one ends (a channel
+  // of one video gets that one ready again): it is started out of sight,
+  // silent, 15 seconds early, and swapped in just before the end. So neither
+  // YouTube's end screen nor its opening title, spinner or buttons is ever
+  // seen, and there is no gap.
+  var standby = null;        // { frame, i, state, readyAt, silent, early } for the video waiting its turn
   var onAir = null;          // the player of the video on now
   var lastState = -1;        // what the player last said it was doing (3: loading)
   function post(frame, message) {
     if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), '*');
   }
+  // A browser plays a video with sound only once the visitor has pressed or
+  // clicked something on the page; before that, a player started silent is
+  // started muted instead (see quietPlay). Safari, and every browser on an
+  // iPhone or iPad, wants a click inside the player itself, which the
+  // players here can't have, so there the TV starts muted: MUTE shows, and
+  // VOL + asks for the sound.
+  var pressed = false;
+  ['keydown', 'mousedown', 'pointerdown', 'touchend'].forEach(function (type) {
+    window.addEventListener(type, function () { pressed = true; }, true);
+  });
+  function touched() { return navigator.userActivation ? navigator.userActivation.hasBeenActive : pressed; }
+  var clickForSound = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium\//.test(navigator.userAgent);
+  function quietPlay(spot) {            // the browser wouldn't start it with sound: muted, then
+    spot.silent = true;
+    spot.early = !touched();            // (nothing pressed yet: the sound can come back once something is)
+    post(spot.frame, { event: 'command', func: 'mute', args: [] });
+    post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
+  }
+  // A player muted that way, coming on: does it stay muted (the browser
+  // would only stop it again), or can it have its sound?
+  function keptQuiet(spot) { return !!spot.silent && (!spot.early || clickForSound); }
   function playerFrame(link, from, quiet) {
     var src = address(link, from);
     if (!src) return null;
@@ -1590,20 +1613,39 @@ var leftDock = (function () {
     frame.setAttribute('data-shape', shapeOf(link));
     return frame;
   }
-  function prepareNext(i) {
-    var frame = playerFrame(CHANNELS[channel][1][i], 0, true);
-    if (!frame) return;
+  // The next video of channel c (item i of its list), started out of sight
+  // and silent. Returns its { frame, ... }, or null.
+  function nextPlayer(c, i) {
+    var frame = playerFrame(CHANNELS[c][1][i], 0, true);
+    if (!frame) return null;
     frame.className = 'standby';
     frame.setAttribute('aria-hidden', 'true');
-    standby = { frame: frame, i: i, readyAt: 0 };
+    var next = { frame: frame, i: i, state: -1, readyAt: 0, silent: false, early: false };
     frame.addEventListener('load', function () {
+      var nowOn = frame === onAir;     // (it had to take over before it had even loaded)
       post(frame, { event: 'listening', id: 2, channel: 'widget' });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
-      post(frame, { event: 'command', func: 'setVolume', args: [0] });
+      post(frame, { event: 'command', func: 'addEventListener', args: ['onAutoplayBlocked'] });
+      post(frame, { event: 'command', func: 'setVolume', args: [nowOn ? volume : 0] });
       post(frame, { event: 'command', func: 'playVideo', args: [] });
+      if (nowOn && !muted) post(frame, { event: 'command', func: 'unMute', args: [] });
     });
     frameBox.appendChild(frame);
+    return next;
   }
+  // News from a next video getting ready. False if it has gone from YouTube
+  // (its player is closed; the one after should be got ready instead).
+  function heardNext(next, word) {
+    if (word.event === 'onError') { next.frame.remove(); return false; }
+    if (word.event === 'onAutoplayBlocked') { quietPlay(next); return true; }
+    var state = word.info && word.info.playerState;
+    if (typeof state === 'number') {
+      next.state = state;
+      if (state === 1 && !next.readyAt) next.readyAt = Date.now();
+    }
+    return true;
+  }
+  function prepareNext(i) { standby = nextPlayer(channel, i); }
   // In a background tab the browser won't start a newly made player until
   // you come back, so there the next video is loaded into the player that is
   // already running, which carries on. (That can show YouTube's loading
@@ -1624,12 +1666,17 @@ var leftDock = (function () {
   }
   function swapIn() {                   // the waiting video takes over, from its start
     var old = onAir, next = standby;
+    // (one not yet playing for a moment shows once it is, as a channel just tuned to does)
+    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > 600;
     standby = null;
     onAir = next.frame;
     heard = null;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
-    next.frame.className = 'live';
-    playingSince = Date.now() - 1000;
+    post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
+    next.frame.className = ready ? 'live' : '';
+    playingSince = ready ? Date.now() - 1000 : 0;
+    tuning = !ready;
+    if (!ready) { lastState = next.state; running = false; watch(); }
     clearTimeout(hideTimer);
     hideTimer = null;
     next.frame.removeAttribute('aria-hidden');
@@ -1637,43 +1684,61 @@ var leftDock = (function () {
     if (old) old.remove();
     item = next.i;
     places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: Date.now() };
+    // its sound (should the browser stop it for that, it goes on silent: see the messages below)
+    if (!muted && !keptQuiet(next)) { soundBack(); return; }
+    if (!muted) say('MUTE  (VOL +)', true, true);
+    muted = true;
+    tell('mute');
     tell('setVolume', volume);
-    if (!muted) tell('unMute');
   }
 
-  // The channels either side of the one on are kept playing too, silent and
-  // out of sight, each at what it has on now. Flipping to one of them just
-  // brings it on, at once: no wait for YouTube to start, so no dark moment
-  // and none of its buttons. The channel left behind carries on out of
-  // sight, ready to flip back to, and the next one the way you're flipping
-  // starts getting ready straight away. Someone flipping through quickly
-  // (three flips in a few seconds) gets every channel kept ready, until
-  // they've left the buttons alone for 20 seconds; until a channel has had
-  // a moment to start, it shows dark. (None of this while the TV is tucked
-  // away, the page is in a background tab, or the browser asks to save data.)
-  var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt }
-  var aheadTimer = null, zapTimer = null, flips = [], zapUntil = 0;
+  // Every channel is kept playing, not only the one on: the others silent and
+  // out of sight, each at what it has on now, and each getting its next video
+  // ready before the end, the same as the one on. Flipping to one just brings
+  // it on, at once: no wait for YouTube to start, so no dark moment and none
+  // of its buttons. The channel left behind carries on out of sight, ready
+  // to flip back to. They are started one after another, nearest first, once
+  // the channel on has got going; until one has had a moment to start,
+  // flipping to it shows dark. (None of this while the TV is tucked away,
+  // the page is in a background tab, or the browser asks to save data.)
+  //
+  // Getting ready: as soon as the page has loaded, while the enter screen is
+  // up, every channel is started the same way with the set still off, so
+  // switching on (or coming in, which switches it on) brings the channel on
+  // at once, its picture lighting up as the tube warms. Coming in without the
+  // TV, or still being on the enter screen two minutes on, lets them all go.
+  var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt, silent, early, next }
+  var aheadTimer = null;
+  var getReady = false, readyTimer = null;
   function wantAhead() {
-    return on && open && !document.hidden && CHANNELS.length > 1 && !(navigator.connection && navigator.connection.saveData);
+    if (navigator.connection && navigator.connection.saveData) return false;
+    return (on ? open : getReady) && !document.hidden;
   }
-  // next: a channel to get ready straight away; wait: how long the rest wait
-  function arrangeAhead(next, wait) {
+  function keepAhead(k) { return (k !== channel || !on) && CHANNELS[k][1].length > 0; }
+  function apart(k) {                   // how far channel k is from the one on (up before down)
+    var n = CHANNELS.length, up = (k - channel + n) % n, down = (channel - k + n) % n;
+    return up <= down ? up * 2 : down * 2 + 1;
+  }
+  // first: a channel to get ready straight away; wait: how long the rest wait
+  function arrangeAhead(first, wait) {
     clearTimeout(aheadTimer);
-    var keep = {}, n = CHANNELS.length, all = Date.now() < zapUntil;
+    var list = [];
     if (wantAhead()) {
-      for (var k = 0; k < n; k++) {
-        if (k !== channel && CHANNELS[k][1].length && (all || k === (channel + 1) % n || k === (channel + n - 1) % n)) keep[k] = true;
-      }
+      for (var k = 0; k < CHANNELS.length; k++) if (keepAhead(k)) list.push(k);
+      list.sort(function (a, b) { return apart(a) - apart(b); });
     }
-    for (var c in ahead) if (!keep[c]) { ahead[c].frame.remove(); delete ahead[c]; }
-    if (keep[next] && !ahead[next]) prepareAhead(next);
-    // the others a moment later, once the channel on now has got going
-    aheadTimer = setTimeout(function () {
-      if (!wantAhead()) return;
-      for (var c in keep) if (!ahead[c]) prepareAhead(+c);
-    }, wait === undefined ? 2500 : wait);
-    clearTimeout(zapTimer);
-    if (all) zapTimer = setTimeout(function () { arrangeAhead(); }, zapUntil - Date.now() + 50);
+    for (var c in ahead) if (list.indexOf(+c) < 0) letAheadGo(+c);
+    if (!on && list.length) first = list[0];        // (getting ready: the channel the set is on, first)
+    if (list.indexOf(first) >= 0 && !ahead[first]) prepareAhead(first);
+    // the rest a moment later, once that one has got going, a little apart
+    (function later(delay) {
+      aheadTimer = setTimeout(function () {
+        if (!wantAhead()) return;
+        for (var j = 0; j < list.length; j++) {
+          if (keepAhead(list[j]) && !ahead[list[j]]) { prepareAhead(list[j]); later(700); return; }
+        }
+      }, delay);
+    })(wait === undefined ? (on ? 2500 : 1500) : wait);
   }
   function prepareAhead(c) {
     var links = CHANNELS[c][1], now = onNow(c);
@@ -1681,7 +1746,7 @@ var leftDock = (function () {
     if (!frame) return;
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
-    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0 };
+    ahead[c] = { frame: frame, i: now.i, state: -1, readyAt: 0, changedAt: 0, silent: false, early: false, next: null };
     frame.addEventListener('load', function () {
       var nowOn = frame === onAir;     // (flipped to before it had even loaded)
       post(frame, { event: 'listening', id: 3, channel: 'widget' });
@@ -1696,12 +1761,7 @@ var leftDock = (function () {
   function heardAhead(c, word) {        // news from a channel playing out of sight
     var spot = ahead[c], links = CHANNELS[c][1], info = word.info;
     if (word.event === 'onError') { aheadNext(c); return; }
-    if (word.event === 'onAutoplayBlocked') {
-      spot.silent = true;
-      post(spot.frame, { event: 'command', func: 'mute', args: [] });
-      post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
-      return;
-    }
+    if (word.event === 'onAutoplayBlocked') { quietPlay(spot); return; }
     if (!info || typeof info !== 'object') return;
     if (typeof info.playerState === 'number') {
       spot.state = info.playerState;
@@ -1712,37 +1772,62 @@ var leftDock = (function () {
     if (spot.state === 0) { aheadNext(c); return; }
     if (spot.state === 1 && typeof info.currentTime === 'number') {
       places.spots[CHANNELS[c][0]] = { i: spot.i, t: info.currentTime, at: Date.now() };
-      var length = lengthOf(links[spot.i]);
-      if (length > 5 && length - info.currentTime < 0.9) aheadNext(c);
+      var length = lengthOf(links[spot.i]), left = length > 5 ? length - info.currentTime : Infinity;
+      if (left < 15 && !spot.next) spot.next = nextPlayer(c, (spot.i + 1) % links.length);
+      if (left < 0.9) aheadNext(c);
     }
   }
-  function aheadNext(c) {               // its video is over (or gone): the next, in the same player
-    var spot = ahead[c], links = CHANNELS[c][1], i = (spot.i + 1) % links.length;
-    spot.i = i;
+  function aheadNext(c) {               // its video is over (or gone): the next comes on
+    var spot = ahead[c], links = CHANNELS[c][1], next = spot.next;
+    spot.next = null;
     spot.changedAt = Date.now();
-    spot.readyAt = 0;
-    places.spots[CHANNELS[c][0]] = { i: i, t: 0, at: spot.changedAt };
-    spot.frame.setAttribute('data-shape', shapeOf(links[i]));
-    post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
-      : { event: 'command', func: 'loadVideoById', args: [videoId(links[i]), 0] });
+    if (next) {                         // already going out of sight: it takes over, from its start
+      spot.frame.remove();
+      spot.frame = next.frame;
+      spot.frame.className = 'ahead';
+      spot.i = next.i;
+      spot.state = next.state;
+      spot.readyAt = next.state === 1 ? next.readyAt : 0;
+      spot.silent = next.silent;
+      spot.early = next.early;
+      post(spot.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+      post(spot.frame, { event: 'command', func: 'playVideo', args: [] });
+    } else {                            // none: the next, in the same player
+      spot.i = (spot.i + 1) % links.length;
+      spot.readyAt = 0;
+      spot.frame.setAttribute('data-shape', shapeOf(links[spot.i]));
+      post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
+        : { event: 'command', func: 'loadVideoById', args: [videoId(links[spot.i]), 0] });
+    }
+    places.spots[CHANNELS[c][0]] = { i: spot.i, t: 0, at: spot.changedAt };
+  }
+  function letAheadGo(c) {
+    var spot = ahead[c];
+    if (!spot) return;
+    spot.frame.remove();
+    if (spot.next) spot.next.frame.remove();
+    delete ahead[c];
   }
   function dropAhead() {
     clearTimeout(aheadTimer);
-    for (var c in ahead) ahead[c].frame.remove();
-    ahead = {};
+    for (var c in ahead) letAheadGo(c);
   }
   function stepAside(from) {            // the channel being left keeps playing out of sight
-    if (standby) { standby.frame.remove(); standby = null; }
-    var frame = onAir;
+    var frame = onAir, next = standby;
     onAir = null;
-    if (!frame) return;
+    standby = null;
     // (one that hadn't even started yet is simply closed: it is got ready
     // again properly, out of sight and silent, if it's still wanted)
-    if (!wantAhead() || !CHANNELS[from][1].length || lastState !== 1) { frame.remove(); return; }
+    if (!frame || !wantAhead() || !CHANNELS[from][1].length || lastState !== 1) {
+      if (frame) frame.remove();
+      if (next) next.frame.remove();
+      return;
+    }
     post(frame, { event: 'command', func: 'setVolume', args: [0] });
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
-    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt };
+    // (it takes its next video along, if that was already getting ready)
+    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, silent: muted, early: false, next: next };
   }
   function bringOn(spot) {              // a channel kept playing out of sight comes on
     delete ahead[channel];
@@ -1750,9 +1835,12 @@ var leftDock = (function () {
     clearTimeout(hideTimer);
     hideTimer = null;
     snowOn(false);
+    if (standby) standby.frame.remove();
+    standby = spot.next;                // (its next video, if already getting ready)
     onAir = spot.frame;
     item = spot.i;
     heard = null;
+    jumpIn = false;
     changedAt = spot.changedAt;
     lastState = spot.state;
     running = spot.state === 1;
@@ -1768,7 +1856,7 @@ var leftDock = (function () {
     var frame = onAir;
     setTimeout(function () {
       if (onAir !== frame) return;
-      if (spot.silent) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
+      if (keptQuiet(spot)) { muted = true; tell('setVolume', volume); say('MUTE  (VOL +)', true, true); }
       else soundBack();
       if (!running) tell('playVideo');  // (in case the browser held it back out of sight)
     }, 150);
@@ -1776,21 +1864,30 @@ var leftDock = (function () {
   }
   window.addEventListener('message', function (event) {
     if (typeof event.data !== 'string') return;
+    var word;
     if (standby && event.source === standby.frame.contentWindow) {
-      try {
-        var word = JSON.parse(event.data);
-        if (word.event === 'onError') {            // a video that has gone: line up the one after
-          var after = (standby.i + 1) % CHANNELS[channel][1].length;
-          standby.frame.remove();
-          standby = null;
-          if (after !== item) prepareNext(after);
-        } else if (word.info.playerState === 1 && !standby.readyAt) standby.readyAt = Date.now();
-      } catch (e) {}
+      try { word = JSON.parse(event.data); } catch (e) { return; }
+      if (!heardNext(standby, word)) {             // a video that has gone: line up the one after
+        var after = (standby.i + 1) % CHANNELS[channel][1].length;
+        standby = null;
+        if (after !== item) prepareNext(after);
+      }
       return;
     }
-    for (var c in ahead) if (event.source === ahead[c].frame.contentWindow) {
-      try { heardAhead(+c, JSON.parse(event.data)); } catch (e) {}
-      return;
+    for (var c in ahead) {
+      var spot = ahead[c];
+      if (event.source === spot.frame.contentWindow) {
+        try { heardAhead(+c, JSON.parse(event.data)); } catch (e) {}
+        return;
+      }
+      if (spot.next && event.source === spot.next.frame.contentWindow) {
+        try { word = JSON.parse(event.data); } catch (e) { return; }
+        if (!heardNext(spot.next, word)) {         // (the same, out of sight)
+          var then = (spot.next.i + 1) % CHANNELS[c][1].length;
+          spot.next = then !== spot.i ? nextPlayer(+c, then) : null;
+        }
+        return;
+      }
     }
     if (cooling && event.source === cooling.frame.contentWindow) {
       try {
@@ -1857,6 +1954,7 @@ var leftDock = (function () {
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
         if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
         if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
+        if (state === 0 && standby) { swapIn(); return; }   // (not quite ready: it shows once it plays)
         if (state === 0) {                           // ended with nothing ready: a moment of dark, then the next
           places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
           tune(true);
@@ -1982,7 +2080,7 @@ var leftDock = (function () {
     leftDock.layout();
     arrangeAhead();
   }
-  document.addEventListener('visibilitychange', arrangeAhead);
+  document.addEventListener('visibilitychange', function () { arrangeAhead(); });
   // Switching on: an old tube has to warm up, so the picture lights up slowly
   // out of the dark glass over a few seconds. A set switched off only a
   // moment ago is still warm and comes straight back; it cools over about a
@@ -2009,9 +2107,15 @@ var leftDock = (function () {
       warmUntil = Date.now() + (wait + warm) * 1000;
       flipGlitch = false;
       powerSound(true, heat, away);
-      show();
+      getReady = false;                 // (from now on the usual rules: see ahead)
+      clearTimeout(readyTimer);
       if (onAir) coolDown();            // (on again before it had even finished going off)
-      if (!warmBack()) tune();
+      // a channel got ready before the set was switched on comes straight on
+      var waiting = ahead[channel];
+      if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
+      if (waiting) { letGo(); say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting); }
+      else if (!warmBack()) tune();
+      show();
       strays();
       return;
     }
@@ -2100,14 +2204,9 @@ var leftDock = (function () {
     stepAside(from);
     var waiting = ahead[channel];
     // (one that has stopped, rather than playing or still getting going, is started afresh)
-    if (waiting && (waiting.state === 0 || waiting.state === 2)) { waiting.frame.remove(); delete ahead[channel]; waiting = null; }
+    if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
     if (waiting) { say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting); }
     else tune();
-    // flipping quickly through: keep every channel ready for a while
-    var now = Date.now();
-    flips = flips.filter(function (t) { return now - t < 6000; });
-    flips.push(now);
-    if (flips.length >= 3) zapUntil = now + 20000;
     arrangeAhead((channel + (by > 0 ? 1 : -1) + CHANNELS.length) % CHANNELS.length, 1000);
   }
   document.getElementById('tv-ch-up').addEventListener('click', function () { step(1); });
@@ -2133,6 +2232,25 @@ var leftDock = (function () {
     show();
     power(true);
   });
+  // Getting ready (see ahead) while the enter screen is up: from when the
+  // page has loaded, until the visitor comes in, for two minutes at most.
+  function readyDone() {
+    clearTimeout(readyTimer);
+    if (!getReady) return;
+    getReady = false;
+    arrangeAhead();                     // (they all go, unless the set is on)
+  }
+  if (document.documentElement.classList.contains('gated')) {
+    var startReady = function () {
+      if (on || !document.documentElement.classList.contains('gated')) return;
+      getReady = true;
+      readyTimer = setTimeout(readyDone, 120000);
+      arrangeAhead();
+    };
+    if (document.readyState === 'complete') startReady();
+    else window.addEventListener('load', startReady);
+    document.addEventListener('entered', readyDone);
+  }
   // While a game is open the TV tucks itself in so it doesn't cover the game
   // (it keeps playing and can be slid out); afterwards it comes back.
   var wasOut = null;

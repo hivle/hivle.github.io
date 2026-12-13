@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=13">
+  <link rel="stylesheet" href="/style.css?v=14">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -453,8 +453,9 @@
 
   <!-- TV: a 90s television that tucks into the left edge of the window.
        It plays YouTube videos, a few chained into each channel; the channels
-       are listed at the top of the TV part of script.js. Nothing is fetched
-       from YouTube until the power button is pressed. -->
+       are listed at the top of the TV part of script.js. The channels start
+       playing, silent and out of sight, once the page has loaded, so the set
+       comes on at once. -->
   <aside id="tv" aria-label="Television" hidden>
     <div class="tv" id="tv-set">
       <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
@@ -544,6 +545,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=17"></script>
+  <script src="/script.js?v=18"></script>
 </body>
 </html>

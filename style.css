@@ -619,6 +619,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   --screen: min(300px, 100vw - 110px, (100vh - 210px) * 4 / 3);
   padding-right: 10px;
   transform: none;
+  transition: none;      /* it is simply there, not slid out from the edge */
   cursor: default;
 }
 #tv.centered.big .tv { --screen: min(560px, 100vw - 110px, (100vh - 210px) * 4 / 3); }
