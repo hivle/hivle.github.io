@@ -1115,10 +1115,16 @@ var leftDock = (function () {
 
   // Channels behave like broadcasts. For each one the TV notes which video
   // was on, how far in, and when; coming back later (TV off, another channel,
-  // page shut) it works out what "is on now" by adding the time gone by and
-  // moving on through the list. A channel never seen before starts on a
-  // random video at a random moment, as if tuning in part-way through.
-  // places = { lengths: { link: seconds }, spots: { channel name: { i, t, at } } }
+  // page shut, or the computer asleep with the page open) it works out what
+  // "is on now" by adding the time gone by and moving on through the list.
+  // A channel stays on one video for at most SLOT seconds: a short video
+  // plays whole, a long one plays a stretch from a random point (a different
+  // stretch each time round), so time away shows something else. A channel
+  // never seen before starts on a random video at a random moment, as if
+  // tuning in part-way through.
+  // places = { lengths: { link: seconds },
+  //            spots: { channel name: { i: video, t: seconds into it, at: when, end: where its stretch ends } } }
+  var SLOT = 600;
   var places = { lengths: {}, spots: {} };
   try {
     var keptPlaces = JSON.parse(localStorage.getItem('tvPlaces2'));
@@ -1133,25 +1139,43 @@ var leftDock = (function () {
     return (id && LENGTHS[id[1]]) || places.lengths[link] || 0;      // the listed length is the trusted one
   }
   var jumpIn = false;        // waiting to learn the video's length for a random start
-  function randomStart(length) { return Math.floor(Math.random() * length * 0.85); }
-  // What is on this channel now: { i: video in the list, t: seconds in }
+  var slotEnd = 0;           // where in the video on now its stretch ends (0: not known yet)
+  // The stretch of a video of this length that the channel shows when it comes
+  // round to it: { t: where it starts, end: where it ends }. A one-video
+  // channel just plays its video round and round.
+  function cut(length) {
+    if (!(length > SLOT) || CHANNELS[channel][1].length === 1) return { t: 0, end: length || 0 };
+    var from = Math.floor(Math.random() * (length - SLOT));
+    return { t: from, end: from + SLOT };
+  }
+  function stretch(i) {
+    var piece = cut(lengthOf(CHANNELS[channel][1][i]));
+    return { i: i, t: piece.t, end: piece.end };
+  }
+  // part-way into a stretch, for tuning in to a channel for the first time
+  function partWay(piece) { return piece.t + Math.floor(Math.random() * (piece.end - piece.t) * 0.85); }
+  // What is on this channel now: { i: video in the list, t: seconds in, end: where its stretch ends }
   function onNow() {
     var links = CHANNELS[channel][1], spot = places.spots[CHANNELS[channel][0]];
     jumpIn = false;
     if (!spot || !(spot.i < links.length)) {
-      var i = Math.floor(Math.random() * links.length), length = lengthOf(links[i]);
-      jumpIn = !(length > 5);
-      return { i: i, t: length > 5 ? randomStart(length) : 0 };
+      var first = stretch(Math.floor(Math.random() * links.length));
+      if (first.end > 5) first.t = partWay(first);
+      else jumpIn = true;                      // length not known yet: learn it first
+      return first;
     }
-    var at = { i: spot.i, t: spot.t + Math.max(0, Date.now() - spot.at) / 1000 };
+    var at = { i: spot.i, t: spot.t + Math.max(0, Date.now() - spot.at) / 1000, end: spot.end };
+    if (!(at.end > 0)) {                       // noted before stretches, or length not known then
+      var whole = lengthOf(links[at.i]);
+      at.end = whole > SLOT && links.length > 1 ? Math.min(whole, spot.t + SLOT) : whole;
+    }
     for (var turns = 0; turns < 5000; turns++) {
-      var len = lengthOf(links[at.i]);
-      if (!(len > 5) || at.t < len) break;
-      if (links.length === 1) { at.t %= len; break; }
-      at.t -= len;
-      at.i = (at.i + 1) % links.length;
+      if (!(at.end > 5) || at.t < at.end) break;
+      var over = at.t - at.end;
+      at = stretch((at.i + 1) % links.length);
+      at.t += over;
     }
-    return { i: at.i, t: Math.floor(at.t) };
+    return { i: at.i, t: Math.floor(at.t), end: at.end };
   }
 
   // The player address for a pasted YouTube link (the no-cookie player).
@@ -1204,7 +1228,7 @@ var leftDock = (function () {
   // one ends: it is loaded out of sight, silent, a few seconds early, and
   // swapped in just before the end. So neither YouTube's end screen nor its
   // opening title is ever seen, and there is no gap.
-  var standby = null;        // { frame, i, readyAt } for the video waiting its turn
+  var standby = null;        // { frame, i, t, end, readyAt } for the video waiting its turn
   var lastState = -1;        // what the player last said it was doing (3: loading)
   function post(frame, message) {
     if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), '*');
@@ -1222,11 +1246,12 @@ var leftDock = (function () {
     return frame;
   }
   function prepareNext(i) {
-    var frame = playerFrame(CHANNELS[channel][1][i], 0, false, true);
+    var next = stretch(i);
+    var frame = playerFrame(CHANNELS[channel][1][i], next.t, false, true);
     if (!frame) return;
     frame.className = 'standby';
     frame.setAttribute('aria-hidden', 'true');
-    standby = { frame: frame, i: i, readyAt: 0 };
+    standby = { frame: frame, i: i, t: next.t, end: next.end, readyAt: 0 };
     frame.addEventListener('load', function () {
       post(frame, { event: 'listening', id: 2, channel: 'widget' });
       post(frame, { event: 'command', func: 'addEventListener', args: ['onError'] });
@@ -1240,26 +1265,31 @@ var leftDock = (function () {
   // already running, which carries on. (That can show YouTube's loading
   // spinner for a moment, but nobody is looking.)
   var changedAt = 0;         // when the video was last changed this way
-  function carryOn() {
+  function carryOn(to) {
     var links = CHANNELS[channel][1];
-    var next = (item + 1) % links.length;
-    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(links[next]);
+    var next = to || stretch((item + 1) % links.length);
+    var video = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(links[next.i]);
     if (standby) { standby.frame.remove(); standby = null; }
-    item = next;
     changedAt = Date.now();
-    places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: changedAt };
-    if (video) tell('loadVideoById', [video[1], 0]);
+    heard = null;
+    slotEnd = next.end;
+    places.spots[CHANNELS[channel][0]] = { i: next.i, t: next.t, at: changedAt, end: next.end };
+    if (next.i === item) tell('seekTo', [next.t, true]);
+    else if (video) tell('loadVideoById', [video[1], next.t]);
+    item = next.i;
   }
-  function swapIn() {                   // the waiting video takes over, from its start
+  function swapIn() {                   // the waiting video takes over, from the start of its stretch
     var old = frameBox.querySelector('iframe:not(.standby)'), next = standby;
     standby = null;
-    post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+    heard = null;
+    post(next.frame, { event: 'command', func: 'seekTo', args: [next.t, true] });
     next.frame.className = '';
     next.frame.removeAttribute('aria-hidden');
     next.frame.title = CHANNELS[channel][0];
     if (old) old.remove();
     item = next.i;
-    places.spots[CHANNELS[channel][0]] = { i: item, t: 0, at: Date.now() };
+    slotEnd = next.end;
+    places.spots[CHANNELS[channel][0]] = { i: item, t: next.t, at: Date.now(), end: next.end };
     tell('setVolume', volume);
     if (!muted) tell('unMute');
   }
@@ -1284,8 +1314,7 @@ var leftDock = (function () {
     if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
       // this video has gone from YouTube: skip to the next in the list
       if (document.hidden) { carryOn(); return; }
-      places.spots[CHANNELS[channel][0]] = { i: (item + 1) % CHANNELS[channel][1].length, t: 0, at: Date.now() };
-      tune(true);
+      moveOn();
       return;
     }
     var info = data.info;
@@ -1298,15 +1327,28 @@ var leftDock = (function () {
         if (Date.now() - changedAt > 5000) places.lengths[link] = info.duration;
         if (jumpIn) {                  // first sight of this channel: tune in part-way through
           jumpIn = false;
-          tell('seekTo', [randomStart(info.duration), true]);
+          var piece = cut(info.duration);
+          slotEnd = piece.end;
+          heard = null;
+          tell('seekTo', [partWay(piece), true]);
           return;
+        }
+        if (!(slotEnd > 0) && Date.now() - changedAt > 5000) {      // its length has just been learned
+          slotEnd = info.duration > SLOT && links.length > 1 ? Math.min(info.duration, (info.currentTime || 0) + SLOT) : info.duration;
         }
       }
       if (typeof info.currentTime === 'number' && !jumpIn) {
-        places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now() };
+        // Fallen well behind the clock? The computer slept, or the browser
+        // paused this page while nobody was looking: catch up with what is on
+        // now, the way a real channel would have moved on meanwhile.
+        if (state === 1 && Date.now() - changedAt > 5000) {
+          if (heard && info.currentTime < heard.t + (Date.now() - heard.at) / 1000 - 45) { catchUp(); return; }
+          heard = { t: info.currentTime, at: Date.now() };
+        }
+        places.spots[CHANNELS[channel][0]] = { i: item, t: info.currentTime, at: Date.now(), end: slotEnd };
       }
       if (links.length > 1 && Date.now() - changedAt > 3000) {
-        var left = lengthOf(link) > 5 && typeof info.currentTime === 'number' ? lengthOf(link) - info.currentTime : Infinity;
+        var left = slotEnd > 5 && typeof info.currentTime === 'number' ? slotEnd - info.currentTime : Infinity;
         if (document.hidden) {                       // nobody is looking: see carryOn()
           if (left < 0.9 || state === 0) carryOn();
           return;
@@ -1314,9 +1356,8 @@ var leftDock = (function () {
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
         if (left < 15 && !standby && running) prepareNext((item + 1) % links.length);
         if (ready && (left < 0.9 || state === 0)) { swapIn(); return; }
-        if (state === 0) {                           // ended with nothing ready: snow, then the next
-          places.spots[CHANNELS[channel][0]] = { i: (item + 1) % links.length, t: 0, at: Date.now() };
-          tune(true);
+        if (state === 0 || left < -10) {             // over, with nothing ready: snow, then the next
+          moveOn();
           return;
         }
       }
@@ -1327,6 +1368,20 @@ var leftDock = (function () {
       tuneTimer = setTimeout(function () { snowOn(false); }, 3500);
     }
   });
+  // On to the next video's stretch, through snow.
+  function moveOn() {
+    var next = stretch((item + 1) % CHANNELS[channel][1].length);
+    places.spots[CHANNELS[channel][0]] = { i: next.i, t: next.t, at: Date.now(), end: next.end };
+    tune(true);
+  }
+  // Jump to what is on now after the page was asleep: through snow if someone
+  // is looking, otherwise quietly inside the running player.
+  var heard = null;          // the last playing moment heard from the player: { t, at }
+  function catchUp() {
+    heard = null;
+    if (!document.hidden) { tune(true); return; }
+    carryOn(onNow());
+  }
   function tune(next) {                 // next: the channel is moving on to its next video
     clearTimeout(tuneTimer);
     frameBox.textContent = '';
@@ -1341,6 +1396,8 @@ var leftDock = (function () {
     if (!next) say((channel < 9 ? '0' : '') + (channel + 1));
     var now = onNow();
     item = now.i;
+    slotEnd = now.end;
+    heard = null;
     var src = address(CHANNELS[channel][1][item], now.t, CHANNELS[channel][1].length === 1);
     if (!src) { say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
