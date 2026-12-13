@@ -590,8 +590,8 @@ footer .ico { width: 28px; height: 28px; display: block; }
 .tv-bezel, .tv-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .tv-edge { z-index: 2; }
 /* The picture is a little bigger than the glass, so its bent edges fall
-   outside. --crt is set by script.js: the fish-eye bend where the browser
-   can do it, plus the punchy colours of an old tube. */
+   outside. --crt is set by script.js: the punchy colours of an old tube
+   (the snow also gets a fish-eye bend, where the browser can do it). */
 /* the glass: dark grey-green when the set is off */
 .tv-glass {
   position: absolute;
@@ -646,22 +646,11 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: 86.44%; }
 #tv-frame iframe.live { opacity: 1; }
 #tv-static { opacity: 0; z-index: 1; }
+/* poor reception now and then (script.js): a little snow over the picture,
+   while the layer over it pushes its lines sideways into a zigzag */
+#tv.glitch #tv-static { opacity: 0.14; }
 #tv.snow #tv-static { opacity: 1; }
-/* Locking on to a channel: the picture rolls and shakes before it settles
-   (a rolling picture shows the dark band between frames, as on an old set),
-   with a little snow over it that fades and a crackle (script.js). */
-#tv.wobble #tv-frame { animation: tv-wobble 0.65s ease-out; }
-#tv.wobble #tv-static { animation: tv-wobble-snow 0.65s ease-out forwards; }
-@keyframes tv-wobble {
-  0%   { transform: translateY(-16%) skewX(7deg) scale(1.04, 1.1); filter: brightness(1.7) contrast(1.3); }
-  12%  { transform: translate(2.5%, 9%) skewX(-6deg) scale(1.02, 1.05); }
-  26%  { transform: translate(-2%, -5%) skewX(4deg); filter: brightness(1.2); }
-  40%  { transform: translate(1%, 2.5%) skewX(-2.5deg); }
-  55%  { transform: translateY(-1%) skewX(1.5deg); filter: none; }
-  72%  { transform: translateX(-0.4%) skewX(-0.6deg); }
-  100% { transform: none; }
-}
-@keyframes tv-wobble-snow { from { opacity: 0.32; } to { opacity: 0; } }
+#tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* over the picture: scan lines, the red-green-blue stripes of the tube, a
    shine on the glass, dark corners and a slight flicker */
 .tv-glass::after {
