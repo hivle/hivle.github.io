@@ -1172,6 +1172,7 @@ var leftDock = (function () {
       BREAK,
       'https://www.youtube.com/watch?v=0QXsxsAoers',
       'https://www.youtube.com/watch?v=9e9NYiWGgao',
+      'https://www.youtube.com/watch?v=Wuwfe3DRJzE',
       BREAK
     ])],
     ['Cartoons', withBreaks(KIDS_ADS, 3, [
@@ -1462,7 +1463,7 @@ var leftDock = (function () {
     'co97tb73H5k': 226, '0csYYDUVnR8': 190, 'qy7LP5j-13E': 220, '9e9NYiWGgao': 325, 'i5PZQMwL7iE': 215,
     '9RZ3I15K5vI': 211, 's-4xQjWXqLI': 248, 'BddgVkX_e70': 231, 'aLodKOB00AU': 207, 'C0CJdqkd03E': 240,
     'QzcvRDWgRIE': 186, 'IlDjEd8gAkI': 192, '6Zbi0XmGtMw': 225, 'qDj27FAdr3w': 198, 'QZNYyrbACLs': 206,
-    'qlti8Q-gU-Q': 212, 'jc7r_B0ZWDY': 223, 'Ku5U1L14zRQ': 1201, 'LtsV2z89i8Y': 1398, 'EQ3ZK2KHUvw': 1463,
+    'qlti8Q-gU-Q': 212, 'jc7r_B0ZWDY': 223, 'Wuwfe3DRJzE': 236, 'Ku5U1L14zRQ': 1201, 'LtsV2z89i8Y': 1398, 'EQ3ZK2KHUvw': 1463,
     'm9jayxQj6Ao': 1679, 'Z_udnumDHw8': 2914, '0MoDPDE1K5Q': 1739, 'ZctpZTWsxic': 1617, 'vET-iI33fLM': 31,
     'bmMObjpGRAQ': 31, 'Up9jO2l2wqo': 61, 'SbHL8-XkXMA': 61, '1uDQ8mTYUHQ': 31, 'x7lbQf1zZ2A': 31,
     'mTi5EaocGaY': 31, 'vQIepYIsAoY': 31, 'I9UABrsF8rI': 31
@@ -1554,7 +1555,7 @@ var leftDock = (function () {
     '_3kkCMGWjAo': [1.7, 1.4, 99.6, 100], 'aGRQPZzN7T8': [2.7, 0, 98.1, 100],
     'bYXGYf3uTrw': [0, 5.6, 100, 94.4], 'jMFFxnjVmrY': [1.3, 5.8, 99, 93.3], 'nyNvkrkw4yo': [4, 0, 98.5, 100],
     'p-9RwNUuaYM': [0.4, 5.6, 99.8, 94.4], 'uPW9LfGUpe4': [0, 0, 91, 83.1],
-    'zWkPntBywsE': [3.3, 5.6, 98.1, 94.4]
+    'zWkPntBywsE': [3.3, 5.6, 98.1, 94.4], 'Wuwfe3DRJzE': [1.1, 0, 98.9, 98.3]
   };
   // Where a video's player sits behind the glass, in widths of the picture box
   // (.tv-picture, 1.18 times the glass): its frame w across, just as much as
