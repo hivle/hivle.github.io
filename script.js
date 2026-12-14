@@ -1125,7 +1125,7 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=s8fb059JikE',
       'https://www.youtube.com/watch?v=XKvHgPHLlv4',
       BREAK,
-      'https://www.youtube.com/watch?v=X3HaZBlt7TA',
+      'https://www.youtube.com/watch?v=UbW01flj2-I',
       'https://www.youtube.com/watch?v=YpkJ6WBOA5M',
       BREAK,
       'https://www.youtube.com/watch?v=mK4hweZRU0k',
@@ -1420,7 +1420,7 @@ var leftDock = (function () {
     'LTtdtURXKqc': 222, 'HEXWRTEbj1I': 241, 'PKLETNBTGx8': 239, 'Z_-JapMQUPQ': 274, 'iPOmFUid3vA': 221,
     'JcF7W5eloYM': 236, 'nwfCoKNI5hs': 223, 'sfCLt0kTd5E': 210, 'oW0VovnyjPY': 230, 'MznHdJReoeo': 203,
     'pkZbvV5Nzw0': 253, 'd73tiBBzvFM': 214, 'Z_-trti0GfM': 319, 'PAYM094qFco': 268, 'Yrch66gdjjk': 223,
-    's8fb059JikE': 213, 'XKvHgPHLlv4': 241, 'X3HaZBlt7TA': 261, 'YpkJ6WBOA5M': 244, 'mK4hweZRU0k': 288,
+    's8fb059JikE': 213, 'XKvHgPHLlv4': 241, 'UbW01flj2-I': 307, 'YpkJ6WBOA5M': 244, 'mK4hweZRU0k': 288,
     'LiDpMfEeo3Q': 293, 'uuccepPeIXk': 256, '4rnafi2k1bg': 196, '59n5dtj4YyU': 257, 'ucX9hVCQT_U': 215,
     '6s4KXiXVFAI': 186, 'vtTlr_AdGd0': 306, 'XTvwytroFRg': 552, 'KATOWFFcFTU': 290, '0QXsxsAoers': 167,
     'OSBtm2xN6Us': 1324, '8uOIu3_LSZ4': 1263, 'UwiOP9wsA-U': 70, '8wWBbLzqkkw': 179, '1O48_Q7F3D4': 533,
@@ -1470,7 +1470,8 @@ var leftDock = (function () {
   // The videos made in the old, square-ish 4:3 shape. They fill the screen as
   // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
   // programme that is just the part between its black side bars. Either way
-  // only a sliver round the edge is lost, about what a real set lost.
+  // only a sliver round the edge is lost, about what a real set lost. (Unless
+  // the video has black bars of its own: see PICTURE.)
   var SQUARE = [
     'G0LWsL9UfAw', 'KogaICRbn7c', 'CYFma2IDwak', 'H7KNcfrhyzw', '8EI02Ijlcww', 'xQip9oKTRik', 'qHxPjNgleCA',
     'G5maAwDkf9E', '5myZofX55q8', 'O-5NIviSXV4', 'bzBhXz1bosk', 'OCy3hHCGpjA', 't7LLUvUZCOU', 'ztPWE4EKvb8',
@@ -1499,13 +1500,83 @@ var leftDock = (function () {
     '7WicSW6dr9E', '1AJhgNDCz_A', 'LpZI8nR0HQc', 'TTj5gZ3esso', 'nOHeAOYj860', 'YxRGxnbY99w', 'Rzl3AB5tw-w',
     'vfWRijbVO_k', 'co97tb73H5k', 'i5PZQMwL7iE', '9RZ3I15K5vI', 's-4xQjWXqLI', 'aLodKOB00AU', 'QzcvRDWgRIE',
     'QZNYyrbACLs', 'jc7r_B0ZWDY', 'Ku5U1L14zRQ', 'EQ3ZK2KHUvw', 'm9jayxQj6Ao', '0MoDPDE1K5Q', 'ZctpZTWsxic',
-    'vET-iI33fLM', 'Up9jO2l2wqo', '1uDQ8mTYUHQ', 'mTi5EaocGaY', 'vQIepYIsAoY'
+    'vET-iI33fLM', 'Up9jO2l2wqo', '1uDQ8mTYUHQ', 'mTi5EaocGaY', 'vQIepYIsAoY', 'UbW01flj2-I'
   ];
   function videoId(link) {
     var id = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{6,})/.exec(link || '');
     return id && id[1];
   }
   function shapeOf(link) { return SQUARE.indexOf(videoId(link)) >= 0 ? '4:3' : '16:9'; }
+  // The videos with black bars of their own round the picture: a film or a
+  // music video letterboxed in its frame, an old programme kept with its side
+  // bars or a tape's black edges, a wider picture put in a 4:3 frame... Where
+  // the real picture is in the frame YouTube shows, in hundredths across and
+  // down: left, top, right, bottom. (Measured from the three frames YouTube
+  // keeps of each video, a quarter, a half and three quarters of the way in.)
+  var PICTURE = {
+    'H4dGpz6cnHo': [0.4, 2.5, 100, 97.5], 'ewZx0bnBb30': [4.6, 0, 95.4, 99.4],
+    '1ut9spXrkDw': [1, 5, 99.4, 86.1], '2I15Z7WC1ec': [0, 0, 98.3, 100], '4rnafi2k1bg': [0, 5.6, 100, 94.4],
+    '5irYDUHDI3c': [2.5, 2.8, 97.5, 97.5], '6ePxSTSSg28': [19.2, 8.9, 80.8, 91.1],
+    '7WicSW6dr9E': [0, 1.7, 100, 98.3], '8mxM0nZwf2A': [3.7, 0.8, 98.1, 100], 'Bb-vkT6sXQQ': [15, 0, 85, 100],
+    'BddgVkX_e70': [0, 11.1, 100, 88.9], 'C0CJdqkd03E': [0, 12.2, 100, 87.8],
+    'IlDjEd8gAkI': [0, 11.1, 100, 88.9], 'J1c_3zBYkI4': [0.8, 0, 98.3, 100],
+    'LiAxyinK8Hs': [1.3, 0.3, 98.1, 100], 'PKLETNBTGx8': [0, 0.6, 100, 98.3],
+    'QzcvRDWgRIE': [3.1, 0, 96.9, 100], 'Rzl3AB5tw-w': [0, 5.3, 98.8, 94.4],
+    'TTj5gZ3esso': [0, 12.5, 100, 88.3], 'YLGw8C1vO90': [0.2, 0.3, 97.9, 99.2],
+    'aLodKOB00AU': [0.6, 21.7, 99.2, 77.8], 'bRMjNtYpNUo': [15.4, 0, 85.4, 100],
+    'd73tiBBzvFM': [0, 1.9, 100, 98.1], 'hObxaCAsQ7M': [5.4, 5.6, 92.7, 94.4],
+    'jc7r_B0ZWDY': [0, 19.7, 99.2, 78.6], 'mI3D8WFYTjw': [0, 2.2, 100, 97.8],
+    'oW0VovnyjPY': [13.1, 0, 86.3, 100], 'qlti8Q-gU-Q': [0, 8.9, 100, 91.1],
+    'rSv1AaktoJM': [15.4, 0, 84.6, 100], 'uAT3DcCjN3Y': [0, 9.6, 99.8, 90.4],
+    '1O48_Q7F3D4': [2.1, 1.1, 98.3, 97.4], '40x3x1B7O_o': [0, 5.6, 100, 94.4],
+    '8EI02Ijlcww': [2.9, 12.5, 99.4, 87.5], '8wWBbLzqkkw': [0, 1.9, 100, 97.5],
+    'OCy3hHCGpjA': [4.8, 5.6, 94.4, 94.4], 'X3eyk2VcB3o': [14.4, 0, 85.8, 100],
+    'ZSMfferQSFE': [1.3, 0.8, 97.7, 100], 'bzBhXz1bosk': [5.6, 5.6, 100, 94.2],
+    'giox38cLTvA': [3.1, 0, 96.9, 100], 'mDCirt_bo0g': [1, 0, 97.7, 98.1],
+    'q1eJ-I2CwHE': [2.5, 2.8, 97.5, 97.5], 'qHxPjNgleCA': [0, 4.7, 100, 95.3],
+    'rHWHMlKZv3g': [1.5, 0, 97.7, 100], 't7LLUvUZCOU': [5.6, 5.3, 95.8, 94.7],
+    'y4DR1dOZXTU': [2.5, 2.8, 97.5, 97.5], '1Iw7uDickx4': [1, 5.6, 99.6, 94.2],
+    '5sa4RCIOf_o': [12.5, 12.2, 87.5, 87.2], 'B5gVrNXyfB0': [1.7, 0, 99.2, 100],
+    'BCBnw9j7qMk': [0.2, 9.3, 99, 90.7], 'C2_k8p3RQx4': [0, 1.9, 100, 98.1],
+    'CvHp7xJZ4_U': [0, 13.3, 100, 87.8], 'HNcy89RqF5Q': [0, 1.9, 100, 98.1],
+    'J8Ygd0lpqVg': [0, 1.9, 100, 98.1], 'OXUzZg4jerc': [0, 1.9, 100, 98.1], 'VVoGFfW_lWI': [15, 0, 85, 100],
+    'bAlHIbPvtcw': [6.2, 5.6, 93.8, 94.4], 'dQIdBfrF0Ik': [0, 12.2, 100, 87.8],
+    'hj0FylH09zc': [1.7, 0, 99.8, 100], 'j8q2CH--O5w': [1, 2.2, 98.8, 100],
+    'kn8omp12ns8': [0, 16.1, 100, 84.2], 'm2cIQAAtFsk': [0, 11.9, 100, 88.1],
+    'mPBBFRRvdVE': [1.7, 0, 99.2, 100], 'nqUVDojtiG4': [0.4, 5.6, 99.2, 94.4],
+    'oPXL4_eZ4-M': [0, 11.5, 100, 88.9], 'pLe_1SheJms': [0, 13, 100, 86.7],
+    'tlrCeN81RK0': [0.2, 1.9, 100, 97.4], '2ot9eV9DybI': [1.7, 1.1, 99.6, 98.9],
+    'EQ3ZK2KHUvw': [1.3, 0, 97.9, 99.4], 'HbwvnaNJVZ4': [1, 1.9, 98.5, 98.1],
+    'QIW4HMl81hw': [1.9, 0.3, 99.4, 100], 'hmmPMGSSZS0': [5.4, 12.5, 85, 87.5],
+    'jwAjPl1Q8Rk': [21.2, 12.2, 78.7, 87.8], 'o_sWgRm8FXw': [1.9, 1.4, 97.9, 96.7],
+    '0vyImqK1Z0o': [1.7, 1.4, 99.8, 100], 'HN89ZrnHFeM': [13.8, 0, 86.3, 100],
+    'J4me9DbDmv4': [0, 5.6, 100, 99.2], 'PaogWNWJEHo': [0, 5.6, 100, 94.4], 'V1zdaC14Ok0': [11.3, 0, 89, 100],
+    '_3kkCMGWjAo': [1.7, 1.4, 99.6, 100], 'aGRQPZzN7T8': [2.7, 0, 98.1, 100],
+    'bYXGYf3uTrw': [0, 5.6, 100, 94.4], 'jMFFxnjVmrY': [1.3, 5.8, 99, 93.3], 'nyNvkrkw4yo': [4, 0, 98.5, 100],
+    'p-9RwNUuaYM': [0.4, 5.6, 99.8, 94.4], 'uPW9LfGUpe4': [0, 0, 91, 83.1],
+    'zWkPntBywsE': [3.3, 5.6, 98.1, 94.4]
+  };
+  // Where a video's player sits behind the glass, in widths of the picture box
+  // (.tv-picture, 1.18 times the glass): its frame w across, just as much as
+  // its real picture needs to cover the glass and 1% past each edge, and moved
+  // so that the real picture's middle is the glass's. So any bars are cut off,
+  // and with them whatever of a wide picture is past the glass: a widescreen
+  // film loses its sides, as it did on a TV of the time. A picture almost
+  // exactly 3:2 is an old 4:3 programme copied off tape and stretched out
+  // wide, and one almost square a 4:3 one squeezed thin: those are put back
+  // into shape instead (sx, how much the player is narrowed or widened).
+  var GLASS_W = 1.02 / 1.18, GLASS_H = 0.75 * 1.02 / 1.18;
+  function fitOf(link) {
+    var id = videoId(link), wide = SQUARE.indexOf(id) >= 0 ? 4 / 3 : 16 / 9;
+    var b = PICTURE[id] || [0, 0, 100, 100];
+    var x0 = b[0] / 100, y0 = b[1] / 100, x1 = b[2] / 100, y1 = b[3] / 100;
+    var shape = wide * (x1 - x0) / (y1 - y0);
+    var sx = wide < 1.5 && (shape > 1.44 && shape < 1.58 || shape > 0.95 && shape < 1.12) ? 4 / 3 / shape : 1;
+    var w = Math.max(GLASS_W / sx / (x1 - x0), GLASS_H * wide / (y1 - y0));
+    return { wide: wide, sx: sx, w: w,
+      left: 0.5 - sx * w * (x0 + x1) / 2,                  // (its left edge)
+      middle: 0.375 - w / wide * ((y0 + y1) / 2 - 0.5) };  // (its middle, down; the glass's is 0.375)
+  }
   var box = document.getElementById('tv');
   if (!box) return;
   var set = document.getElementById('tv-set');
@@ -1522,16 +1593,33 @@ var leftDock = (function () {
   // its player is big: 360 lines for any player under about 726 pixels
   // across, more above that, and on some phones it counts the screen's own
   // finer pixels. The TV's picture is small and soft, so each player is made
-  // just under that size (in the screen's pixels, to be sure) and blown up
-  // to fill the glass (--k, in style.css): far less to download, above all
-  // with the channels kept ready out of sight, and it looks no different.
-  // But never under 200 pixels across, the least YouTube allows (the player
-  // of a 4:3 video is 3/4 as wide as this one for 16:9).
-  function sizePlayers() {
-    var wide = frameBox.clientWidth * 1.1525;         // the 16:9 player in style.css
-    if (!wide) return;
+  // just under that size (in the screen's pixels, to be sure: a 16:9 frame
+  // 700 across, any other no taller) and blown up k times to its place
+  // behind the glass (see fitOf): far less to download, above all with the
+  // channels kept ready out of sight, and it looks no different. But never
+  // under 200 pixels across, the least YouTube allows (a 4:3 frame is 3/4
+  // as wide as a 16:9 one as tall). The player is 3 times as tall as the
+  // picture box, so YouTube's title bar, logo and buttons are far outside.
+  function sizeFrame(frame) {
+    var f = frame.tvFit, across = frameBox.clientWidth;
+    if (!f || !across) return;
     var real = Math.max(700 / Math.max(1, window.devicePixelRatio || 1), 267);
-    frameBox.style.setProperty('--k', Math.max(1, wide / real).toFixed(3));
+    var k = Math.max(1, f.w / f.wide * 16 / 9 * across / real);
+    var s = frame.style;
+    s.left = (100 * f.left).toFixed(2) + '%';
+    s.top = ((f.middle - 1.125) / 0.75 * 100).toFixed(2) + '%';
+    s.width = (100 * f.w / k).toFixed(2) + '%';
+    s.height = (300 / k).toFixed(2) + '%';
+    s.transform = 'scale(' + (k * f.sx).toFixed(4) + ', ' + k.toFixed(4) + ')';
+  }
+  function fit(frame, link) {
+    frame.setAttribute('data-shape', shapeOf(link));
+    frame.tvFit = fitOf(link);
+    sizeFrame(frame);
+  }
+  function sizePlayers() {
+    var frames = frameBox.querySelectorAll('iframe');
+    for (var i = 0; i < frames.length; i++) sizeFrame(frames[i]);
   }
   sizePlayers();
   window.addEventListener('resize', sizePlayers);
@@ -2093,7 +2181,7 @@ var leftDock = (function () {
     // A waiting video is started by hand at volume 0 rather than "muted":
     // YouTube remembers a mute and would start later videos silent too.
     frame.src = quiet ? src.replace('autoplay=1', 'autoplay=0') : src;
-    frame.setAttribute('data-shape', shapeOf(link));
+    fit(frame, link);
     return frame;
   }
   // The next video of channel c (item i of its list), started out of sight
@@ -2139,7 +2227,7 @@ var leftDock = (function () {
     var next = to || { i: following(channel, item), t: 0 };
     var video = videoId(links[next.i]);
     if (standby) { standby.frame.remove(); standby = null; }
-    if (onAir) onAir.setAttribute('data-shape', shapeOf(links[next.i]));
+    if (onAir) fit(onAir, links[next.i]);
     changedAt = Date.now();
     liveT = -Infinity;
     if (next.i === item) tell('seekTo', [next.t, true]);
@@ -2302,7 +2390,7 @@ var leftDock = (function () {
     spot.i = to.i;
     spot.changedAt = Date.now();
     spot.readyAt = 0;
-    spot.frame.setAttribute('data-shape', shapeOf(links[to.i]));
+    fit(spot.frame, links[to.i]);
     post(spot.frame, { event: 'command', func: 'loadVideoById', args: [videoId(links[to.i]), to.t + 0.5] });
   }
   function aheadNext(c) {               // its video is over (or gone): the next comes on
@@ -2326,7 +2414,7 @@ var leftDock = (function () {
       spot.i = following(c, spot.i);
       spot.readyAt = 0;
       spot.lastT = -Infinity;
-      spot.frame.setAttribute('data-shape', shapeOf(links[spot.i]));
+      fit(spot.frame, links[spot.i]);
       post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
         : { event: 'command', func: 'loadVideoById', args: [videoId(links[spot.i]), 0] });
     }
@@ -2567,7 +2655,7 @@ var leftDock = (function () {
     if (!src) { snowOn(true); say('NO SIGNAL', true); return; }
     var frame = document.createElement('iframe');
     frame.title = CHANNELS[channel][0];
-    frame.setAttribute('data-shape', shapeOf(links[item]));
+    fit(frame, links[item]);
     onAir = frame;
     frame.tabIndex = -1;
     frame.allow = 'autoplay; encrypted-media';

@@ -695,31 +695,32 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv-static, #tv-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The YouTube player is made far taller than the glass, so its title bar,
    logo and buttons fall outside and only the picture shows; it can't be
-   clicked, so nothing pops up over it either. It is just wide enough for
-   the picture to fill the glass with only a sliver lost round the edge (as
-   on a real set): a 16:9 video is cut to its middle 4:3, which for an old
-   programme is exactly the part between its black side bars, and a video
-   made in the old 4:3 shape (data-shape, set by script.js) fits as it is.
+   clicked, so nothing pops up over it either. It is just big enough for
+   the real picture to fill the glass with only a sliver lost round the edge
+   (as on a real set): a 16:9 video is cut to its middle 4:3, which for an
+   old programme is exactly the part between its black side bars, a video
+   made in the old 4:3 shape (data-shape) fits as it is, and one with black
+   bars of its own is blown up past them. script.js puts each one in place
+   (see fitOf there); these are just where the first two go.
    It is invisible until script.js says it is really playing (.live), so
    its loading spinner and play button are never seen; the next video of a
    channel gets ready the same way, out of sight.
    YouTube sends as much detail as the player's size calls for, so the
-   player is really --k times smaller than this and blown up to it (--k is
-   set by script.js): it gets the least YouTube sends, which on this small,
-   soft picture looks no different, for much less to download. */
+   player is really smaller than this and blown up to it (by script.js): it
+   gets the least YouTube sends, which on this small, soft picture looks no
+   different, for much less to download. */
 #tv-frame iframe {
   position: absolute;
   left: -7.63%;    /* (this box is 1.18 times the glass, see .tv-picture: */
   top: -100%;      /* these put the picture 1% past each edge of the glass) */
-  width: calc(115.25% / var(--k, 1));
-  height: calc(300% / var(--k, 1));
-  transform: scale(var(--k, 1));
+  width: 115.25%;
+  height: 300%;
   transform-origin: 0 0;
   border: 0;
   pointer-events: none;
   opacity: 0;
 }
-#tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: calc(86.44% / var(--k, 1)); }
+#tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: 86.44%; }
 #tv-frame iframe.live { opacity: 1; }
 #tv-static { opacity: 0; z-index: 1; }
 /* poor reception now and then (script.js): a little snow over the picture,
