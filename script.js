@@ -1689,7 +1689,7 @@ var leftDock = (function () {
   })();
 
   // ---- Sounds, all made in the browser: the hiss of an empty channel, and
-  // the clunk, hum, static and thin high whine of an old set switching on and off.
+  // the clunk, hum, boing, static and thin high whine of an old set switching on and off.
   var audio = null, hiss = null, hissGain = null, whine = null, whineGain = null;
   function sound() {
     var Context = window.AudioContext || window.webkitAudioContext;
@@ -1813,6 +1813,44 @@ var leftDock = (function () {
     gain.connect(audio.destination);
     [hum, over, rattle].forEach(function (o) { o.start(now); o.stop(end + 0.05); });
     tone('sine', 110, 38, 0.35, 0.5 * strength, 0.08);   // (the thump as it starts)
+    twang(strength);
+  }
+  // The "boing" with it: the metal mask just behind the glass hangs on
+  // springs, and the jolt sets it bouncing. A few metal notes, struck at
+  // once, that sag a little in pitch and wobble, the wobble slowing as the
+  // bounce dies away over a second or so.
+  function twang(strength) {
+    var now = audio.currentTime + 0.08, end = now + 1.6;
+    var base = 150 + Math.random() * 30;            // (no two sets ring quite alike)
+    var bounce = audio.createOscillator(), out = audio.createGain(), shake = audio.createGain();
+    bounce.frequency.setValueAtTime(11, now);
+    bounce.frequency.linearRampToValueAtTime(6, end);
+    out.gain.value = 0.3 * strength;
+    shake.gain.setValueAtTime(0.1 * strength, now);    // (the loudness bouncing with it, less and less)
+    shake.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+    bounce.connect(shake);
+    shake.connect(out.gain);
+    out.connect(audio.destination);
+    // each note: how high (times the lowest), how loud, how long it rings
+    [[1, 1, 1.6], [2.76, 0.5, 0.9], [5.4, 0.22, 0.45]].forEach(function (note) {
+      var osc = audio.createOscillator(), wobble = audio.createGain(), gain = audio.createGain(), pitch = base * note[0];
+      osc.type = note[0] === 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(pitch * 1.08, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.15);
+      wobble.gain.setValueAtTime(pitch * 0.04, now);
+      wobble.gain.exponentialRampToValueAtTime(pitch * 0.002, now + 1);
+      bounce.connect(wobble);
+      wobble.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(note[1], now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note[2]);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + note[2] + 0.05);
+    });
+    bounce.start(now);
+    bounce.stop(end + 0.05);
   }
   // heat: how warm the tube still is (1: just switched off); away: seconds it was off
   function powerSound(up, heat, away) {
