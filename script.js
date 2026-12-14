@@ -2037,14 +2037,19 @@ var leftDock = (function () {
   // last said anything, or said it was playing.
   var mustMove = false, liveT = -Infinity, liveMovedAt = 0, heardAt = 0, aliveAt = 0;
   var playingSince = 0, hideTimer = null, tuning = false;
+  // How long YouTube's own button and spinner may take to clear from a
+  // player once it has started playing: a channel only just started (or
+  // gone on again) waits this long, dark, before its picture is shown.
+  var SETTLE = 1500;
   var flipGlitch = false;    // this time the new channel comes in poorly for a moment (see step())
   function showPicture(frame) {
     if (lastState === 1 && !mustMove) {
       clearTimeout(hideTimer);
       hideTimer = null;
       if (!playingSince) playingSince = Date.now();
-      // a fresh channel waits a little longer: YouTube's big button takes a moment to fade
-      if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? 600 : 250)) {
+      // a channel that has just started (or gone on again) waits longer:
+      // YouTube's big button takes a moment to fade (see SETTLE)
+      if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? SETTLE : 250)) {
         frame.classList.add('live');
         if (tuning) { tuning = false; comeIn(); }
       }
@@ -2238,7 +2243,7 @@ var leftDock = (function () {
   function swapIn() {                   // the waiting video takes over, from its start
     var old = onAir, next = standby;
     // (one not yet playing for a moment shows once it is, as a channel just tuned to does)
-    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > 600;
+    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > SETTLE;
     standby = null;
     onAir = next.frame;
     mustMove = false;
@@ -2247,9 +2252,11 @@ var leftDock = (function () {
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     next.frame.className = ready ? 'live' : '';
-    playingSince = ready ? Date.now() - 1000 : 0;
+    playingSince = ready ? Date.now() - 2 * SETTLE : next.state === 1 && next.readyAt || 0;
     tuning = !ready;
-    if (!ready) { lastState = next.state; running = false; watch(); }
+    // (one playing, only just started, is running all the same: it is shown
+    // once YouTube's button has cleared; one not yet playing is watched)
+    if (!ready) { lastState = next.state; running = next.state === 1; watch(); }
     clearTimeout(hideTimer);
     hideTimer = null;
     next.frame.removeAttribute('aria-hidden');
@@ -2472,15 +2479,17 @@ var leftDock = (function () {
     liveMovedAt = spot.movedAt || 0;
     mustMove = spot.state === 1 && (!!recheck || Date.now() - liveMovedAt > 1500);
     running = spot.state === 1 && !mustMove;
-    var ready = running && spot.readyAt && Date.now() - spot.readyAt > 600;
-    playingSince = ready ? Date.now() - 1000 : 0;
-    tuning = !ready;                    // (one still starting shows once it plays, as usual)
+    // (one still starting shows once it plays, as usual; one only just
+    // started, once YouTube's button over it has cleared: see SETTLE)
+    var ready = running && spot.readyAt && Date.now() - spot.readyAt > SETTLE;
+    playingSince = ready ? Date.now() - 2 * SETTLE : running ? spot.readyAt : 0;
+    tuning = !ready;
     onAir.className = ready ? 'live' : '';
     onAir.removeAttribute('aria-hidden');
     onAir.title = CHANNELS[channel][0];
     muted = false;
     silentTry = 0;
-    if (mustMove) tell('playVideo');
+    if (!running) tell('playVideo');
     // the sound cuts out for a split second while the set retunes
     var frame = onAir, at = Date.now();
     soundHeld = frame;
@@ -2551,13 +2560,23 @@ var leftDock = (function () {
     if (typeof state === 'number') lastState = state;
     heardAt = Date.now();
     if (lastState === 1 && data.info) {
-      aliveAt = heardAt;
+      // (alive: it says it is playing, or gives its clock; not just its
+      // volume, which even a player that is stuck answers)
       var clock = data.info.currentTime;
+      if (state === 1 || typeof clock === 'number') aliveAt = heardAt;
       if (typeof clock === 'number') {
         // (moving on as a playing video does, not jumping: a jump is a seek)
         if (clock > liveT && clock - liveT < 3) {
+          // seen going: up it comes, at once if it was going all along; one
+          // that had stopped and has only just gone on again shows once
+          // YouTube's button over it has faded
+          if (mustMove) {
+            mustMove = false;
+            running = true;
+            if (heardAt - liveMovedAt > 1500) { tuning = true; playingSince = heardAt; }
+            else playingSince = heardAt - 2 * SETTLE;     // (as if going a while: no wait)
+          }
           liveMovedAt = heardAt;
-          if (mustMove) { mustMove = false; running = true; playingSince = heardAt - 1000; }   // seen going: up it comes
         }
         liveT = clock;
       }
@@ -2701,7 +2720,7 @@ var leftDock = (function () {
         // if it says it is playing, it is playing something that doesn't move
         // its clock on (an advert, say), so up it comes; if it is silent or
         // stopped, it is started afresh, in a new player (not over and over).
-        if (mustMove && aliveAt >= from) { mustMove = false; running = true; playingSince = Date.now() - 1000; showPicture(onAir); return; }
+        if (mustMove && aliveAt >= from) { mustMove = false; running = true; playingSince = Date.now() - 2 * SETTLE; showPicture(onAir); return; }
         if (mustMove && Date.now() - freshAt > 60000) { freshAt = Date.now(); tune(); return; }
         if (!asked) { asked = true; tell('playVideo'); check(); return; }
         silent();
@@ -2742,12 +2761,33 @@ var leftDock = (function () {
     leftDock.layout();
     arrangeAhead();
   }
+  var backTimer = null;
   document.addEventListener('visibilitychange', function () {
-    arrangeAhead();
+    // (out of sight the other channels are let go; back on the page they
+    // are got going again at once, so one flipped to soon after is ready,
+    // or nearly)
+    arrangeAhead(undefined, 300);
+    clearTimeout(backTimer);
+    if (document.hidden || !on || !onAir) return;
     // back on the page with the set on, and its channel was stopped while
     // the page was away (by the browser, say): it is asked to go on, and
     // shows once it does
-    if (!document.hidden && on && onAir && lastState === 2) { tuning = true; playingSince = 0; tell('playVideo'); }
+    if (lastState === 2) { tuning = true; playingSince = 0; tell('playVideo'); return; }
+    // One that says it is still playing is heard moving on again within a
+    // moment. If it isn't, it stopped meanwhile without saying so, with
+    // YouTube's button showing over it: the glass goes dark till it goes on
+    // again (as when the set is switched on after a while, see bringOn).
+    var frame = onAir, at = Date.now();
+    backTimer = setTimeout(function () {
+      if (onAir !== frame || !on || document.hidden || lastState !== 1 || mustMove || liveMovedAt >= at) return;
+      mustMove = true;
+      running = false;
+      playingSince = 0;
+      frame.classList.remove('live');
+      tell('playVideo');
+      clearTimeout(tuneTimer);
+      watch();
+    }, 700);
   });
   // Switching on: an old tube has to warm up, so the picture lights up slowly
   // out of the dark glass over a few seconds. A set switched off only a
