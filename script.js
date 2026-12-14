@@ -2869,10 +2869,19 @@ var leftDock = (function () {
       if (step < 4) rampTimer = setTimeout(up, rise / 4);
     })();
   }
+  var awayTimer = null;
   function show() {
     box.classList.toggle('open', open);
     box.classList.toggle('on', on);
     box.classList.toggle('big', big);
+    // Tucked away, the glass is off the screen, where a browser stops
+    // drawing another site's frames: a player that started there would be
+    // slid out with YouTube's button still over it. So once the set has
+    // slid away its glass, players and all, is kept on the page, unseen
+    // (.away in style.css), and put back as it is slid out.
+    clearTimeout(awayTimer);
+    if (open) box.classList.remove('away');
+    else if (!box.classList.contains('away')) awayTimer = setTimeout(function () { box.classList.add('away'); }, 400);
     hideButton.setAttribute('aria-expanded', open);
     hideButton.textContent = open ? '‹' : '›';
     hideButton.title = open ? 'Tuck away' : 'Slide out';

@@ -670,7 +670,17 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   clip-path: url(#tv-glass);
   background: radial-gradient(ellipse 90% 80% at 45% 40%, #1a1f1c, #0a0c0b 60%, #040504);
 }
-.tv-picture { position: absolute; inset: -9%; filter: var(--crt, none); visibility: hidden; }
+/* Tucked away the glass is off the screen, and a browser doesn't draw
+   another site's frames there, any more than in something hidden (see
+   .tv-picture). So once the set has slid away (.away, from script.js) its
+   glass, with the players behind it, is kept on the page: see-through, and
+   not in the way, till it is slid out again. */
+#tv.away .tv-glass { transform: translateX(calc(100% + 120px)); opacity: 0; pointer-events: none; }
+/* With the set off the picture is see-through, not hidden: a browser stops
+   drawing another site's frame inside anything hidden, so the players kept
+   going out of sight (see ahead in script.js) would come on with whatever
+   YouTube last had over them, its button and all, still to clear. */
+.tv-picture { position: absolute; inset: -9%; filter: var(--crt, none); opacity: 0; }
 /* Switching on: the tube has to warm up, so the glass stays dark a moment,
    then the picture comes up dim (and a little too big), and slowly
    brightens to full. It starts when script.js says the tube is warm and
@@ -678,11 +688,10 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    channel is still starting up, almost at once if the set was only just
    switched off. The channel number, drawn by the same tube, comes up with
    it. Off: the picture folds to a line and a dot. */
-#tv.on .tv-picture { visibility: visible; opacity: 0; }
 #tv.on.lit .tv-picture { opacity: 1; animation: tv-warm var(--warm, 2.8s) linear both; }
 #tv.on #tv-osd { opacity: 0; }
 #tv.on.lit #tv-osd { opacity: 1; animation: tv-warm-osd var(--warm, 2.8s) linear both; }
-#tv.closing .tv-picture { visibility: visible; opacity: var(--off-from, 1); animation: tv-off 0.38s ease-in forwards; }
+#tv.closing .tv-picture { opacity: var(--off-from, 1); animation: tv-off 0.38s ease-in forwards; }
 @keyframes tv-warm {
   0%   { opacity: 0; transform: scale(1.035); }
   10%  { opacity: 0.28; }
