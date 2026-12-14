@@ -2069,7 +2069,11 @@ var leftDock = (function () {
   // How long YouTube's own button and spinner may take to clear from a
   // player once it has started playing: a channel only just started (or
   // gone on again) waits this long, dark, before its picture is shown.
-  var SETTLE = 1500;
+  // Usually it is gone in a second or so, but not on a computer short of
+  // memory, or busy starting every channel at once (as just after the page
+  // opens, or on coming back to it): there it can take a few seconds; and
+  // on a touch screen YouTube keeps its buttons up for longer anyway.
+  var SETTLE = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 4000 : 3000;
   var flipGlitch = false;    // this time the new channel comes in poorly for a moment (see step())
   function showPicture(frame) {
     if (lastState === 1 && !mustMove) {
@@ -2207,6 +2211,12 @@ var leftDock = (function () {
   // A player muted that way, coming on: does it stay muted (the browser
   // would only stop it again), or can it have its sound?
   function keptQuiet(spot) { return !!spot.silent && (!spot.early || clickForSound); }
+  // Whether the browser may still be holding a video back for its sound:
+  // in Safari, always; anywhere else, only till the page is first pressed.
+  // (Once it has been, a video stopping or slow to start is something
+  // else: the browser catching up after saving memory, say. It is just
+  // asked to go on, or started afresh, keeping its sound.)
+  function soundMayBeHeld() { return clickForSound || !touched(); }
   function playerFrame(link, from, quiet) {
     var src = address(link, from);
     if (!src) return null;
@@ -2584,12 +2594,20 @@ var leftDock = (function () {
     try { var data = JSON.parse(event.data); state = data.info && data.info.playerState; } catch (e) { return; }
     if (data.event === 'onAutoplayBlocked') { if (!running && !silentTry) silent(); return; }
     // (a browser that pauses a video whose sound is turned back on without
-    // a click inside it: silent again, and say so)
+    // a click inside it: silent again, and say so. Where that can't be why,
+    // see soundMayBeHeld, it is asked to go on, and only one that stops
+    // again at once is taken to be that after all.)
     if (state === 2 && Date.now() - soundBackAt < 1500) {
+      var again = Date.now() - pausedAt < 5000;
       soundBackAt = 0;
-      silent();
-      silentTry = 0;
-      say('MUTE  (VOL +)', true, true);
+      if (soundMayBeHeld() || again) {
+        silent();
+        silentTry = 0;
+        say('MUTE  (VOL +)', true, true);
+      } else {
+        pausedAt = soundBackAt = Date.now();
+        tell('playVideo');
+      }
     }
     if (data.event === 'onError' && on && CHANNELS[channel] && CHANNELS[channel][1].length > 1) {
       // this video has gone from YouTube: what the channel shows instead (see stand)
@@ -2753,10 +2771,11 @@ var leftDock = (function () {
   // a background tab, where browsers hold videos back until you return, or
   // while the video is loading.)
   var silentTry = 0;         // when the video on now was tried silent (0: it wasn't)
+  var pausedAt = 0;          // when it last stopped just as its sound came back (see the messages)
   var soundBackAt = 0;       // when its sound was last turned back on
   var freshAt = 0;            // when a channel brought on last had to be started afresh (see watch)
   function watch() {
-    var waits = 0, asked = false, from = Date.now();
+    var waits = 0, asked = false, asks = 0, from = Date.now();
     silentTry = 0;
     (function check() {
       tuneTimer = setTimeout(function () {
@@ -2769,7 +2788,14 @@ var leftDock = (function () {
         if (mustMove && aliveAt >= from) { mustMove = false; running = true; playingSince = Date.now() - 2 * SETTLE; showPicture(onAir); return; }
         if (mustMove && Date.now() - freshAt > 60000) { freshAt = Date.now(); tune(); return; }
         if (!asked) { asked = true; tell('playVideo'); check(); return; }
-        silent();
+        // (where the browser can't be holding it back for its sound, see
+        // soundMayBeHeld, it is only slow: it is asked again, and if it
+        // still hasn't started half a minute on, started afresh, in a new
+        // player, once a minute at most)
+        if (soundMayBeHeld()) { silent(); return; }
+        if (++asks > 4 && Date.now() - freshAt > 60000) { freshAt = Date.now(); tune(); return; }
+        tell('playVideo');
+        check();
       }, 5000);
     })();
   }
