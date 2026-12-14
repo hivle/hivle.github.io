@@ -67,43 +67,6 @@ var leftDock = (function () {
   };
 })();
 
-// Letters drawn dot by dot, like the little displays of the time: the
-// radio's, and the strip under the TV's picture. The font is an old 5 x 7
-// dot one (characters space to ~, five columns each, one hex byte a column,
-// the lowest bit the top dot).
-var dots = (function () {
-  var FONT = '000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C00' +
-    '2A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D33' +
-    '1814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414' +
-    '004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173' +
-    '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E' +
-    '7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F414141' +
-    '0204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F3854545418' +
-    '00087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438' +
-    'FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C' +
-    '4464544C440008364100000077000000413608000201020402';
-  return {
-    // plain letters only: accents are dropped, anything unknown becomes "?"
-    plain: function (text) {
-      text = String(text).replace(/…/g, '...').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
-      if (text.normalize) text = text.normalize('NFD').replace(/[̀-ͯ]/g, '');
-      return text.replace(/[^ -~]/g, '?');
-    },
-    // text (plain letters) with its top left at x, y: six dots across per
-    // letter; only the letters that fall inside 0 to width are drawn
-    write: function (pen, text, x, y, width) {
-      for (var i = 0; i < text.length; i++, x += 6) {
-        if (x <= -6 || x >= width) continue;
-        var at = (text.charCodeAt(i) - 32) * 10;
-        for (var col = 0; col < 5; col++) {
-          var bits = parseInt(FONT.substr(at + col * 2, 2), 16);
-          for (var row = 0; row < 8; row++) if (bits >> row & 1) pen.fillRect(x + col, y + row, 1, 1);
-        }
-      }
-    }
-  };
-})();
-
 // "Play" buttons: open the game in a pop-up player. The iframe is created on
 // click (games are big downloads). Closing the player only hides the game, so
 // opening it again carries on where you left off; Restart starts it afresh.
@@ -722,13 +685,38 @@ var dots = (function () {
   } catch (e) {}
   audio.volume = level / 100;
 
-  // ---- The display: 160 x 38 dots, the letters drawn dot by dot (see dots
-  // at the top), so they look like a real little display, not web text.
+  // ---- The display: 160 x 38 dots. Letters are drawn dot by dot from this
+  // old 5 x 7 dot font (characters space to ~, five columns each, one hex
+  // byte a column), so they look like a real little display, not web text.
+  var FONT = '000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C00' +
+    '2A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D33' +
+    '1814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414' +
+    '004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E41415173' +
+    '7F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E' +
+    '7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F414141' +
+    '0204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F3854545418' +
+    '00087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438' +
+    'FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C' +
+    '4464544C440008364100000077000000413608000201020402';
   var lcd = document.getElementById('radio-lcd');
   var pen = lcd.getContext('2d');
   var W = lcd.width, H = lcd.height;
-  var plain = dots.plain;
-  function write(text, x, y) { dots.write(pen, text, x, y, W); }
+  // plain letters only: accents are dropped, anything unknown becomes "?"
+  function plain(text) {
+    text = String(text).replace(/…/g, '...').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
+    if (text.normalize) text = text.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return text.replace(/[^ -~]/g, '?');
+  }
+  function write(text, x, y) {         // six dots across per letter
+    for (var i = 0; i < text.length; i++, x += 6) {
+      if (x <= -6 || x >= W) continue;
+      var at = (text.charCodeAt(i) - 32) * 10;
+      for (var col = 0; col < 5; col++) {
+        var bits = parseInt(FONT.substr(at + col * 2, 2), 16);
+        for (var row = 0; row < 8; row++) if (bits >> row & 1) pen.fillRect(x + col, y + row, 1, 1);
+      }
+    }
+  }
   var songText = 'press play', slide = 0, slider = null;
   function line(text, y) {             // a line too long for the display slides along
     var wide = text.length * 6;
@@ -920,7 +908,7 @@ var dots = (function () {
 // TV: a 90s television on the left edge that plays YouTube videos.
 // Each channel is [name, YouTube link]. The link can be a video, a playlist
 // or a live stream: paste it exactly as copied from the browser. A video
-// also needs its length listed in LENGTHS, below, and its name in TITLES.
+// also needs its length listed in LENGTHS, below.
 // The channels start playing (silent, out of sight) as soon as the page has
 // loaded, so the set comes on at once: see "Getting ready" below.
 (function () {
@@ -1480,258 +1468,6 @@ var dots = (function () {
     'bmMObjpGRAQ': 31, 'Up9jO2l2wqo': 61, 'SbHL8-XkXMA': 61, '1uDQ8mTYUHQ': 31, 'x7lbQf1zZ2A': 31,
     'mTi5EaocGaY': 31, 'vQIepYIsAoY': 31, 'I9UABrsF8rI': 31
   };
-  // The name of every video, as the strip under the picture shows it (see
-  // nowShowing below): artist - song, show - episode, maker - title. One
-  // without a name here shows just the name of its channel.
-  var TITLES = {
-    // Liminal
-    'k1j2ouzXTUE': "liminal mind - 1 Hour Liminal Space Compilation",
-    'iSIP65HQ-iA': "Liminality - The Ultimate Liminal Space Compilation",
-    'VLgu7kvmH3A': "Scitz - Liminal Space Compilation II",
-    'E_sadQXCuf0': "Liminality - Liminal Space Mega Compilation Part 1",
-    'DqjWFZN82_A': "nobody - a playlist for exploring liminal spaces",
-    '2NI9_0I3f-I': "Backrooms Series - Found Footage #37 (Poolrooms)",
-    'vPAsZe_T4Lo': "Backrooms Series - Found Footage #44 (Corroding Retail Outlet)",
-    'isDAjb45xhw': "Liminality - Liminal Space Mega Compilation Part 5",
-    'Jli-cviuC2c': "dreamscape - liminal spaces // dark ambient music mix",
-    '4V7Mt_TcFjM': "Scitz - Liminal Space Compilation",
-    'WjkUiCYd-bM': "MadKing - Liminal Spaces (2000's Childhood 2)",
-    'w0PkUdrSUTI': "Zerofuturism - The Poolrooms", '3kUFNhXF9SU': "aurora.heaven - liminal mallcore.",
-    'Nlri-N9bt00': "Liminality - Liminal Space Mega Compilation Part 7",
-    'UeOEug19cXk': "Complex Research - Backrooms Found Footage #5",
-    'H4dGpz6cnHo': "Kane Pixels - The Backrooms (Found Footage)",
-    'ErfNP8JylaY': "_just_a_random_artist_ - 1 Hour of Valley View Mall Ambience",
-    'rEzF0zLKI-Y': "MechaVillager - Liminal Spaces with Unnerving Music",
-    'xconDALayoU': "MadKing - Liminal Spaces (90's Childhood)",
-    'sA5PxGHqpTo': "Kane Pixels - Backrooms Found Footage #2",
-    '61UUM_8b1ms': "Crts AreTubular - Mall Music Muzak but the Mall Is Empty",
-    'ewZx0bnBb30': "Kane Pixels - Backrooms: Everything Must Go",
-    'OpUF8-daa2Q': "MadKing - Liminal Spaces (2000's Nostalgia)",
-    'MB8_VWhxj8A': "fragiletemporary - The Poolrooms Ambience Vol. 1",
-    '5Ey23IouApM': "Matt Studios - Poolrooms: Don't Get Lost",
-    '2P8IQdg07zM': "Obsidious - Uncomfortably Familiar Childhood Places",
-    '9DYOG1RuJ4w': "Kane Pixels - The Oldest View: Renewal",
-    'umG7wvl0jnY': "fragiletemporary - The Poolrooms Ambience Vol. 2",
-    'JQavcOVJ0HA': "special edd - You've Entered the Dreamcore/Liminal Space",
-    'oVyE4vt9OQ0': "LostSounds - You're in an Abandoned Mall While Creepy Old Shopping Music Plays",
-    'dJ7bfw2vR1Q': "Backrooms Series - Found Footage #48 (The Inconvenience Store)",
-    'mt0FfwXzFhQ': "Slow Descent - Hotel Hallway at 4 AM",
-    'EjY897CCu4g': "Kane Pixels - The Oldest View: Beneath the Earth",
-    'Dy5tO4ldduI': "Future_Dreams - Forgotten Suite (Abandoned Hotel Ambient)",
-    'xKTD_-Rsg-8': "Return to Render - The Backrooms Hide and Seek",
-    'rOpMFe0uYEY': "M. G. W. - The Backrooms (Found Footage)", 'ATjwFQntE_Q': "Spectre - Backrooms: Stalker",
-    '8qQGTAwLhbY': "temtorrance - The Shining Soundtrack in an Empty Hotel",
-    'wWNMsZ44ooc': "Kane Pixels - The Rolling Giant (The Oldest View Part 3)",
-    'FvqK8yhTXVg': "fragiletemporary - The Poolrooms Ambience Vol. 3",
-    // Music
-    'vy2h_XDyNw0': "Social Distortion - Cold Feelings (Live at CBGB, 1992)",
-    '6ePxSTSSg28': "Hi-Five - I Like the Way (The Kissing Game) (Live at the Apollo, 1991)",
-    'E4TOXvLYc2w': "Greta - Fathom", 'XhzpxjuwZy0': "House of Pain - Jump Around",
-    'MhUUTvgjUFQ': "Iron Maiden - From Here to Eternity", 'BddgVkX_e70': "Toy-Box - Best Friend",
-    '2IzV6tXK9Cw': "The Cranberries - Dreams", 'i7iQbBbMAFE': "En Vogue - Free Your Mind",
-    'Bb-vkT6sXQQ': "Rage Against the Machine - Killing in the Name",
-    'GLvohMXgcBo': "Red Hot Chili Peppers - Under the Bridge",
-    'uAT3DcCjN3Y': "Arrested Development - Tennessee", '-UE7tXDKIus': "R.E.M. - Drive",
-    'JYIaWeVL1JM': "Snap! - Rhythm Is a Dancer", 'fe2G4h13wiE': "Toad the Wet Sprocket - All I Want",
-    'bRMjNtYpNUo': "Slayer - Dead Skin Mask (Live at Donington, 1992)", 'aLodKOB00AU': "Aqua - Doctor Jones",
-    'TI9R1fielLA': "Reba McEntire - Is There Life Out There (The Tonight Show, 1993)",
-    '2C0sANgB9Qk': "The Lemonheads - Mrs. Robinson", '8GliyDgAGQI': "Dr. Dre - Nuthin' but a \"G\" Thang",
-    'GZaNqLYSgOU': "Shakespears Sister - Stay (Top of the Pops)",
-    'CFTQD-NBBXw': "Sonic Youth - 100% (Hangin' with MTV, 1992)",
-    'GXCh9OhDiCI': "Ministry - Jesus Built My Hotrod", '87mQ3ooKlJ4': "Jodeci - Come and Talk to Me",
-    '3g1Tu2Ulrk0': "Pearl Jam - Jeremy (MTV Unplugged)", 'hgdw3BsUfFE': "Naughty by Nature - Hip Hop Hooray",
-    'C0CJdqkd03E': "JamPack - Love.Com", 'CD-E-LDc384': "Metallica - Enter Sandman",
-    'U8b88US-6ts': "Faith No More - Midlife Crisis", 'V5UOC0C0x8Q': "Stone Temple Pilots - Plush",
-    'xgcwF86_HY4': "Mary J. Blige - Real Love", 'miuNXfJb8XE': "The Smashing Pumpkins - Cherub Rock",
-    '1ut9spXrkDw': "Pete Rock & C.L. Smooth - They Reminisce Over You (T.R.O.Y.)",
-    'XFkzRNyygfk': "Radiohead - Creep", 'HDsCeC6f0zc': "The KLF - 3 a.m. Eternal (Live at the S.S.L.)",
-    'AkFqg5wAuFk': "Pantera - Walk", 'QzcvRDWgRIE': "Smile.dk - Butterfly",
-    'fxvkI9MTQw4': "The Breeders - Cannonball", 'LTtdtURXKqc': "Belly - Feed the Tree",
-    'kkp885P2j_Q': "The Pharcyde - Passin' Me By", 'HEXWRTEbj1I': "Haddaway - What Is Love",
-    'PKLETNBTGx8': "L7 - Pretend We're Dead", 'ZmgNZHCoPWI': "Rage Against the Machine - Bullet in the Head",
-    'Z_-JapMQUPQ': "Dinosaur Jr. - Start Choppin'", 'iPOmFUid3vA': "2 Unlimited - Get Ready for This",
-    'JcF7W5eloYM': "Helmet - Unsung", 'IlDjEd8gAkI': "Toy-Box - Tarzan & Jane",
-    'eHR8hEIiSN4': "Cypress Hill - Insane in the Brain", 'nwfCoKNI5hs': "My Bloody Valentine - Only Shallow",
-    'sfCLt0kTd5E': "EMF - Unbelievable", 'oW0VovnyjPY': "Dr. Alban - It's My Life",
-    '2I15Z7WC1ec': "Billy Ray Cyrus - Achy Breaky Heart", 'MznHdJReoeo': "Jesus Jones - Right Here, Right Now",
-    '7WicSW6dr9E': "Alice in Chains - Would? (Live on MTV, 1992)",
-    '1AJhgNDCz_A': "A Tribe Called Quest & Leaders of the New School - Scenario (The Arsenio Hall Show, 1992)",
-    'pkZbvV5Nzw0': "Megadeth - Symphony of Destruction",
-    '6Zbi0XmGtMw': "Vengaboys - We Like to Party! (The Vengabus)",
-    'd73tiBBzvFM': "Ace of Base - All That She Wants", 's-4xQjWXqLI': "Blind Melon - No Rain",
-    'Z_-trti0GfM': "Pearl Jam - Even Flow (Live on Countdown, 1992)",
-    'yOgpvwmgngk': "Depeche Mode - I Feel You", 'PAYM094qFco': "TLC - Baby-Baby-Baby",
-    'G9pdTZL8Qjo': "Kris Kross - Jump",
-    '-7Ya_PNW56Q': "Crowded House - Weather with You (Live on Countdown, 1992)",
-    'Yrch66gdjjk': "U2 - Even Better Than the Real Thing", 'mI3D8WFYTjw': "White Zombie - Thunder Kiss '65",
-    'qDj27FAdr3w': "Hit'n'Hide - Space Invaders (Live, 1998)", 's8fb059JikE': "SWV - Right Here",
-    'XKvHgPHLlv4': "Temple of the Dog - Hunger Strike", 'UbW01flj2-I': "Ice Cube - It Was a Good Day",
-    'YpkJ6WBOA5M': "Screaming Trees - Nearly Lost You",
-    'mK4hweZRU0k': "Whitney Houston - I Will Always Love You (World Music Awards, 1994)",
-    'LiDpMfEeo3Q': "4 Non Blondes - What's Up?", 'rSv1AaktoJM': "Rage Against the Machine - Bombtrack",
-    '9RZ3I15K5vI': "Beastie Boys - So What'cha Want (Live on Letterman)",
-    'LpZI8nR0HQc': "Ugly Kid Joe - Everything About You", 'QZNYyrbACLs': "Cartoons - Witch Doctor",
-    'Nup150HhgN0': "Gin Blossoms - Hey Jealousy",
-    'PtLylTF7yAE': "C+C Music Factory - Gonna Make You Sweat (Everybody Dance Now)",
-    'uuccepPeIXk': "Spin Doctors - Two Princes", 'TTj5gZ3esso': "Soul Asylum - Runaway Train",
-    'nOHeAOYj860': "Annie Lennox - Walking on Broken Glass (Top of the Pops)",
-    'YxRGxnbY99w': "Digable Planets - Rebirth of Slick (Cool Like Dat) (Live, 1992)",
-    '4rnafi2k1bg': "Primus - Jerry Was a Race Car Driver (The Dennis Miller Show)",
-    '-yNMiIpxKHI': "Brooks & Dunn - Boot Scootin' Boogie", '59n5dtj4YyU': "Extreme - More Than Words",
-    'qlti8Q-gU-Q': "Toy-Box - The Sailor Song",
-    'Rzl3AB5tw-w': "Matthew Sweet - Girlfriend (The Dennis Miller Show, 1992)",
-    'vfWRijbVO_k': "Mariah Carey - Emotions", 'ucX9hVCQT_U': "The Cure - Friday I'm in Love",
-    'co97tb73H5k': "Black Sheep - The Choice Is Yours (In Living Color)",
-    '6s4KXiXVFAI': "Nirvana - Smells Like Teen Spirit (Top of the Pops, 1991)",
-    '0csYYDUVnR8': "Pearl Jam - Oceans (MTV Unplugged)",
-    'qy7LP5j-13E': "Vanessa Williams - Save the Best for Last",
-    'vtTlr_AdGd0': "Soundgarden - Outshined (Live, 1991)", 'XTvwytroFRg': "Guns N' Roses - November Rain",
-    'jc7r_B0ZWDY': "Aqua - Lollipop (Candyman)", 'KATOWFFcFTU': "Wu-Tang Clan - Protect Ya Neck",
-    'i5PZQMwL7iE': "Lenny Kravitz - Are You Gonna Go My Way",
-    '0QXsxsAoers': "Right Said Fred - I'm Too Sexy (Top of the Pops, 1991)",
-    '9e9NYiWGgao': "The Black Crowes - Remedy", 'Wuwfe3DRJzE': "Sneaker Pimps - 6 Underground",
-    // adverts between the music videos
-    '64t5qYItAIY': "Sega Genesis ad (1992)", 'hObxaCAsQ7M': "Crystal Pepsi ad (1992)",
-    '8mxM0nZwf2A': "Nike Air Jordan VII ad (1992)", 'pebtf4q96cE': "Super Nintendo launch ad (1991)",
-    'YLGw8C1vO90': "Mountain Dew ad (1992)", 'J1c_3zBYkI4': "Home Alone TV spot (1990)",
-    'VDwFD9tH93I': "Foot Locker Reebok Pump ad (1991)", 'chdH1Lr8v-c': "Doritos Taco Supreme ad (1993)",
-    'fdoVjrhJn8Y': "Sega CD ad (1992)", 'R217aY_WfCQ': "Pepsi ad with Cindy Crawford (1992)",
-    'LiAxyinK8Hs': "Street Fighter II ad (1992)", 'jPoM2o9kIBM': "Coca-Cola polar bears ad (1993)",
-    '_H4WKpfyipY': "The Hunt for Red October TV spot (1990)",
-    'H__444KDiiA': "Reebok Pump ad with Dennis Rodman (1991)", '5irYDUHDI3c': "Nintendo Game Boy ad (1991)",
-    'QxafIhYFOr0': "Energizer Bunny ad with Darth Vader (1994)",
-    '2JblWVGqvTY': "Doritos ad with George Foreman (1993)", 'nxuna944dls': "Atari Jaguar ad",
-    'Oq5N8mP7y3Y': "Mountain Dew windsurfing ad (1992)",
-    // Cartoons
-    'OSBtm2xN6Us': "Conan the Adventurer - The Queen of Stygia",
-    '8uOIu3_LSZ4': "Darkwing Duck - Malice's Restaurant", 'UwiOP9wsA-U': "Droopy, Master Detective (opening)",
-    '8wWBbLzqkkw': "Tom & Jerry Kids - Knockout Pig", '1O48_Q7F3D4': "Roger Rabbit - Trail Mix-Up",
-    'mpPqW9_9Qrs': "TaleSpin (season 1, episode 5)",
-    'mkLOFaFkm6U': "Adventures of Sonic the Hedgehog - Honey, I Shrunk the Hedgehog",
-    '_0WF9Ovpw-4': "Goof Troop - Queasy Rider",
-    'zV7s4Dzq8wE': "Rocko's Modern Life - Rocko and Heffer Try Exercising",
-    'sYpobDoGYho': "Rugrats - Mozart Died", 'QwotU7qloiw': "Rugrats - Tommy Kicks Chuckie's Blocks",
-    'NotJABJld0M': "Papa Beaver's Storytime - Babaloo", 'bkqVyfV9CHY': "Bobby's World - Swim by Me",
-    'KINV-aDKXck': "Exosquad - Pirate Scourge",
-    'W7eJGV8QWps': "Captain Planet and the Planeteers - A Hero for Earth",
-    'ejp4svchonk': "Bonkers (opening, 1993)", '81b7awOfDes': "Marsupilami - Royal Foil",
-    '5fIHsLYzR7w': "Adventures of Sonic the Hedgehog - Sonic's Nightmare",
-    'MUxzf7qw1J0': "Adventures of Sonic the Hedgehog - Heads or Tails",
-    'Axn4mZhH2oQ': "The Tick - The Tick vs. the Idea Men",
-    '40x3x1B7O_o': "Animaniacs - Little Old Slappy from Pasadena",
-    'SEnrzuRlOcY': "The Pink Panther - The Midnight Ride of Pink Revere",
-    'rHWHMlKZv3g': "2 Stupid Dogs - I Want the Toilet Seat!",
-    'giox38cLTvA': "Eek! the Cat - The Whining Pirates of Tortuga",
-    'X3eyk2VcB3o': "Biker Mice from Mars - A Scent, a Memory, a Far Distant Cheese",
-    'ZSMfferQSFE': "Bucky O'Hare - War of the Warts (Part 1)",
-    'mDCirt_bo0g': "Mighty Max - Bring Me the Head of Mighty Max",
-    'VJgNn_ZtwWo': "Toxic Crusaders - The Making of Toxie",
-    'tHJUNueFjr8': "Cadillacs and Dinosaurs (episode 1)", 'BJs2auMVm50': "Super Mario World - Mama Luigi",
-    'BlbQnesGGFQ': "Problem Child - Toys Will Be Toys", 'Nl1J7V-Jjhk': "The Ren & Stimpy Show - Double Header",
-    '80watsoeojI': "Teenage Mutant Ninja Turtles - Beneath These Streets",
-    // adverts between the cartoons
-    'G0LWsL9UfAw': "Nickelodeon Gak ad (1993)", 'KogaICRbn7c': "Trix ad (1993)",
-    'CYFma2IDwak': "Super Soaker ad (1991)", 'H7KNcfrhyzw': "Fruit Gushers ad (1992)",
-    '8EI02Ijlcww': "Power Rangers Megazord ad", 'xQip9oKTRik': "Dunkaroos ad (1994)",
-    'qHxPjNgleCA': "Moon Shoes ad (1993)", 'G5maAwDkf9E': "Cinnamon Toast Crunch ad (1992)",
-    '5myZofX55q8': "Ninja Turtles Party Wagon ad", 'O-5NIviSXV4': "Kool-Aid ad (1991)",
-    'bzBhXz1bosk': "Socker Boppers ad", 'sdMA9WLFm0I': "Lunchables ad (1993)", 'OCy3hHCGpjA': "Mall Madness ad",
-    't7LLUvUZCOU': "Trix ad: Mars (1993)", 'ztPWE4EKvb8': "Spider-Man Web Splashers ad (1996)",
-    'q1eJ-I2CwHE': "Capri Sun ad", 'vwbc575sjoU': "Crossfire ad (1993)", 'QtyjA_ko_YM': "Nickelodeon Floam ad",
-    '3Ga0aTzC8bo': "Super Soaker 50 ad (1992)", '7gnhlfNYs-I': "Toys R Us ad (1996)",
-    'y4DR1dOZXTU': "Milton Bradley handheld games ad (1996)", 'yZmqQhP3U5A': "Ninja Turtles toys ad (1990)",
-    // Trailers
-    '2ilzidi_J8Q': "Goodfellas (1990) trailer", 'XcNQbkMQO68': "Looney Tunes Video Library ad (1990)",
-    'rYqD1kvunVs': "Pretty Woman (1990) trailer", 'OXUzZg4jerc': "3 Men and a Little Lady (1990) trailer",
-    'XHQ9CPRfDsw': "Misery (1990) trailer", 'HNcy89RqF5Q': "RoboCop 2 (1990) trailer",
-    'vEADPy6DYO0': "Mermaids (1990) trailer", 'pLe_1SheJms': "Predator 2 (1990) trailer",
-    'm2cIQAAtFsk': "The Hunt for Red October (1990) trailer", 'FgBwAEROVSw': "Darkman (1990) trailer",
-    'rJztRnDxdM8': "Jacob's Ladder (1990) trailer", 'BCBnw9j7qMk': "Back to the Future Part III (1990) TV spot",
-    '7FlbnHrrLd8': "Flatliners (1990) trailer", '1Iw7uDickx4': "Green Card (1990) TV spot",
-    'cmQDIne3CLo': "Joe Versus the Volcano (1990) trailer", 'cxFT8zYZ3dU': "Problem Child (1990) trailer",
-    'mPBBFRRvdVE': "Madhouse (1990) TV spot", 'QQ578YDz-sQ': "Child's Play 2 (1990) trailer",
-    'j8q2CH--O5w': "Men Don't Leave (1990) trailer", 'q6jBTxE4GsM': "Dances with Wolves (1990) trailer",
-    'C2_k8p3RQx4': "Rocky V (1990) trailer", 'VVoGFfW_lWI': "Truly Madly Deeply (1990) trailer",
-    'J8Ygd0lpqVg': "Navy SEALs (1990) trailer", 'bAlHIbPvtcw': "Home Alone (1990) trailer",
-    'iKMpn9mTV_w': "Another 48 Hrs. (1990) trailer", 'MhaVziFh1ws': "Bird on a Wire (1990) trailer",
-    'FMJPwRWaZBI': "Teenage Mutant Ninja Turtles (1990) trailer",
-    'lppU9HM2USI': "Pacific Heights (1990) trailer", '5sa4RCIOf_o': "Look Who's Talking Too (1990) TV spot",
-    'wMFEWf28yEM': "Awakenings (1990) trailer", 'BXsj26KH4jk': "The Exorcist III (1990) trailer",
-    '-4rzqSsqaqA': "Dick Tracy (1990) trailer", 'Efm4as5zedI': "Graveyard Shift (1990) trailer",
-    'tlrCeN81RK0': "Pump Up the Volume (1990) trailer", 'nqUVDojtiG4': "Total Recall (1990) TV spot",
-    'yB1bLlguZVY': "Cry-Baby (1990) trailer", 'TBHIO60whNw': "Edward Scissorhands (1990) trailer",
-    'dQIdBfrF0Ik': "Wild at Heart (1990) trailer", 'oNh19R2-iTs': "Memphis Belle (1990) trailer",
-    'Tlzvh0cR9q4': "Tremors (1990) trailer", '7tZRqgSc7TQ': "The Rescuers Down Under (1990) teaser",
-    'AdCp0qLqnCY': "Gremlins 2: The New Batch (1990) trailer",
-    '-nuo5QfemCE': "Jetsons: The Movie (1990) trailer", 'ePH5cEL98d8': "The Witches (1990) trailer",
-    'lcpCapjKT9I': "DuckTales the Movie (1990) trailer", 'kn8omp12ns8': "Young Guns II (1990) trailer",
-    'oPXL4_eZ4-M': "Days of Thunder (1990) trailer", 'eb2-ojUuEQ8': "Marked for Death (1990) trailer",
-    'BNyo-VEe-Kc': "Hard to Kill (1990) trailer", 'p2EZkRcw3LA': "Arachnophobia (1990) trailer",
-    'hj0FylH09zc': "Men at Work (1990) teaser", '8uubih798tg': "Ghost (1990) trailer",
-    '4nRkAUAXT_A': "Ghost Dad (1990) trailer", 'B5gVrNXyfB0': "Mr. Destiny (1990) trailer",
-    'PeH_fzD5W8w': "Kindergarten Cop (1990) trailer",
-    'pFNl7YEAof0': "Tales from the Darkside: The Movie (1990) trailer",
-    'CvHp7xJZ4_U': "Die Hard 2 (1990) trailer", 'Mcap30hydUY': "Quick Change (1990) trailer",
-    // Breakcore
-    'H1d_aEantvc': "Adult Swim - Memory System (Ambient Swim)",
-    // Anime & Games
-    'PnBCWz-sCyI': "Toonami opening (1999)", 'z3hMX65Khtg': "Pokémon - Pokémon, I Choose You!",
-    'HbwvnaNJVZ4': "PlayStation ad: S.A.P.S. (1995)", 'bun8tA_ksZw': "Sega Genesis ad: Blast Processing (1993)",
-    'Ku5U1L14zRQ': "Nintendo World Championships (1990)", '2ot9eV9DybI': "Yu-Gi-Oh! - The Heart of the Cards",
-    '3JHjd4bkKhw': "Rad 90s video game ads, vol. 1", 'LtsV2z89i8Y': "Nick Arcade (1992)",
-    '9bwrOx7euY0': "Toonami - TOM intro (1999)", 'h6LFdBPjbf4': "Pokémon - Pokémon Emergency!",
-    'o_sWgRm8FXw': "90s video game ads, vol. 1",
-    'hmmPMGSSZS0': "Age of Empires II: The Age of Kings preview (1999)", 'EQ3ZK2KHUvw': "GamesMaster (1993)",
-    'k7nsBoqJ6s8': "Sega Genesis ad: Genesis Does What Nintendon't",
-    'YxUZELJjCyI': "Toonami - Ronin Warriors intro (1999)", 'LrQjKw47Rsw': "Ronin Warriors - episodes 1-4",
-    'x7lbQf1zZ2A': "PlayStation ad: You Are Not Ready (1995)",
-    'mTi5EaocGaY': "Crash Bandicoot ad: outside Nintendo (1996)", 'vQIepYIsAoY': "Crash Bandicoot ad (1996)",
-    'I9UABrsF8rI': "PlayStation Greatest Hits ad (1999)", 'm9jayxQj6Ao': "Video Power (1991)",
-    'ObtS79k2NM4': "Pokémon - Ash Catches a Pokémon", 'YWmbUMStlGI': "PlayStation ad: Mental Wealth (1999)",
-    'QIW4HMl81hw': "PlayStation ad: Double Life", 'Z_udnumDHw8': "Games World Series 1994 Grand Final",
-    'eb7e0v3fU34': "Toonami movies intro (1999)", 'jwAjPl1Q8Rk': "Medabots - episodes 1-4",
-    'fdeVZHl9akU': "Sega Genesis ads of the 80s and 90s", '0MoDPDE1K5Q': "GamePro TV (1992)",
-    'sot-yu9dIZE': "Toonami - TOM's life advice", 'PEUL-1_zGWI': "Pokémon - Challenge of the Samurai",
-    'vET-iI33fLM': "Super Mario 64 and Nintendo 64 ad (1996)", 'bmMObjpGRAQ': "Donkey Kong Country ad (1994)",
-    'Up9jO2l2wqo': "Nintendo 64 ad (1996)", 'SbHL8-XkXMA': "Donkey Kong Country ad (1994)",
-    '1uDQ8mTYUHQ': "Super Mario 64 \"got milk?\" ad", 'ZctpZTWsxic': "Nick Arcade (1993)",
-    'COr4zRFX0Gw': "Pokémon - Showdown in Pewter City", 'iwhPkBHLdqE': "PlayStation 9 ad (1999)",
-    // Weather, News & Talk
-    'zDuYD2GvXf4': "KCRA News open (mid 90s)", 'hsMj11fiDq0': "The Weather Channel - Local Forecast (1990)",
-    'zGJh8VnHZGw': "Headline News (August 14, 1990)",
-    'J4me9DbDmv4': "The Weather Channel - Local Forecast (1993)",
-    'X2IMD8BwLK8': "The Jenny Jones Show - Makeover My Outrageous Teen",
-    '0vyImqK1Z0o': "The Weather Channel - Local Forecasts (January 19, 1994)",
-    '8sYP2Je444Y': "MTV News with Kurt Loder and Tabitha Soren (July 1995)",
-    'x4I4FSs-HE8': "WeatherStar 4000 - JFK Airport (October 2, 1994)",
-    'jMFFxnjVmrY': "ABC World News Tonight (September 9, 1991)",
-    'gkasyzx8aH4': "Maury - Maury's First DNA Test (1998)",
-    'qszouBxXAeM': "The Weather Channel - Local Forecast, Omaha (1993)",
-    'p-9RwNUuaYM': "The Weather Channel - Blizzard of '96 (January 6, 1996)",
-    '81aj0u0Q8QQ': "Channel One News (January 31, 1992)",
-    'TXNMvhjJQJ4': "Ricki Lake - You Dumped Me, But Look at Me Now!",
-    'uPW9LfGUpe4': "The Weather Channel - Local Forecast (1993)",
-    'nyNvkrkw4yo': "WeatherStar 4000 - New York City (September 15, 1994)",
-    'UXDaeyN3hOg': "CBS Evening News (October 4, 1992)",
-    'bYXGYf3uTrw': "The Weather Channel - Local Forecast (April 1996)",
-    'HRyCvpM7auo': "CNN Headline News (May 7, 1994)",
-    'V1zdaC14Ok0': "The Jerry Springer Show - Give Up, It's Over (1997)",
-    '90C7iI74sAs': "WeatherStar 4000 - Local Forecast (January 1995)",
-    '_3kkCMGWjAo': "The Weather Channel - Local Forecast (February 26, 1995)",
-    'aGRQPZzN7T8': "MTV News - Kurt Loder Interviews Robert Plant (1993)",
-    'zWkPntBywsE': "The Weather Channel (September 30, 1994)",
-    'ImJPF9IIJNQ': "Sally Jessy Raphael - Staff Family Makeovers",
-    'YZ-Bj-emSXY': "The Weather Channel - Local Forecasts (1996-97)",
-    'mcwSFiUfliw': "NBC Nightly News (August 26, 1993)",
-    'PaogWNWJEHo': "The Weather Channel - Local Forecast, Blizzard of '96",
-    'PKEsVyVyhGk': "The Maury Povich Show - Famous Teens (1992)",
-    'fJXwerDHg18': "The Weather Channel - Local Forecast (1997)", 'HN89ZrnHFeM': "BBC News (June 26, 1997)",
-    'fNI-eI6ELaQ': "The Weather Channel (April 6, 1996)",
-    'Ce8NoME3kR0': "CNN Headline News closing theme (1991-95)",
-    '3lHLcaOvvfQ': "The Jenny Jones Show - Update: Look How I've Changed (1996)",
-    'qrYbGSVe-o8': "The Weather Channel - Local Forecast (1999)",
-    'UitL_LdUCpc': "CNN Headline News - next and closes (1990s)"
-  };
   // The videos made in the old, square-ish 4:3 shape. They fill the screen as
   // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
   // programme that is just the part between its black side bars. Either way
@@ -1915,15 +1651,15 @@ var dots = (function () {
     var map = document.createElement('canvas');
     map.width = 320;
     map.height = 240;
-    var ink = map.getContext('2d'), bend = ink.createImageData(320, 240);
+    var ink = map.getContext('2d'), dots = ink.createImageData(320, 240);
     for (var y = 0; y < 240; y++) for (var x = 0; x < 320; x++) {
       var nx = (x + 0.5) / 160 - 1, ny = (y + 0.5) / 120 - 1, far = nx * nx + ny * ny, at = (y * 320 + x) * 4;
-      bend.data[at] = 127.5 + 127.5 * nx * far / 2;
-      bend.data[at + 1] = 127.5 + 127.5 * ny * far * 0.75 / 2;
-      bend.data[at + 2] = 0;
-      bend.data[at + 3] = 255;
+      dots.data[at] = 127.5 + 127.5 * nx * far / 2;
+      dots.data[at + 1] = 127.5 + 127.5 * ny * far * 0.75 / 2;
+      dots.data[at + 2] = 0;
+      dots.data[at + 3] = 255;
     }
-    ink.putImageData(bend, 0, 0);
+    ink.putImageData(dots, 0, 0);
     document.getElementById('tv-map').setAttribute('href', map.toDataURL());
     if (!safari) snow.style.filter = 'url(#tv-barrel)';
   } catch (e) {}
@@ -2241,149 +1977,6 @@ var dots = (function () {
     clearTimeout(osdTimer);
     if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + Math.max(0, warmUntil - Date.now()));
   }
-  // ---- What is on, in green dots on the strip under the picture (see
-  // .tv-info in style.css), like the little displays on the sets and video
-  // recorders of the time: the channel, the name of the video, sliding along
-  // when it is too long to fit (or a page at a time, for anyone who has asked
-  // for less motion), and how far into it the channel has got. It follows
-  // the timetable (see onNow), as the picture does. Drawn only while the set
-  // is on, slid out and in sight, and then only when something on it changes.
-  var nowShowing = (function () {
-    var strip = document.getElementById('tv-info');
-    var spoken = document.getElementById('tv-now');   // (the same in words, for screen readers)
-    if (!strip || !strip.getContext || !window.Uint8Array) return function () {};
-    var pen = strip.getContext('2d');
-    var ROWS = 10;           // dots down: a line of letters (seven dots and one under), a dot above and below
-    var SPEED = 18;          // dots a second a long name slides along
-    var REST = 2500;         // milliseconds it rests at its beginning each time round
-    var GAP = 30;            // dots between its end and its beginning coming round again
-    var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    var timer = null, cols = 0, pitch = 1, lit = null, faint = null, drawn = '', name = '', since = 0;
-    // a pen for dots.write that lights dots in lit (1 bright, 2 dim), only between from and to
-    var dotPen = { from: 0, to: 0, ink: 1, fillRect: function (x, y) { if (x >= this.from && x < this.to) lit[y * cols + x] = this.ink; } };
-    function write(text, x, from, to, dim) {
-      dotPen.from = from;
-      dotPen.to = to;
-      dotPen.ink = dim ? 2 : 1;
-      dots.write(dotPen, text, x, 1, to);
-    }
-    function fit() {         // the strip's size in dots, each a whole number of the screen's pixels
-      var ratio = window.devicePixelRatio || 1;
-      var w = Math.round(strip.clientWidth * ratio), h = Math.round(strip.clientHeight * ratio);
-      if (lit && w === strip.width && h === strip.height) return;
-      strip.width = w;
-      strip.height = h;
-      pitch = Math.max(1, Math.floor(h / ROWS));
-      cols = Math.floor(w / pitch);
-      lit = new Uint8Array(cols * ROWS);
-      faint = null;
-      drawn = '';
-    }
-    function time(s) {       // m:ss, or h:mm:ss
-      s = Math.floor(s);
-      var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-      return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s % 60 < 10 ? '0' : '') + s % 60;
-    }
-    function pages(text, fits) {   // a long name in pieces that fit, broken between words where it can be
-      var out = [], line = '';
-      text.split(' ').forEach(function (word) {
-        while (word.length > fits) {
-          if (line) { out.push(line); line = ''; }
-          out.push(word.slice(0, fits));
-          word = word.slice(fits);
-        }
-        if (!line) line = word;
-        else if (line.length + 1 + word.length <= fits) line += ' ' + word;
-        else { out.push(line); line = word; }
-      });
-      if (line) out.push(line);
-      return out;
-    }
-    function paint() {
-      var x0 = Math.floor((strip.width - cols * pitch) / 2), y0 = Math.floor((strip.height - ROWS * pitch) / 2);
-      var size = pitch > 2 ? pitch - 1 : pitch;      // (a hairline between dots, where there is room for one)
-      pen.clearRect(0, 0, strip.width, strip.height);
-      if (!faint) {                                   // the dots that are off, faintly there
-        var cell = document.createElement('canvas'), cellPen = cell.getContext('2d');
-        cell.width = cell.height = pitch;
-        cellPen.fillStyle = 'rgba(57, 255, 90, 0.07)';
-        cellPen.fillRect(0, 0, size, size);
-        faint = pen.createPattern(cell, 'repeat');
-      }
-      pen.save();
-      pen.translate(x0, y0);
-      pen.fillStyle = faint;
-      pen.fillRect(0, 0, cols * pitch, ROWS * pitch);
-      ['#39ff5a', 'rgba(57, 255, 90, 0.5)'].forEach(function (colour, k) {    // the bright dots, then the dim
-        pen.fillStyle = colour;
-        for (var y = 0; y < ROWS; y++) {
-          for (var x = 0; x < cols; x++) if (lit[y * cols + x] === k + 1) pen.fillRect(x * pitch, y * pitch, size, size);
-        }
-      });
-      pen.restore();
-    }
-    function draw() {
-      timer = null;
-      fit();
-      var links = CHANNELS[channel][1], number = (channel < 9 ? '0' : '') + (channel + 1);
-      var text = 'NO SIGNAL', full = '', clock = '';
-      if (links.length) {
-        var at = onNow(), link = links[at.i];
-        if (!gone[videoId(link)]) {
-          full = TITLES[videoId(link)] || CHANNELS[channel][0];
-          text = dots.plain(full);
-          if (listed(link)) clock = time(at.t);
-        }
-      }
-      if (channel + ' ' + text !== name) {            // something new on: its name starts from its beginning
-        name = channel + ' ' + text;
-        since = Date.now();
-        spoken.textContent = 'Channel ' + number + ', ' + CHANNELS[channel][0] + (full ? ': ' + full : ': no signal');
-        strip.parentNode.title = full;
-      }
-      // the channel at the start, the time (dimmer) at the end if there is
-      // room, and the name in between: as many whole letters as fit, a
-      // letter's room clear of the time
-      var from = number.length * 6 + 5, fits = Math.floor((cols - from) / 6);
-      if (clock && Math.floor((cols - clock.length * 6 - 6 - from) / 6) >= 10) fits = Math.floor((cols - clock.length * 6 - 6 - from) / 6);
-      else clock = '';
-      var to = from + fits * 6;
-      var long = text.length > fits, page = '', moved = 0, shownFor = Date.now() - since;
-      if (long && still.matches) {
-        var all = pages(text, fits);
-        page = all[Math.floor(shownFor / 3000) % all.length];
-      } else if (long) {
-        var round = text.length * 6 + GAP, t = shownFor % (REST + round / SPEED * 1000);
-        moved = t < REST ? 0 : Math.floor((t - REST) * SPEED / 1000);
-      }
-      var key = [cols, pitch, number, text, page, moved, clock].join('|');
-      if (key !== drawn) {
-        drawn = key;
-        lit.fill(0);
-        write(number, 1, 0, cols);
-        if (clock) write(clock, cols - clock.length * 6, 0, cols, true);
-        if (page) write(page, from, from, to);
-        else {
-          write(text, from - moved, from, to);
-          if (moved) write(text, from - moved + text.length * 6 + GAP, from, to);
-        }
-        paint();
-      }
-      timer = setTimeout(draw, long && !still.matches ? 1000 / SPEED : 250);
-    }
-    // (again) whenever the set is switched on or off, slid in or out, or the
-    // channel changed, and as the page is hidden or shown
-    return function () {
-      clearTimeout(timer);
-      timer = null;
-      if (on && open && !document.hidden) { draw(); return; }
-      if (on) return;                     // (out of sight: left as it is, till it is back in sight)
-      pen.clearRect(0, 0, strip.width, strip.height);    // off: dark glass
-      drawn = name = '';
-      spoken.textContent = '';
-      strip.parentNode.title = '';
-    };
-  })();
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     hissOn(yes);
@@ -2400,7 +1993,7 @@ var dots = (function () {
     film = document.createElement('canvas');
     film.width = width;
     film.height = snow.height * 4;
-    var ink = film.getContext('2d'), specks = ink.createImageData(width, film.height), data = specks.data;
+    var ink = film.getContext('2d'), dots = ink.createImageData(width, film.height), data = dots.data;
     for (var y = 0; y < film.height; y++) {
       var line = (Math.random() + Math.random() - 1) * 14, streak = 0;
       for (var x = 0; x < width; x++) {
@@ -2410,7 +2003,7 @@ var dots = (function () {
         data[at + 3] = 255;
       }
     }
-    ink.putImageData(specks, 0, 0);
+    ink.putImageData(dots, 0, 0);
   }
   function grain(yes) {                 // keep the snow moving (it only shows when the styles say so)
     cancelAnimationFrame(snowFrame);
@@ -2487,21 +2080,21 @@ var dots = (function () {
     var defs = document.getElementById('tv-barrel').parentNode, svg = 'http://www.w3.org/2000/svg';
     var lines = 240, waves = 3 + Math.random() * 3, count = 12;
     for (var n = 0; n < count; n++) {
-      var map = document.createElement('canvas'), ink, tears, tear = (n / count + 0.15) % 1;
+      var map = document.createElement('canvas'), ink, dots, tear = (n / count + 0.15) % 1;
       map.width = 1;
       map.height = lines;
       ink = map.getContext('2d');
-      tears = ink.createImageData(1, lines);
+      dots = ink.createImageData(1, lines);
       for (var y = 0; y < lines; y++) {
         var at = y / lines;
         var push = 0.55 * Math.sin((at * waves + n / count) * Math.PI * 2)       // the crawling wave
           + 0.3 * (Math.random() * 2 - 1)                                       // each line's own jitter
           + (Math.abs(at - tear) < 0.05 ? 0.7 : 0);                             // the torn band
-        tears.data[y * 4] = 128 + 127 * Math.max(-1, Math.min(1, push));
-        tears.data[y * 4 + 1] = 128;                                             // (no push up or down)
-        tears.data[y * 4 + 3] = 255;
+        dots.data[y * 4] = 128 + 127 * Math.max(-1, Math.min(1, push));
+        dots.data[y * 4 + 1] = 128;                                             // (no push up or down)
+        dots.data[y * 4 + 3] = 255;
       }
-      ink.putImageData(tears, 0, 0);
+      ink.putImageData(dots, 0, 0);
       var filter = document.createElementNS(svg, 'filter'), image = document.createElementNS(svg, 'feImage'), shift = document.createElementNS(svg, 'feDisplacementMap');
       filter.id = 'tv-zig' + n;
       [['x', 0], ['y', 0], ['width', 1], ['height', 1], ['primitiveUnits', 'objectBoundingBox'], ['color-interpolation-filters', 'sRGB']].forEach(function (a) { filter.setAttribute(a[0], a[1]); });
@@ -3167,7 +2760,6 @@ var dots = (function () {
     [].forEach.call(set.querySelectorAll('.tv-panel button'), function (b) { b.tabIndex = open ? 0 : -1; });
     leftDock.layout();
     arrangeAhead();
-    nowShowing();
   }
   var backTimer = null;
   document.addEventListener('visibilitychange', function () {
@@ -3175,7 +2767,6 @@ var dots = (function () {
     // are got going again at once, so one flipped to soon after is ready,
     // or nearly)
     arrangeAhead(undefined, 300);
-    nowShowing();
     clearTimeout(backTimer);
     if (document.hidden || !on || !onAir) return;
     // back on the page with the set on, and its channel was stopped while
@@ -3287,7 +2878,6 @@ var dots = (function () {
     if (waiting && (waiting.state === 0 || waiting.state === 2)) { letAheadGo(channel); waiting = null; }
     if (waiting) { say((channel < 9 ? '0' : '') + (channel + 1)); bringOn(waiting); }
     else tune();
-    nowShowing();
     // the nearest channel on along the way it is going that isn't playing
     // yet is started at once, the rest a moment later (see arrangeAhead)
     var dir = by > 0 ? 1 : -1, first = (channel + dir + CHANNELS.length) % CHANNELS.length;
