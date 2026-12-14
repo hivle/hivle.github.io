@@ -590,10 +590,11 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 .tv {
   --screen: min(300px, 100vw - 110px);
   --k: 1;      /* how big the side panel's parts are drawn */
+  --info: calc(20px * var(--k));      /* and the strip under the picture */
   position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: auto auto;     /* the picture (and its strip under it), the side panel */
+  gap: 6px 8px;
   padding: 10px 24px 12px 10px;
   background: linear-gradient(160deg, #3a3b3d, #1c1d1f 45%, #111213);
   border: 1px solid #000;
@@ -618,15 +619,15 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    a smaller picture, so the password still fits below it. */
 #tv.centered { z-index: 60; }
 #tv.centered .tv {
-  --screen: min(300px, 100vw - 110px, (100vh - 210px) * 4 / 3);
+  --screen: min(300px, 100vw - 110px, (100vh - 224px - var(--info)) * 4 / 3);
   padding-right: 10px;
   transform: none;
   transition: none;      /* it is simply there, not slid out from the edge */
   cursor: default;
 }
-#tv.centered.big .tv { --screen: min(560px, 100vw - 110px, (100vh - 210px) * 4 / 3); }
+#tv.centered.big .tv { --screen: min(560px, 100vw - 110px, (100vh - 224px - var(--info)) * 4 / 3); }
 @media (min-width: 900px) {
-  #tv.centered.big .tv { --screen: min(560px, 100vw - 170px, (100vh - 210px) * 4 / 3); }
+  #tv.centered.big .tv { --screen: min(560px, 100vw - 170px, (100vh - 224px - var(--info)) * 4 / 3); }
 }
 #tv.centered #tv-hide { display: none; }
 /* gliding between the two, as the page is unlocked or locked again (it slides
@@ -654,6 +655,8 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    on a real tube). The shapes are drawn in index.html. */
 .tv-screen {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
   width: var(--screen);
   aspect-ratio: 4 / 3;
 }
@@ -759,8 +762,25 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 
 #tv-osd.low { top: auto; right: auto; bottom: 12%; left: 50%; transform: translateX(-50%); font-size: calc(13px * var(--k, 1)); white-space: pre; }
 
+/* Under the picture, a strip of dark smoked glass where what is on shows in
+   green dots, like the little displays of the time: the channel, the name of
+   the video (sliding along when it is too long to fit) and how far in it is.
+   Drawn by script.js, only while the set is on. */
+.tv-info {
+  grid-column: 1;
+  grid-row: 2;
+  height: calc(var(--info) + 8px);
+  padding: 3px 5px;
+  background: linear-gradient(#020302, #090d0a);
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+#tv-info { display: block; width: 100%; height: 100%; }
+#tv.on #tv-info { filter: drop-shadow(0 0 1.5px rgba(57, 255, 90, 0.65)); }
+
 /* the side panel: speaker slots and chunky plastic buttons */
-.tv-panel { display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); width: calc(58px * var(--k)); font-size: calc(9px * var(--k)); color: #8d8f91; letter-spacing: 0.08em; }
+.tv-panel { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); width: calc(58px * var(--k)); font-size: calc(9px * var(--k)); color: #8d8f91; letter-spacing: 0.08em; }
 .tv-grille { flex: 1; min-height: 14px; align-self: stretch; background: repeating-linear-gradient(#060606 0 2px, transparent 2px 5px); border-radius: 2px; }
 .tv-pair { display: flex; align-items: center; justify-content: space-between; align-self: stretch; }
 .tv-panel button {

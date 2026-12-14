@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/style.css?v=18">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -483,6 +483,11 @@
           <span id="tv-osd" aria-live="polite"></span>
         </div>
       </div>
+      <!-- under the picture: what is on, in green dots (see script.js) -->
+      <div class="tv-info">
+        <canvas id="tv-info" aria-hidden="true"></canvas>
+        <span class="sr-only" id="tv-now"></span>
+      </div>
       <div class="tv-panel">
         <span class="tv-grille" aria-hidden="true"></span>
         <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
@@ -548,6 +553,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=25"></script>
+  <script src="/script.js?v=26"></script>
 </body>
 </html>
