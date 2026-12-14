@@ -1664,6 +1664,30 @@ var leftDock = (function () {
     if (!safari) snow.style.filter = 'url(#tv-barrel)';
   } catch (e) {}
   picture.style.setProperty('--crt', tube);
+  // The scan lines and the red, green and blue stripes over the picture
+  // (see .tv-glass::after) are sized in whole pixels of the screen. Sized
+  // in the page's pixels, on a screen set to 125 or 150% (or a page zoomed
+  // in or out) they fall between the screen's own and come out uneven: some
+  // lines doubled, some fainter, some gaps wider. They are made a little
+  // darker or lighter to suit, so the picture as a whole is just as dark,
+  // and sized again whenever that changes (the window moved to another
+  // screen, say).
+  (function lines() {
+    var ratio = window.devicePixelRatio || 1;
+    var line = Math.max(1, Math.round(ratio)) / ratio;            // a line: a whole number of the screen's pixels
+    var every = Math.max(2, Math.round(3 * ratio)) / ratio;       // a line and its gap: about 3 of the page's pixels
+    box.style.setProperty('--scan-line', line + 'px');
+    box.style.setProperty('--scan-every', every + 'px');
+    box.style.setProperty('--scan-dark', Math.min(0.6, 0.1 * every / line).toFixed(3));
+    box.style.setProperty('--stripe', line + 'px');
+    if (!window.matchMedia) return;
+    var now = window.matchMedia('(resolution: ' + ratio + 'dppx)');
+    function changed() {
+      if (now.removeEventListener) now.removeEventListener('change', changed); else now.removeListener(changed);
+      lines();
+    }
+    if (now.addEventListener) now.addEventListener('change', changed); else now.addListener(changed);
+  })();
 
   // ---- Sounds, all made in the browser: the hiss of an empty channel, and
   // the clunk, hum, static and thin high whine of an old set switching on and off.
