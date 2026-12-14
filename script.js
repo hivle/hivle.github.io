@@ -1994,17 +1994,21 @@ var leftDock = (function () {
   }
 
   // Green letters on the picture: the channel number top right, and sound
-  // messages (low) in the middle at the bottom.
+  // messages (low) in the middle at the bottom. (The tube draws them, so
+  // while it is still warming up, their time on show waits: see lightUp.)
+  var osdStays = false;
   function say(text, stay, low) {
     osd.classList.toggle('low', !!low);
     osd.textContent = text;
+    osdStays = !!stay;
     clearTimeout(osdTimer);
-    if (!stay) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + Math.max(0, warmUntil - Date.now()));
+    if (!stay && !(on && !box.classList.contains('lit'))) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + Math.max(0, warmUntil - Date.now()));
   }
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     hissOn(yes);
     grain(yes);
+    if (yes) lightUp();
   }
   // Real snow is fine and fast: each speck is a short streak along the scan
   // line (the signal can't change quicker than that), the lines differ a
@@ -2061,6 +2065,7 @@ var leftDock = (function () {
   // last said anything, or said it was playing.
   var mustMove = false, liveT = -Infinity, liveMovedAt = 0, heardAt = 0, aliveAt = 0;
   var playingSince = 0, hideTimer = null, tuning = false;
+  var liveSince = 0;         // when the video on started playing (out of sight, maybe), if known
   // How long YouTube's own button and spinner may take to clear from a
   // player once it has started playing: a channel only just started (or
   // gone on again) waits this long, dark, before its picture is shown.
@@ -2076,6 +2081,7 @@ var leftDock = (function () {
       if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? SETTLE : 250)) {
         frame.classList.add('live');
         if (tuning) { tuning = false; comeIn(); }
+        lightUp();                      // (a set still warming up lights now: see power)
       }
     } else {
       playingSince = 0;
@@ -2276,7 +2282,9 @@ var leftDock = (function () {
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     next.frame.className = ready ? 'live' : '';
+    if (ready) lightUp();
     playingSince = ready ? Date.now() - 2 * SETTLE : next.state === 1 && next.readyAt || 0;
+    liveSince = next.state === 1 && next.readyAt || 0;
     tuning = !ready;
     // (one playing, only just started, is running all the same: it is shown
     // once YouTube's button has cleared; one not yet playing is watched)
@@ -2506,10 +2514,12 @@ var leftDock = (function () {
     // stopped in the meantime without saying so, by the browser, say, with
     // YouTube's button left showing over it. Then the glass stays dark, the
     // player is asked to go on, and the picture comes once it is seen moving
-    // on: with the tube still warming up, nobody sees the wait. (See watch()
-    // for one that doesn't.)
+    // on (and, if it only started a moment ago, once YouTube's button has
+    // faded: see liveSince); a set being switched on goes on warming up till
+    // then (see lightUp). (See watch() for one that doesn't.)
     liveT = spot.lastT === undefined ? -Infinity : spot.lastT;
     liveMovedAt = spot.movedAt || 0;
+    liveSince = spot.state === 1 && spot.readyAt || 0;
     mustMove = spot.state === 1 && (!!recheck || Date.now() - liveMovedAt > 1500);
     running = spot.state === 1 && !mustMove;
     // (one still starting shows once it plays, as usual; one only just
@@ -2518,6 +2528,7 @@ var leftDock = (function () {
     playingSince = ready ? Date.now() - 2 * SETTLE : running ? spot.readyAt : 0;
     tuning = !ready;
     onAir.className = ready ? 'live' : '';
+    if (ready) lightUp();
     onAir.removeAttribute('aria-hidden');
     onAir.title = CHANNELS[channel][0];
     muted = false;
@@ -2600,14 +2611,15 @@ var leftDock = (function () {
       if (typeof clock === 'number') {
         // (moving on as a playing video does, not jumping: a jump is a seek)
         if (clock > liveT && clock - liveT < 3) {
-          // seen going: up it comes, at once if it was going all along; one
-          // that had stopped and has only just gone on again shows once
-          // YouTube's button over it has faded
+          // seen going: up it comes, at once if it has been going a while;
+          // one that had stopped and has only just gone on again, or that
+          // only started a moment ago out of sight (a set switched on just
+          // after the page opened, say), once YouTube's button has faded
           if (mustMove) {
             mustMove = false;
             running = true;
-            if (heardAt - liveMovedAt > 1500) { tuning = true; playingSince = heardAt; }
-            else playingSince = heardAt - 2 * SETTLE;     // (as if going a while: no wait)
+            tuning = true;
+            playingSince = heardAt - liveMovedAt > 1500 ? heardAt : Math.min(liveSince || heardAt, heardAt);
           }
           liveMovedAt = heardAt;
         }
@@ -2676,6 +2688,7 @@ var leftDock = (function () {
     clearTimeout(hideTimer);
     hideTimer = null;
     playingSince = 0;
+    liveSince = 0;
     tuning = true;
     if (onAir) { onAir.remove(); onAir = null; }
     if (standby) { standby.frame.remove(); standby = null; }
@@ -2823,11 +2836,33 @@ var leftDock = (function () {
     }, 700);
   });
   // Switching on: an old tube has to warm up, so the picture lights up slowly
-  // out of the dark glass over a few seconds. A set switched off only a
-  // moment ago is still warm and comes straight back; it cools over about a
-  // minute. (The page noting when it was last switched off, or shut with
-  // the TV on, is how it knows.)
+  // out of the dark glass over a few seconds, dim at first, then up to full
+  // brightness. A set switched off only a moment ago is still warm and comes
+  // straight back; it cools over about a minute. (The page noting when it
+  // was last switched off, or shut with the TV on, is how it knows.)
+  // It lights (.lit) once it has warmed AND there is a picture for it to
+  // show: the channel playing, past YouTube's button (see showPicture), or
+  // snow. A channel still starting up, as one may be just after the page
+  // has opened, keeps the glass dark, still warming, till then, as an old
+  // set could take a while: its sound may come first, as it often did.
+  // (After 12 seconds it lights all the same, picture or not.)
   var offAt = 0, warmUntil = 0;
+  var heatedAt = 0, warmFor = 0, lightTimer = null;
+  function lightUp() {
+    if (!on || box.classList.contains('lit')) return;
+    clearTimeout(lightTimer);
+    var early = heatedAt - Date.now();
+    if (early > 0) { lightTimer = setTimeout(lightUp, early); return; }
+    var showing = box.classList.contains('snow') || !!(onAir && onAir.classList.contains('live'));
+    if (!showing && early > -12000) { lightTimer = setTimeout(lightUp, 12000 + early); return; }
+    box.classList.add('lit');
+    warmUntil = Date.now() + warmFor * 1000;
+    // (the channel number, drawn by the tube, is on show from now: see say)
+    if (osd.textContent && !osdStays) {
+      clearTimeout(osdTimer);
+      osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + warmFor * 1000);
+    }
+  }
   try { offAt = parseInt(localStorage.getItem('tvOffAt'), 10) || 0; } catch (e) {}
   function switchedOff() {
     offAt = Date.now();
@@ -2843,9 +2878,12 @@ var leftDock = (function () {
       var away = offAt ? Math.max(0, Date.now() - offAt) / 1000 : Infinity;
       var heat = Math.exp(-away / 25);
       var wait = 0.9 - 0.85 * heat, warm = 2.8 - 2.45 * heat;     // seconds: 0.9 + 2.8 from cold
-      box.style.setProperty('--warm-wait', wait.toFixed(2) + 's');
       box.style.setProperty('--warm', warm.toFixed(2) + 's');
-      warmUntil = Date.now() + (wait + warm) * 1000;
+      box.classList.remove('lit');
+      heatedAt = Date.now() + wait * 1000;
+      warmFor = warm;
+      warmUntil = heatedAt + warm * 1000;       // (later if it has to wait for its picture: see lightUp)
+      lightUp();
       flipGlitch = false;
       powerSound(true, heat, away);
       getReady = false;                 // (from now on the usual rules: see ahead)
@@ -2872,9 +2910,14 @@ var leftDock = (function () {
     }
     clearTimeout(strayTimer);
     clearTimeout(rampTimer);
+    clearTimeout(lightTimer);
+    // off: the picture folds to a line and a dot before it goes dark (as
+    // bright as it had got: one switched off still warming up is dimmer, one
+    // that hadn't lit yet stays dark)
+    box.style.setProperty('--off-from', box.classList.contains('lit') ? getComputedStyle(picture).opacity : '0');
     powerSound(false);
     show();
-    // off: the picture folds to a line and a dot before it goes dark
+    box.classList.remove('lit');
     box.classList.add('closing');
     hissOn(false);
     tell('setVolume', 0);               // silent at once; it keeps playing while the picture folds, so no pause button
