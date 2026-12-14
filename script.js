@@ -861,6 +861,9 @@ var leftDock = (function () {
   var wasOut = null;
   document.addEventListener('player-open', function () { if (wasOut === null) { wasOut = open; open = false; show(); } });
   document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); say(song.textContent); } });
+  // Locked again (see the lock button), the radio goes behind the password
+  // screen with the rest of the page, so it stops.
+  document.addEventListener('locked', function () { if (playing) { stop(); say('press play'); } });
   show();
 })();
 
@@ -897,7 +900,7 @@ var leftDock = (function () {
   text.textContent = '';
   // start typing once the visitor is past the enter screen
   if (document.documentElement.classList.contains('gated')) {
-    document.addEventListener('entered', function () { timer = setTimeout(type, 500); });
+    document.addEventListener('entered', function () { timer = setTimeout(type, 500); }, { once: true });
   } else timer = setTimeout(type, 600);
   document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
 })();
@@ -2180,8 +2183,8 @@ var leftDock = (function () {
   // start, so no dark moment and none of its buttons. The channel left
   // behind carries on out of sight, ready to flip back to, and the nearest
   // one on along the way not yet going is started at once, so flipping on
-  // and on finds them ready. They are started one after another, nearest
-  // first; until one has had a moment to start, flipping to it shows dark.
+  // and on finds them ready. They are all started together; until one has
+  // had a moment to start, flipping to it shows dark.
   // (Not while the TV is tucked away.) On a computer that is every channel,
   // each player being small (see sizePlayers); on a phone or tablet, where
   // data and battery count for more, only those near the one on, the
@@ -2191,23 +2194,21 @@ var leftDock = (function () {
   // out of sight, for as long as the page is open, so switching back on
   // brings it straight back, at whatever it has got to by then.
   //
-  // Getting ready: as soon as the page has loaded, while the enter screen is
-  // up, the channel the set is on and those near it are started the same
-  // way with the set still off, so switching on (or coming in, which
-  // switches it on) brings the channel on at once, its picture lighting up
-  // as the tube warms. Coming in without the TV, or still being on the enter
-  // screen two minutes on, lets the others go.
+  // Getting ready: the moment the page opens, while the enter screen is up,
+  // the channel the set is on and those near it (on a computer, all of
+  // them) are started the same way with the set still off, all together, so
+  // switching on (or coming in, which switches it on) brings the channel on
+  // at once, its picture lighting up as the tube warms, YouTube's start long
+  // over. Coming in without the TV, or still being on the enter screen two
+  // minutes on, lets the others go.
   //
-  // (None of it before the page itself has finished loading, while it is in
-  // a background tab, where nobody sees it, or when the browser asks to save
-  // data. Coming back to the page, the set picks up wherever its channels
-  // have got to, by the clock.)
+  // (None of it while the page is in a background tab, where nobody sees
+  // it, or when the browser asks to save data. Coming back to the page, the
+  // set picks up wherever its channels have got to, by the clock.)
   var ahead = {};            // channel number: { frame, i, state, readyAt, changedAt, fixedAt, fixes, silent, early, next }
   var aheadTimer = null;
   var getReady = false, readyTimer = null;
-  var loaded = document.readyState === 'complete';
-  if (!loaded) window.addEventListener('load', function () { loaded = true; arrangeAhead(); });
-  function wantAhead() { return loaded && !document.hidden && !(navigator.connection && navigator.connection.saveData); }
+  function wantAhead() { return !document.hidden && !(navigator.connection && navigator.connection.saveData); }
   var NEAR = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 2   // (a touch screen)
     : Math.floor(CHANNELS.length / 2);                                          // (all of them)
   function keepAhead(k) {
@@ -2229,17 +2230,16 @@ var leftDock = (function () {
       list.sort(function (a, b) { return apart(a) - apart(b); });
     }
     for (var c in ahead) if (list.indexOf(+c) < 0) letAheadGo(+c);
-    if (!on && list.length) first = list[0];        // (getting ready: the channel the set is on, first)
+    if (!on) first = list[0];           // (getting ready: all of them at once, the channel the set is on first)
     if (list.indexOf(first) >= 0 && !covered(first)) prepareAhead(first);
-    // the rest a moment later, once that one has got going, a little apart
-    (function later(delay) {
-      aheadTimer = setTimeout(function () {
-        if (!wantAhead()) return;
-        for (var j = 0; j < list.length; j++) {
-          if (keepAhead(list[j]) && !covered(list[j])) { prepareAhead(list[j]); later(700); return; }
-        }
-      }, delay);
-    })(wait === undefined ? (on ? 2500 : 1500) : wait);
+    // the rest all together: at once with the set off, otherwise a moment
+    // later, once the channel on has got going
+    function rest() {
+      if (!wantAhead()) return;
+      for (var j = 0; j < list.length; j++) if (keepAhead(list[j]) && !covered(list[j])) prepareAhead(list[j]);
+    }
+    if (!on) rest();
+    else aheadTimer = setTimeout(rest, wait === undefined ? 2500 : wait);
   }
   function prepareAhead(c) {
     var links = CHANNELS[c][1], now = onNow(c);
@@ -2782,8 +2782,8 @@ var leftDock = (function () {
     show();
     power(true);
   });
-  // Getting ready (see ahead) while the enter screen is up: from when the
-  // page has loaded, until the visitor comes in, for two minutes at most.
+  // Getting ready (see ahead) while the enter screen is up: from the moment
+  // the page opens until the visitor comes in, for two minutes at most.
   function readyDone() {
     clearTimeout(readyTimer);
     if (!getReady) return;
@@ -2791,14 +2791,8 @@ var leftDock = (function () {
     arrangeAhead();                     // (the others go, unless the set is on)
   }
   if (document.documentElement.classList.contains('gated')) {
-    var startReady = function () {
-      if (on || !document.documentElement.classList.contains('gated')) return;
-      getReady = true;
-      readyTimer = setTimeout(readyDone, 120000);
-      arrangeAhead();
-    };
-    if (document.readyState === 'complete') startReady();
-    else window.addEventListener('load', startReady);
+    getReady = true;                    // (they start with the first show() below)
+    readyTimer = setTimeout(readyDone, 120000);
     document.addEventListener('entered', readyDone);
   }
   // While a game is open the TV tucks itself in so it doesn't cover the game
@@ -2808,21 +2802,23 @@ var leftDock = (function () {
   document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); } });
   // On a locked page the TV stands in the middle of the enter screen, above
   // the password, for anyone to watch: slid out, and neither dragged nor
-  // tucked away there. Once the page is unlocked it goes over to its place
-  // on the left edge (staying slid out if it is on).
-  var gateSpot = document.getElementById('gate-tv'), openBefore = null;
-  function centre() {
+  // tucked away there. Once the page is unlocked it glides over to its
+  // place on the left edge (staying slid out if it is on), and when the page
+  // is locked again it glides back to the middle, playing on.
+  var gateSpot = document.getElementById('gate-tv'), openBefore = null, glideTimer = null;
+  function centre(glide) {
     var yes = !!gateSpot && document.documentElement.classList.contains('locked');
     var was = box.classList.contains('centered');
     if (yes && openBefore === null) { openBefore = open; open = true; }
     if (!yes && openBefore !== null) { open = on || openBefore; openBefore = null; }
+    if (glide && yes !== was) {
+      box.classList.add('gliding');
+      clearTimeout(glideTimer);
+      glideTimer = setTimeout(function () { box.classList.remove('gliding'); }, 600);
+    }
     box.classList.toggle('centered', yes);
     if (yes) place();
-    else if (was) {
-      box.classList.add('returning');
-      box.style.left = '';
-      setTimeout(function () { box.classList.remove('returning'); }, 600);
-    }
+    else box.style.left = '';
     show();
   }
   function place() {                    // over the room the enter screen keeps for it
@@ -2835,7 +2831,8 @@ var leftDock = (function () {
   }
   window.addEventListener('resize', place);
   if (window.ResizeObserver) new ResizeObserver(place).observe(set);   // (SIZE, or a smaller window)
-  document.addEventListener('unlocked', centre);
+  document.addEventListener('unlocked', function () { centre(true); });
+  document.addEventListener('locked', function () { centre(true); });
   show();
   centre();
 })();
@@ -2850,16 +2847,15 @@ var leftDock = (function () {
   var gate = document.getElementById('gate');
   var root = document.documentElement;
   if (!gate || !root.classList.contains('gated')) return;
-  var done = false;
+  var done = false, leaveTimer = null;
   function enter(withSound) {
     if (done) return;
     done = true;
     if (withSound) document.dispatchEvent(new Event('tv-start'));
     gate.classList.add('leaving');
     document.removeEventListener('keydown', onKey);
-    setTimeout(function () {
-      root.classList.remove('gated');
-      gate.remove();
+    leaveTimer = setTimeout(function () {
+      root.classList.remove('gated');   // (the screen is kept, hidden, should the page be locked again)
       document.dispatchEvent(new Event('entered'));
     }, 450);
   }
@@ -2921,17 +2917,37 @@ var leftDock = (function () {
   }
   form.addEventListener('submit', function (event) { event.preventDefault(); tryPassword(true); });
   if (locked()) pass.focus();
+
+  // Locked again (the lock button, below): the password screen fades back in
+  // over the page, which isn't loaded again, so the TV glides back to the
+  // middle and plays on.
+  document.addEventListener('lock', function (event) {
+    if (!done || !lock) return;
+    event.preventDefault();             // (done here: no need to load the page again)
+    clearTimeout(leaveTimer);
+    done = false;
+    pass.value = '';
+    say('password');
+    root.classList.add('gated', 'locked');
+    void gate.offsetWidth;              // (seen see-through first, so that it fades in)
+    gate.classList.remove('leaving');
+    document.addEventListener('keydown', onKey);
+    document.dispatchEvent(new Event('locked'));
+    pass.focus();
+  });
 })();
 
 // The lock button (top right of a locked page, once let in) locks it again
-// on this device: the page starts over with the password screen.
+// on this device: the password screen comes back over the page (see the
+// enter screen above), or, should that not be there, the page starts over
+// with it.
 (function () {
   var button = document.getElementById('lock-again');
   if (!button || !document.documentElement.getAttribute('data-lock')) return;
   button.hidden = false;
   button.addEventListener('click', function () {
     try { localStorage.removeItem('siteKey'); } catch (e) {}
-    location.reload();
+    if (document.dispatchEvent(new Event('lock', { cancelable: true }))) location.reload();
   });
 })();
 

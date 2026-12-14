@@ -444,6 +444,8 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #gate-lock.shake { animation: shake 0.35s; }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .js.locked main, .js.locked footer, .js.locked aside { visibility: hidden; }
+/* (locked again from the page: it goes once the screen has faded in over it) */
+.js.locked main, .js.locked footer, .js.locked #radio { transition: visibility 0s 0.45s; }
 /* ...except the TV, which stands in the middle, above the password, in the
    room #gate-tv keeps (see "On the password screen" below). */
 #gate-tv { display: none; }
@@ -627,7 +629,10 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   #tv.centered.big .tv { --screen: min(560px, 100vw - 170px, (100vh - 210px) * 4 / 3); }
 }
 #tv.centered #tv-hide { display: none; }
-#tv.returning { transition: left 0.5s ease-in-out, top 0.5s ease-in-out; }
+/* gliding between the two, as the page is unlocked or locked again (it slides
+   out of the edge on its way to the middle) */
+#tv.gliding { transition: left 0.5s ease-in-out, top 0.5s ease-in-out; }
+#tv.centered.gliding .tv { transition: transform 0.5s ease-in-out; }
 #tv-hide {
   position: absolute;
   right: 0;
