@@ -2374,7 +2374,11 @@ var leftDock = (function () {
       if (spot.state !== 1) spot.readyAt = 0;
     }
     if (typeof info.currentTime === 'number') {   // (when it was last seen moving on: see bringOn)
-      if (spot.state === 1 && info.currentTime > spot.lastT && info.currentTime - spot.lastT < 3) spot.movedAt = Date.now();
+      if (spot.state === 1 && info.currentTime > spot.lastT && info.currentTime - spot.lastT < 3) {
+        spot.movedAt = Date.now();
+        // (one that went on again without saying so is playing from now: see stepAside)
+        if (!spot.readyAt) spot.readyAt = spot.movedAt;
+      }
       spot.lastT = info.currentTime;
     }
     if (Date.now() - spot.changedAt < 3000) return;
@@ -2450,7 +2454,12 @@ var leftDock = (function () {
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
     // (it takes its next video along, if that was already getting ready)
-    ahead[from] = { frame: frame, i: item, state: 1, readyAt: Date.now() - 5000, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
+    // It has been playing since it was seen to start, so if it is come
+    // back to soon, YouTube's button may still be fading over it (see
+    // bringOn). One asked to go on again and not yet seen moving (see the
+    // return to the page, below) isn't known to be playing at all.
+    var since = mustMove ? 0 : playingSince || Date.now();
+    ahead[from] = { frame: frame, i: item, state: 1, readyAt: since, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
   }
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;
   // recheck: the set is being switched on after a while (see below)
