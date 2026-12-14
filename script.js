@@ -2073,6 +2073,12 @@ var leftDock = (function () {
   // opens, or on coming back to it): there it can take a few seconds; and
   // on a touch screen YouTube keeps its buttons up for longer anyway.
   var SETTLE = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 4000 : 3000;
+  // For the first 20 seconds after the page opens, while every channel is
+  // loading at once from nothing, two seconds longer still. (The set's
+  // first switch-on usually falls in it: its warm-up just runs a little
+  // longer.)
+  var rushUntil = Date.now() + 20000;
+  function settle() { return SETTLE + (Date.now() < rushUntil ? 2000 : 0); }
   var flipGlitch = false;    // this time the new channel comes in poorly for a moment (see step())
   function showPicture(frame) {
     if (lastState === 1 && !mustMove) {
@@ -2081,13 +2087,18 @@ var leftDock = (function () {
       if (!playingSince) playingSince = Date.now();
       // a channel that has just started (or gone on again) waits longer:
       // YouTube's big button takes a moment to fade (see SETTLE)
-      if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? SETTLE : 250)) {
+      if (!frame.classList.contains('live') && Date.now() - playingSince > (tuning ? settle() : 250)) {
         frame.classList.add('live');
         if (tuning) { tuning = false; comeIn(); }
         lightUp();                      // (a set still warming up lights now: see power)
       }
     } else {
       playingSince = 0;
+      // Stopped, rather than just loading for a moment: YouTube's button is
+      // up over it, so when it goes on again its picture waits for that to
+      // clear, as a channel just tuned to does. (Stopped by the browser,
+      // say, or the play/pause key on a keyboard or headphones.)
+      if (lastState !== 3) tuning = true;
       // a moment's loading is allowed for before the picture goes dark
       if (!hideTimer) hideTimer = setTimeout(function () { hideTimer = null; frame.classList.remove('live'); }, lastState === 3 ? 300 : 0);
     }
@@ -2282,7 +2293,7 @@ var leftDock = (function () {
   function swapIn() {                   // the waiting video takes over, from its start
     var old = onAir, next = standby;
     // (one not yet playing for a moment shows once it is, as a channel just tuned to does)
-    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > SETTLE;
+    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > settle();
     standby = null;
     onAir = next.frame;
     mustMove = false;
@@ -2533,7 +2544,7 @@ var leftDock = (function () {
     running = spot.state === 1 && !mustMove;
     // (one still starting shows once it plays, as usual; one only just
     // started, once YouTube's button over it has cleared: see SETTLE)
-    var ready = running && spot.readyAt && Date.now() - spot.readyAt > SETTLE;
+    var ready = running && spot.readyAt && Date.now() - spot.readyAt > settle();
     playingSince = ready ? Date.now() - 2 * SETTLE : running ? spot.readyAt : 0;
     tuning = !ready;
     onAir.className = ready ? 'live' : '';
