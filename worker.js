@@ -53,6 +53,16 @@ export default {
       return env[GAMES[first]].fetch(new Request(inner, request));
     }
 
-    return env.ASSETS.fetch(request);
+    // The site's own files. On a page, the download buttons are pointed at
+    // this site's own /download/ addresses (the page itself still has the
+    // releases' own, for wherever else it is served).
+    const response = await env.ASSETS.fetch(request);
+    if (!(response.headers.get('Content-Type') || '').includes('text/html')) return response;
+    return new HTMLRewriter().on('a[href^="' + RELEASES + '"]', {
+      element(a) {
+        const href = a.getAttribute('href').slice(RELEASES.length);
+        for (const name in DOWNLOADS) if (DOWNLOADS[name] === href) { a.setAttribute('href', '/download/' + name); return; }
+      },
+    }).transform(response);
   },
 };
