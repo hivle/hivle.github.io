@@ -541,6 +541,70 @@ var leftDock = (function () {
   }, 60);
 })();
 
+// Tabs: Games and Tools, one shown at a time. Which one is a class on
+// <html> (tab-tools), set before the page shows by the little script in
+// index.html, from the address (#tools) or the one last looked at; here
+// the tabs switch it, keep the address and the memory in step, and can be
+// worked with the arrow keys as well as clicked.
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  if (!tabs.length) return;
+  var root = document.documentElement;
+  function current() { return root.classList.contains('tab-tools') ? 'tools' : 'games'; }
+  function mark() {
+    var on = current();
+    tabs.forEach(function (tab) {
+      var mine = tab.getAttribute('aria-controls') === on;
+      tab.setAttribute('aria-selected', mine);
+      tab.tabIndex = mine ? 0 : -1;
+    });
+  }
+  // (switched while scrolled down: back up to the start of the other section)
+  function toTop() {
+    var main = document.querySelector('main');
+    if (main && window.scrollY > main.offsetTop) window.scrollTo(0, 0);
+  }
+  function choose(name, focus) {
+    root.classList.toggle('tab-tools', name === 'tools');
+    mark();
+    try { localStorage.setItem('siteTab', name); } catch (e) {}
+    if (history.replaceState) history.replaceState(null, '', name === 'tools' ? '#tools' : location.pathname + location.search);
+    if (focus) document.getElementById('tab-' + name).focus();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function (event) {
+      event.preventDefault();          // (no jump down to the section)
+      choose(tab.getAttribute('aria-controls'));
+      toTop();
+    });
+    tab.addEventListener('keydown', function (event) {
+      if (event.key === ' ' || event.key === 'Spacebar') {       // Space picks the tab, as Enter does
+        event.preventDefault();
+        choose(tab.getAttribute('aria-controls'), true);
+        toTop();
+        return;
+      }
+      var to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      choose(tabs[(to + tabs.length) % tabs.length].getAttribute('aria-controls'), true);
+    });
+  });
+  // the address changed by hand, or Back
+  window.addEventListener('hashchange', function () {
+    var h = location.hash;     // (no hash is Games: that is how choose() writes it)
+    if (h === '' || h === '#tools' || h === '#games') { choose(h === '#tools' ? 'tools' : 'games'); window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 0); }
+  });
+  // (opened at #tools: stay at the top, with the tabs, rather than jumping to the section)
+  if (location.hash === '#tools' || location.hash === '#games') {
+    var top = function () { window.scrollTo(0, 0); };
+    top();
+    requestAnimationFrame(top);
+    window.addEventListener('load', function () { setTimeout(top, 0); });
+  }
+  mark();
+})();
+
 // Visitor counter in the footer, kept by the site's own Worker (worker.js,
 // /api/visits). Each browser is counted once a day; other visits just read
 // the number.

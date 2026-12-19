@@ -96,6 +96,61 @@ h2 {
 h2::before { content: "> "; color: var(--dim); text-shadow: none; }
 section + section { margin-top: 72px; }
 
+/* ---------- Tabs: Games and Tools, one shown at a time ---------- */
+/* (which one: .tab-tools on <html>, set before the page shows, see
+   index.html and script.js; without scripts there are no tabs and both
+   sections show) */
+.tabs { display: none; }
+.js .tabs { display: flex; gap: 10px; margin: 0 0 28px; flex-wrap: wrap; }
+.tabs a {
+  padding: 8px 16px;
+  font: bold 15px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--dim);
+  border: 1px solid var(--dark);
+  background: rgba(0, 0, 0, 0.6);
+  transition: color 0.1s, border-color 0.1s, box-shadow 0.1s;
+}
+.tabs a::before { content: "[ "; content: "[ " / ""; }    /* (not read out) */
+.tabs a::after { content: " ]"; content: " ]" / ""; }
+.tabs a:hover { color: var(--mid); border-color: var(--dim); }
+.tabs a[aria-selected="true"] {
+  color: var(--green);
+  border-color: var(--green);
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.7);
+  box-shadow: 0 0 14px rgba(0, 255, 65, 0.35);
+}
+@media (forced-colors: active) {     /* high contrast: glow is gone, so underline it */
+  .tabs a[aria-selected="true"] { border-width: 3px; border-color: Highlight; text-decoration: underline; }
+}
+/* computers: the tabs stand down the left of the page, like a terminal's
+   menu, staying in view as the page scrolls; phones keep them in a row on top */
+@media (min-width: 820px) {
+  .js main { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 36px; align-items: start; align-content: start; }
+  .js main > * { grid-column: 2; }
+  .js .tabs {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: 24px;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+  .tabs a { padding: 12px 14px; border-left-width: 3px; }
+  .tabs a[aria-selected="true"] { transform: translateX(6px); }
+  .tabs a { transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
+}
+@media (min-width: 820px) and (max-width: 999px) {     /* small laptops: a narrower column, room for cards */
+  .js main { grid-template-columns: 110px minmax(0, 1fr); column-gap: 20px; }
+  .tabs a { padding: 10px 10px; font-size: 14px; letter-spacing: 0.08em; }
+}
+.js #tools, .js.tab-tools #games { display: none; }
+.js.tab-tools #tools { display: block; }
+.js section + section { margin-top: 0; }
+
 /* Placeholder for a section with nothing in it yet */
 .empty {
   grid-column: 1 / -1;
@@ -583,6 +638,26 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   border: 0;
 }
 #radio-hide:hover { color: #fff; }
+/* Tucked away the player slides right off the page, playing on, and only a
+   glowing green arrow is left on the edge to bring it back. */
+#radio:not(.open) .mp3 { transform: translateX(-100%); }
+#radio:not(.open) #radio-hide {
+  right: -28px;
+  width: 26px;
+  height: 52px;
+  padding: 0;
+  color: var(--green);
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid var(--green);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  text-shadow: 0 0 8px var(--green);
+  box-shadow: 0 0 10px rgba(0, 255, 65, 0.45);
+  animation: radio-tab-glow 2.6s ease-in-out infinite;
+}
+#radio:not(.open) #radio-hide:hover, #radio:not(.open) #radio-hide:focus-visible { color: #fff; animation-play-state: paused; }
+#radio.on:not(.open) #radio-hide { box-shadow: 0 0 16px rgba(0, 255, 65, 0.8); }    /* still playing */
+@keyframes radio-tab-glow { 50% { box-shadow: 0 0 3px rgba(0, 255, 65, 0.25); opacity: 0.8; } }
 
 /* ---------- TV: a 90s television on the left edge ---------- */
 #tv { position: fixed; left: 0; top: 60px; z-index: 30; font: 9px/1 var(--mono); }
@@ -1064,4 +1139,56 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
 @keyframes tv-logo-catch {
   0% { transform: scale(1.35); filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 24px var(--green)); }
   100% { transform: none; }
+}
+
+/* Phones: cards become a compact list, like an app store. Picture on the
+   left, name and a short line in the middle, Play on the right. The "built
+   with" chips and the downloads are left for computers. */
+@media (max-width: 559px) {
+  .grid { gap: 12px; }
+  .card { flex-direction: row; align-items: stretch; min-height: 96px; }
+  .card:hover { transform: none; }
+  .shot { flex: 0 0 96px; width: 96px; border-bottom: 0; border-right: 1px solid var(--green); }
+  .shot img { height: 100%; }
+  .shot .tag, .shot .dots, .shot-play { display: none; }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 10px;
+    align-items: start;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  .body h3 { grid-column: 1; margin: 0 0 4px; font-size: 15px; overflow-wrap: anywhere; }
+  .body h3::before { content: none; }
+  .body p {
+    grid-column: 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--mid);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .body .chips, .body .steps, .buttons .download, .buttons .download-one { display: none; }
+  .buttons { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 0; }
+  .buttons .btn.play { flex: none; padding: 9px 14px; }
+  /* Tools are computer programs: no Play button, just a note. */
+  #tools .buttons { display: none; }
+  #tools .body::after {
+    content: "on a computer";
+    grid-column: 2; grid-row: 1 / span 2; align-self: center;
+    padding: 4px 5px;
+    font: 9px/1.25 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+    max-width: 64px;
+    color: var(--dim);
+    border: 1px solid var(--dark);
+  }
 }

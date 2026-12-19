@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=33">
+  <link rel="stylesheet" href="/style.css?v=34">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -20,7 +20,12 @@
     (function (root) {
       var lock = root.getAttribute('data-lock'), kept = null;
       try { kept = localStorage.getItem('siteKey'); } catch (e) {}
-      root.className = 'js gated' + (lock && kept !== lock ? ' locked' : '');
+      // which tab shows (see the tabs below): the one in the address
+      // (#tools), else the one last looked at; set here so the page never
+      // flashes up the other first
+      var tab = location.hash === '#tools' || location.hash === '#games' ? location.hash.slice(1) : null;
+      try { if (!tab) tab = localStorage.getItem('siteTab'); } catch (e) {}
+      root.className = 'js gated' + (lock && kept !== lock ? ' locked' : '') + (tab === 'tools' ? ' tab-tools' : '');
     })(document.documentElement);
   </script>
 </head>
@@ -86,8 +91,15 @@
     <!-- Title line. script.js types a few lines in before it settles on the
          last one; change the wording in the "prompt" part of that file. -->
     <h1 id="prompt"><span id="prompt-text">jk. it&#39;s just some games.</span><span class="cursor" aria-hidden="true"></span></h1>
+    <!-- Tabs: Games and Tools, one shown at a time (script.js; without
+         scripts both just show, one under the other). Down the left on a
+         computer, in a row under the heading on a phone. -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <a href="#games" role="tab" id="tab-games" aria-controls="games">Games</a>
+      <a href="#tools" role="tab" id="tab-tools" aria-controls="tools">Tools</a>
+    </nav>
 
-    <section aria-labelledby="games-title">
+    <section id="games" role="tabpanel" aria-labelledby="games-title">
       <h2 id="games-title">Games</h2>
       <div class="grid">
 
@@ -270,7 +282,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="tools-title">
+    <section id="tools" role="tabpanel" aria-labelledby="tools-title">
       <h2 id="tools-title">Tools</h2>
       <div class="grid">
 
@@ -566,6 +578,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=40"></script>
+  <script src="/script.js?v=41"></script>
 </body>
 </html>
