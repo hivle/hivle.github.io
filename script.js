@@ -1678,6 +1678,9 @@ var leftDock = (function () {
     box.style.setProperty('--scan-line', line + 'px');
     box.style.setProperty('--scan-every', every + 'px');
     box.style.setProperty('--scan-dark', Math.min(0.6, 0.1 * every / line).toFixed(3));
+    // (interlaced: the lines swap places with the gaps between, by about half a
+    // line and its gap, again in whole pixels of the screen: see style.css)
+    box.style.setProperty('--scan-shift', Math.max(1, Math.round(every * ratio / 2)) / ratio + 'px');
     box.style.setProperty('--stripe', line + 'px');
     if (!window.matchMedia) return;
     var now = window.matchMedia('(resolution: ' + ratio + 'dppx)');
