@@ -1,11 +1,28 @@
-// Cloudflare Workers settings: the site is served as it is, straight from
-// the files in this folder (no build). .assetsignore lists what is kept out.
+// Cloudflare Workers settings. The site's own files are served as they are,
+// straight from this folder (no build; .assetsignore lists what is kept out),
+// a missing page getting 404.html. worker.js first sees the addresses of the
+// games (each a project of its own, reached through the "services" below) and
+// of the apps' downloads.
 {
   "name": "personal-site",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./",
-    // a page that isn't there gets 404.html, as on GitHub Pages
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/download/*",
+      "/chess", "/chess/*", "/Chess", "/Chess/*",
+      "/plane-war", "/plane-war/*",
+      "/hurdle", "/hurdle/*",
+      "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*"
+    ]
+  },
+  "services": [
+    { "binding": "CHESS", "service": "chess" },
+    { "binding": "PLANE_WAR", "service": "plane-war" },
+    { "binding": "HURDLE", "service": "hurdle" },
+    { "binding": "FLAPPY_BIRD", "service": "flappy-bird" }
+  ]
 }
