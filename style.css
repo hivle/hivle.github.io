@@ -741,19 +741,29 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.glitch #tv-static { opacity: 0.14; }
 #tv.snow #tv-static { opacity: 1; }
 #tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-/* over the picture: scan lines, the red-green-blue stripes of the tube, a
-   shine on the glass, dark corners and a slight flicker. The lines and
-   stripes are sized by script.js in whole pixels of the screen (see
-   lines() there); these are the sizes they have on most screens. */
-.tv-glass::after {
+/* over the picture: scan lines and the red-green-blue stripes of the tube
+   (::before), and a shine on the glass and dark corners (::after), with a
+   slight flicker. The lines and stripes are sized by script.js in whole
+   pixels of the screen (see lines() there); these are the sizes they have
+   on most screens. They are only seen with the picture lit, coming up with
+   it as the set warms: switched off (or still dark), the glass is plain
+   dark glass, as a real one was. */
+.tv-glass::before, .tv-glass::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
+}
+.tv-glass::before {
   background:
     repeating-linear-gradient(rgba(0, 0, 0, var(--scan-dark, 0.3)) 0 var(--scan-line, 1px), transparent var(--scan-line, 1px) var(--scan-every, 3px)),
-    repeating-linear-gradient(90deg, rgba(255, 0, 0, 0.07) 0 var(--stripe, 1px), rgba(0, 255, 0, 0.07) var(--stripe, 1px) calc(2 * var(--stripe, 1px)), rgba(0, 0, 255, 0.07) calc(2 * var(--stripe, 1px)) calc(3 * var(--stripe, 1px))),
+    repeating-linear-gradient(90deg, rgba(255, 0, 0, 0.07) 0 var(--stripe, 1px), rgba(0, 255, 0, 0.07) var(--stripe, 1px) calc(2 * var(--stripe, 1px)), rgba(0, 0, 255, 0.07) calc(2 * var(--stripe, 1px)) calc(3 * var(--stripe, 1px)));
+  opacity: 0;
+}
+#tv.on.lit .tv-glass::before { opacity: 1; animation: tv-warm-osd var(--warm, 2.8s) linear both; }
+.tv-glass::after {
+  background:
     radial-gradient(ellipse 60% 45% at 30% 16%, rgba(255, 255, 255, 0.2), transparent 70%),
     radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.65) 100%);
 }
