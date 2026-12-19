@@ -1008,7 +1008,7 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
 #tv > *, #radio > * { pointer-events: auto; }
 
 /* ---------- CRT: the whole page as if on an old monitor ---------- */
-/* Fine dark lines across it, a faint glow, and corners that fall away into
+/* Fine dark lines across it (see html::before), a faint glow, and corners that fall away into
    the dark, as a curved tube's did. One still layer laid over everything,
    drawn once (cheap, phones included), that lets every click through. It
    sits under the TV and the radio, so the TV's own picture (which has its
@@ -1024,11 +1024,29 @@ html::after {
   pointer-events: none;
   background:
     radial-gradient(ellipse 85% 80% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.35) 88%, rgba(0, 0, 0, 0.7) 100%),
-    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 50% 45%, rgba(0, 255, 65, 0.035), transparent 70%);
   animation: crt-flicker 6s steps(1) infinite;
 }
-.js.gated::after { z-index: 55; }
+/* The lines themselves, interlaced: as an old TV drew every other line in
+   one pass and the lines between in the next, they swap places 30 times a
+   second, giving the faint shimmer of a picture made of two halves. Only
+   the layer moves (the graphics chip does that), so it costs next to
+   nothing; still for reduced motion. */
+html::before {
+  content: "";
+  position: fixed;
+  top: -4px; left: 0; right: 0; bottom: 0;
+  z-index: 29;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0 2px, transparent 2px 4px);
+  animation: crt-interlace 66ms steps(1) infinite;
+  will-change: transform;
+}
+@keyframes crt-interlace {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+.js.gated::before, .js.gated::after { z-index: 55; }
 @keyframes crt-flicker {
   0%, 100% { opacity: 1; }
   31% { opacity: 0.94; }
