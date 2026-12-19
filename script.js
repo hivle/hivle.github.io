@@ -2122,6 +2122,7 @@ var leftDock = (function () {
   function settle() { return SETTLE + (Date.now() < rushUntil ? 2000 : 0); }
   var flipGlitch = false;    // this time the new channel comes in poorly for a moment (see step())
   function showPicture(frame) {
+    if (rewinding && rewinding.frame === frame) return;   // (see swapIn)
     if (lastState === 1 && !mustMove) {
       clearTimeout(hideTimer);
       hideTimer = null;
@@ -2331,6 +2332,19 @@ var leftDock = (function () {
     else if (video) tell('loadVideoById', [video, next.t]);
     item = next.i;
   }
+  var rewinding = null;      // { frame, old, timer }: a next video just taken over, not yet seen at its start (see swapIn)
+  function rewound() {                  // it is: up comes its picture, and the one before goes
+    if (!rewinding) return;
+    var frame = rewinding.frame;
+    dropOld();
+    if (frame === onAir && on) { frame.classList.add('live'); lightUp(); }
+  }
+  function dropOld() {                  // (also when the channel is left, or the set switched off, meanwhile)
+    if (!rewinding) return;
+    clearTimeout(rewinding.timer);
+    rewinding.old.remove();
+    rewinding = null;
+  }
   function swapIn() {                   // the waiting video takes over, from its start
     var old = onAir, next = standby;
     // (one not yet playing for a moment shows once it is, as a channel just tuned to does)
@@ -2342,7 +2356,18 @@ var leftDock = (function () {
     liveMovedAt = ready ? Date.now() : 0;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
-    next.frame.className = ready ? 'live' : '';
+    // It has been playing out of sight for a while, so it is sent back to
+    // its start, and its picture comes on once it is seen there (see
+    // rewound), not before: till then the last moment of the video ending
+    // stays up, silent, rather than a glimpse of the new one from further
+    // in, or dark glass while it jumps back. (A second at most.)
+    next.frame.className = '';
+    if (ready && old) {
+      dropOld();
+      post(old, { event: 'command', func: 'setVolume', args: [0] });
+      rewinding = { frame: next.frame, old: old, timer: setTimeout(rewound, 1000) };
+      old = null;
+    } else if (ready) next.frame.className = 'live';
     if (ready) lightUp();
     playingSince = ready ? Date.now() - 2 * SETTLE : next.state === 1 && next.readyAt || 0;
     liveSince = next.state === 1 && next.readyAt || 0;
@@ -2534,6 +2559,7 @@ var leftDock = (function () {
     delete ahead[c];
   }
   function stepAside(from) {            // the channel being left (or switched off) carries on out of sight
+    dropOld();
     var frame = onAir, next = standby;
     clearTimeout(rampTimer);
     onAir = null;
@@ -2559,6 +2585,7 @@ var leftDock = (function () {
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;
   // recheck: the set is being switched on after a while (see below)
   function bringOn(spot, soundAfter, recheck) {  // a channel kept playing out of sight comes on
+    dropOld();
     delete ahead[channel];
     clearTimeout(tuneTimer);
     clearTimeout(hideTimer);
@@ -2679,6 +2706,7 @@ var leftDock = (function () {
       // volume, which even a player that is stuck answers)
       var clock = data.info.currentTime;
       if (state === 1 || typeof clock === 'number') aliveAt = heardAt;
+      if (rewinding && rewinding.frame === frame && lastState === 1 && typeof clock === 'number' && clock < 1.5) rewound();   // (playing, not still loading from there)
       if (typeof clock === 'number') {
         // (moving on as a playing video does, not jumping: a jump is a seek)
         if (clock > liveT && clock - liveT < 3) {
@@ -2724,6 +2752,17 @@ var leftDock = (function () {
         }
         var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
         if (left < 15 && !standby && running) prepareNext(following(channel, item));
+        // (the next, playing out of sight, is sent back to its start a few
+        // seconds before it comes on, so the jump back as it does is only a
+        // short one, over what it has just played and so has loaded: see
+        // swapIn. Should that first jump back have it load for a moment,
+        // with YouTube's button over it, that clears out of sight: it counts
+        // as just started from there.)
+        if (left < 6 && standby && standby.state === 1 && !standby.rewound) {
+          standby.rewound = true;
+          standby.readyAt = Date.now();
+          post(standby.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+        }
         if (ready && (left < 0.25 || state === 0)) { swapIn(); return; }
         if (state === 0 && standby) { swapIn(); return; }   // (not quite ready: it shows once it plays)
         if (state === 0) { tune(true); return; }     // ended with nothing ready: a moment of dark, then the next
@@ -2761,6 +2800,7 @@ var leftDock = (function () {
     playingSince = 0;
     liveSince = 0;
     tuning = true;
+    dropOld();
     if (onAir) { onAir.remove(); onAir = null; }
     if (standby) { standby.frame.remove(); standby = null; }
     lastState = -1;
