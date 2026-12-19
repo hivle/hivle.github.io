@@ -2505,7 +2505,9 @@ var leftDock = (function () {
       spot.frame.className = 'ahead';
       spot.i = next.i;
       spot.state = next.state;
-      spot.readyAt = next.state === 1 ? next.readyAt : 0;
+      // (sent back to its start, it goes on afresh: YouTube's button may
+      // come up over it again for a moment, so it counts from now)
+      spot.readyAt = next.state === 1 ? Date.now() : 0;
       spot.silent = next.silent;
       spot.early = next.early;
       spot.lastT = -Infinity;
@@ -2896,6 +2898,9 @@ var leftDock = (function () {
     // are got going again at once, so one flipped to soon after is ready,
     // or nearly)
     arrangeAhead(undefined, 300);
+    // (and, as just after the page opens, they all start at once, from
+    // nothing: their buttons are given longer to clear, see settle)
+    if (!document.hidden) rushUntil = Math.max(rushUntil, Date.now() + 20000);
     clearTimeout(backTimer);
     if (document.hidden || !on || !onAir) return;
     // back on the page with the set on, and its channel was stopped while
