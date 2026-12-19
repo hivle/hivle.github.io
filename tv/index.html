@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="tv-app">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>&gt;_ tv</title>
+  <meta name="description" content="A 90s TV with a chat for each channel.">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <link rel="stylesheet" href="/style.css?v=33">
+  <link rel="stylesheet" href="/tv/tv.css?v=1">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <!-- The TV on a page of its own: the set, big, with a chat beside it for
+       the channel it is on (below it on a phone). The set is the same one
+       script.js runs everywhere (class tv-app on <html> tells it it has the
+       page to itself); tv.js runs the chat and the settings.
+       The first press anywhere switches it on (a browser lets a page play
+       sound only after that); till then the channels get ready out of sight. -->
+  <canvas id="rain" aria-hidden="true"></canvas>
+
+  <div id="tv-start" role="button" tabindex="0" aria-label="Switch on">
+    <p><span class="with-keys">press any key to tune in</span><span class="with-touch">tap to tune in</span><span class="cursor" aria-hidden="true"></span></p>
+  </div>
+
+  <div class="tv-room">
+    <div class="tv-stage">
+    <!-- Bends the TV picture outwards like the bulging glass of an old set.
+         script.js paints the map that says how far each point moves. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="tv-barrel" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feImage id="tv-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="0.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <!-- the outline of the glass: round corners and every edge bowed outwards,
+           like a tube's face (the same outline is drawn in the TV's bezel) -->
+      <clipPath id="tv-glass" clipPathUnits="objectBoundingBox">
+        <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z"/>
+      </clipPath>
+      <!-- the bezel's slope down to the glass: in shadow at the top, catching
+           the light at the bottom -->
+      <!-- softens that shadow. The two numbers differ because the drawing is
+           stretched to the screen's 4:3 shape; this way it is the same width
+           all round (and grows with the picture when the TV is made bigger). -->
+      <filter id="tv-edge-blur">
+        <feGaussianBlur stdDeviation="0.03 0.04"/>
+      </filter>
+      <linearGradient id="tv-slope" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#040405"/>
+        <stop offset="0.6" stop-color="#151618"/>
+        <stop offset="1" stop-color="#3a3c3f"/>
+      </linearGradient>
+      <linearGradient id="tv-rim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity="0.9"/>
+        <stop offset="0.5" stop-color="#000" stop-opacity="0.4"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
+      </linearGradient>
+    </svg>
+
+    <!-- TV: a 90s television (on the main page it once tucked into the left edge of the window).
+         It plays YouTube videos, many chained into each channel; the channels
+         are listed at the top of the TV part of script.js. Every channel runs
+         to one timetable, worked out from the clock, so everyone sees the same
+         moment of the same video. The channel the set is on and the ones near
+         it start playing, silent and out of sight, once the page has loaded,
+         and the one the set is on keeps playing while it is off, so it comes
+         on at once. -->
+    <aside id="tv" aria-label="Television" hidden>
+      <div class="tv" id="tv-set">
+        <button type="button" id="tv-hide" aria-label="Television" aria-expanded="false" title="Television">&lsaquo;</button>
+        <div class="tv-screen">
+          <!-- the opening in the cabinet, sloping in to the curved glass -->
+          <svg class="tv-bezel" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0.092,0.016 Q0.5,-0.0107 0.908,0.016 Q0.9826,0.0209 0.988,0.1227 Q1.008,0.5 0.988,0.8773 Q0.9826,0.9791 0.908,0.984 Q0.5,1.0107 0.092,0.984 Q0.0174,0.9791 0.012,0.8773 Q-0.008,0.5 0.012,0.1227 Q0.0174,0.0209 0.092,0.016 Z" fill="url(#tv-slope)" stroke="url(#tv-rim)" stroke-width="0.006"/>
+            <path d="M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" stroke="#000" stroke-width="0.014"/>
+          </svg>
+          <!-- the picture, cut to the outline of the glass and bent like it -->
+          <div class="tv-glass">
+            <div class="tv-picture">
+              <canvas id="tv-static" width="320" height="240" aria-hidden="true"></canvas>
+              <div id="tv-frame"></div>
+              <div id="tv-glitch"></div>
+            </div>
+            <!-- the shadow the bezel throws on the edge of the glass: everything
+                 outside the glass, blurred, so it fades smoothly inwards -->
+            <svg class="tv-edge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-1,-1H2V2H-1Z M0.098,0.056 Q0.5,-0.0027 0.902,0.056 Q0.9499,0.063 0.958,0.1307 Q1.002,0.5 0.958,0.8693 Q0.9499,0.937 0.902,0.944 Q0.5,1.0027 0.098,0.944 Q0.0501,0.937 0.042,0.8693 Q-0.002,0.5 0.042,0.1307 Q0.0501,0.063 0.098,0.056 Z" fill="#000" fill-opacity="0.9" fill-rule="evenodd" filter="url(#tv-edge-blur)"/>
+            </svg>
+            <span id="tv-osd" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="tv-panel">
+          <span class="tv-grille" aria-hidden="true"></span>
+          <div class="tv-pair"><button type="button" id="tv-ch-down" aria-label="Channel down" title="Channel down">&minus;</button><span>CH</span><button type="button" id="tv-ch-up" aria-label="Channel up" title="Channel up">+</button></div>
+          <div class="tv-pair"><button type="button" id="tv-vol-down" aria-label="Volume down" title="Volume down">&minus;</button><span>VOL</span><button type="button" id="tv-vol-up" aria-label="Volume up" title="Volume up">+</button></div>
+          <button type="button" id="tv-size" title="Bigger / smaller picture">SIZE</button>
+          <button type="button" id="tv-power" aria-label="Power" aria-pressed="false" title="Power"></button>
+        </div>
+      </div>
+    </aside>
+      <div class="tv-bar">
+        <a href="/" class="tv-back">&lsaquo; back</a>
+        <label class="tv-option"><input type="checkbox" id="tv-whine-on"> tube whine</label>
+      </div>
+    </div>
+
+    <!-- The chat of the channel the set is on (see tv.js and worker.js) -->
+    <section id="chat" aria-label="Chat">
+      <header class="chat-head">
+        <span id="chat-channel">CH --</span>
+        <span id="chat-watching"></span>
+      </header>
+      <ol id="chat-log" aria-live="polite"></ol>
+      <p id="chat-note" role="status"></p>
+      <form id="chat-form" autocomplete="off">
+        <input id="chat-name" maxlength="16" placeholder="your name" aria-label="Your name" enterkeyhint="next">
+        <input id="chat-text" maxlength="200" placeholder="say something..." aria-label="Message" enterkeyhint="send">
+        <button type="submit">send</button>
+      </form>
+    </section>
+  </div>
+
+  <script src="/script.js?v=40"></script>
+  <script src="/tv/tv.js?v=1"></script>
+</body>
+</html>

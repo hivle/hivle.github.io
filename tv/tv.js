@@ -1,0 +1,147 @@
+// The TV page (tv/index.html): switching on, the settings, and the chat of
+// the channel the set is on. The set itself is run by script.js, which says
+// which channel it is on with a 'tv-channel' event (and window.tvNow).
+(function () {
+  var root = document.documentElement;
+
+  // ---- Switching on: the first press anywhere (a browser lets a page play
+  // sound only after one). Till then the channels get ready out of sight.
+  var start = document.getElementById('tv-start');
+  function begin() {
+    if (root.classList.contains('started')) return;
+    root.classList.add('started');
+    document.dispatchEvent(new Event('entered'));
+    document.dispatchEvent(new Event('tv-start'));
+  }
+  start.addEventListener('click', begin);
+  window.addEventListener('keydown', function (event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!root.classList.contains('started')) { event.preventDefault(); begin(); }
+  });
+
+  // ---- Settings: the tube's high whine, on or off (remembered by script.js)
+  var whine = document.getElementById('tv-whine-on');
+  try { whine.checked = localStorage.getItem('tvWhine') !== 'off'; } catch (e) { whine.checked = true; }
+  whine.addEventListener('change', function () {
+    document.dispatchEvent(new CustomEvent('tv-whine', { detail: whine.checked }));
+  });
+
+  // ---- The chat: one room for each channel, on the site's Worker
+  // (worker.js, ChatRoom), joined while the set is on.
+  var log = document.getElementById('chat-log');
+  var note = document.getElementById('chat-note');
+  var head = document.getElementById('chat-channel');
+  var watching = document.getElementById('chat-watching');
+  var form = document.getElementById('chat-form');
+  var nameBox = document.getElementById('chat-name');
+  var textBox = document.getElementById('chat-text');
+  var NAME = /^[\p{L}\p{N} _-]{2,16}$/u;
+  var name = '';
+  try { name = localStorage.getItem('chatName') || ''; } catch (e) {}
+  if (!NAME.test(name)) name = '';
+  function showName() {
+    nameBox.value = name;
+    nameBox.classList.toggle('set', !!name);
+    textBox.placeholder = name ? 'say something, ' + name + '...' : 'say something...';
+  }
+  showName();
+
+  var socket = null, room = 0, retry = 0, retryTimer = null, noteTimer = null;
+  function say(text, quiet) {             // a line of its own in the chat
+    var line = document.createElement('li');
+    line.className = 'quiet';
+    line.textContent = text;
+    add(line);
+  }
+  function add(line) {
+    var atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    log.appendChild(line);
+    while (log.children.length > 200) log.removeChild(log.firstChild);
+    if (atBottom || line.classList.contains('mine')) log.scrollTop = log.scrollHeight;
+  }
+  function message(m) {
+    var line = document.createElement('li');
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = m.name;
+    line.appendChild(who);
+    line.appendChild(document.createTextNode(m.text));
+    if (m.name === name) line.classList.add('mine');
+    line.title = new Date(m.at).toLocaleTimeString();
+    add(line);
+  }
+  function tell(text) {                   // a short note under the chat (a refusal, say)
+    note.textContent = text;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { note.textContent = ''; }, 4000);
+  }
+  function count(n) { watching.textContent = n === 1 ? '1 watching' : n + ' watching'; }
+
+  function leave() {
+    clearTimeout(retryTimer);
+    if (socket) { socket.onclose = null; socket.close(); socket = null; }
+    watching.textContent = '';
+  }
+  function join(number) {
+    leave();
+    room = number;
+    log.textContent = '';
+    if (!window.WebSocket) { say('This browser can\'t chat.'); return; }
+    var s = socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/chat/' + number);
+    s.onmessage = function (event) {
+      var word;
+      try { word = JSON.parse(event.data); } catch (e) { return; }
+      if (word.type === 'hello') {
+        retry = 0;
+        log.textContent = '';
+        word.log.forEach(message);
+        if (!word.log.length) say('No one has said anything on this channel yet.');
+        count(word.watching);
+        log.scrollTop = log.scrollHeight;
+      } else if (word.type === 'message') message(word.message);
+      else if (word.type === 'watching') count(word.watching);
+      else if (word.type === 'refused') tell(word.why);
+    };
+    s.onclose = function () {            // dropped: try again, waiting longer each time
+      if (socket !== s) return;
+      socket = null;
+      watching.textContent = '';
+      retry = Math.min(retry + 1, 6);
+      retryTimer = setTimeout(function () { if (room === number) join(number); }, 1000 * Math.pow(2, retry - 1));
+    };
+  }
+  function follow(now) {
+    if (!now) return;
+    head.textContent = 'CH ' + (now.number < 10 ? '0' : '') + now.number + '  ' + now.name.toUpperCase();
+    if (!now.on) {
+      room = 0;
+      leave();
+      log.textContent = '';
+      say('Switch the TV on to join this channel\'s chat.');
+      return;
+    }
+    if (now.number !== room || !socket) join(now.number);
+  }
+  document.addEventListener('tv-channel', function (event) { follow(event.detail); });
+  follow(window.tvNow);
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var text = textBox.value.trim();
+    var change = text.match(/^\/name\s+(.+)$/i);
+    if (change || !name) {
+      var wanted = (change ? change[1] : nameBox.value).trim();
+      if (!NAME.test(wanted)) { tell('Pick a name of 2 to 16 letters or numbers.'); (change ? textBox : nameBox).focus(); return; }
+      name = wanted;
+      try { localStorage.setItem('chatName', name); } catch (e) {}
+      showName();
+      if (change) { textBox.value = ''; tell('You are now ' + name + '.'); return; }
+    }
+    if (!text) return;
+    if (!socket || socket.readyState !== 1) { tell(room ? 'Not connected yet, one moment...' : 'Switch the TV on first.'); return; }
+    socket.send(JSON.stringify({ type: 'say', name: name, text: text }));
+    textBox.value = '';
+  });
+  // typing in the chat shouldn't work the TV's keys
+  form.addEventListener('keydown', function (event) { event.stopPropagation(); });
+})();

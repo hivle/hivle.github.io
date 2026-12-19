@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=32">
+  <link rel="stylesheet" href="/style.css?v=33">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -451,7 +451,11 @@
     </linearGradient>
   </svg>
 
-  <!-- TV: a 90s television that tucks into the left edge of the window.
+  <!-- TV: a 90s television. On this page it only stands on the password
+       screen (a locked page), above the password; let in, it shrinks away
+       into the glowing set in the corner (#tv-logo below), which opens the
+       TV's own page, tv/, where it is big and has a chat. (It once tucked
+       into the left edge of the window, hence some of what follows.)
        It plays YouTube videos, many chained into each channel; the channels
        are listed at the top of the TV part of script.js. Every channel runs
        to one timetable, worked out from the clock, so everyone sees the same
@@ -492,6 +496,20 @@
       </div>
     </div>
   </aside>
+
+  <!-- The TV has a page of its own, with a chat for each channel: this
+       little set in the corner, glowing, opens it. -->
+  <a id="tv-logo" href="/tv/" aria-label="TV" title="TV">
+    <svg viewBox="0 0 40 34" aria-hidden="true">
+      <path d="M14 2 L20 8 L26 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <rect x="2" y="8" width="36" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      <rect x="6" y="12" width="22" height="16" rx="3" fill="currentColor" opacity="0.25"/>
+      <rect x="6" y="12" width="22" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="33" cy="15" r="1.8" fill="currentColor"/>
+      <circle cx="33" cy="21" r="1.8" fill="currentColor"/>
+      <path d="M31 26 h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </a>
 
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->
@@ -548,6 +566,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=39"></script>
+  <script src="/script.js?v=40"></script>
 </body>
 </html>

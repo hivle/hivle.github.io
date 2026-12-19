@@ -20,9 +20,9 @@
       "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*"
     ]
   },
-  // The visitor count (the Counter class in worker.js)
-  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  // The visitor count and the TV's chat rooms (Counter and ChatRoom in worker.js)
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }],
   "services": [
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },

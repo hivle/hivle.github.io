@@ -1,0 +1,118 @@
+/* The TV's own page (tv/index.html): the set big, the chat beside it. The
+   set's own look is in style.css; here it is only placed and sized. */
+body { display: block; overflow-x: hidden; }
+.tv-room {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  padding: 20px;
+}
+.tv-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-width: 0; }
+
+/* the set: not fixed to the window's edge, never tucked away, not dragged */
+html.tv-app #tv { position: static; pointer-events: auto; }
+html.tv-app .tv {
+  --k: 1.6;
+  --screen: min(900px, 100vw - 560px, (100dvh - 120px) * 4 / 3);
+  padding-right: 14px;
+  transform: none;
+  transition: none;
+  cursor: default;
+  touch-action: auto;
+}
+html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
+
+.tv-bar { display: flex; gap: 22px; align-items: center; font-size: 13px; letter-spacing: 0.08em; }
+.tv-back { color: var(--dim); text-decoration: none; }
+.tv-back:hover, .tv-back:focus-visible { color: var(--green); }
+.tv-option { display: flex; gap: 6px; align-items: center; color: var(--dim); cursor: pointer; }
+.tv-option input { accent-color: var(--green); }
+
+/* ---- the chat */
+#chat {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 40px);
+  min-height: 320px;
+  background: var(--panel);
+  border: 1px solid var(--green);
+  box-shadow: 0 0 30px rgba(0, 255, 65, 0.25);
+}
+.chat-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dark);
+  color: var(--green);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 6px rgba(0, 255, 65, 0.6);
+}
+#chat-watching { color: var(--dim); text-shadow: none; white-space: nowrap; }
+#chat-log {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#chat-log li + li { margin-top: 4px; }
+#chat-log .who { color: var(--green); }
+#chat-log .who::after { content: ": "; color: var(--dim); }
+#chat-log .mine .who { color: #b6ff3b; }
+#chat-log .quiet { color: var(--dim); font-style: italic; }
+#chat-note { margin: 0; min-height: 0; padding: 0 12px; font-size: 12px; color: #ff6b5e; }
+#chat-note:not(:empty) { padding: 4px 12px; }
+#chat-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--dark); }
+#chat-form input {
+  min-width: 0;
+  padding: 6px 8px;
+  font: 14px/1.3 var(--mono);
+  color: var(--green);
+  background: #000;
+  border: 1px solid var(--dim);
+  outline: none;
+}
+#chat-form input:focus { border-color: var(--green); }
+#chat-name { width: 7.5em; flex: none; }
+#chat-name.set { display: none; }      /* once chosen (it can be changed with /name) */
+#chat-text { flex: 1; }
+#chat-form button {
+  padding: 0 10px;
+  font: 13px/1 var(--mono);
+  color: var(--green);
+  background: none;
+  border: 1px solid var(--dim);
+  cursor: pointer;
+}
+#chat-form button:hover { border-color: var(--green); }
+
+/* ---- switching on: the first press anywhere (see tv.js) */
+#tv-start {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--green);
+  font-size: clamp(16px, 3vw, 22px);
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.7);
+  cursor: pointer;
+}
+#tv-start p { margin: 0; }
+#tv-start p::before { content: "> "; color: var(--dim); text-shadow: none; }
+#tv-start .cursor { display: inline-block; width: 0.6em; height: 1em; margin-left: 2px; vertical-align: -0.1em; background: var(--green); animation: blink 1s steps(1) infinite; }
+html.started #tv-start { display: none; }
+
+/* a phone or narrow window: the set on top, the chat under it */
+@media (max-width: 899px) {
+  .tv-room { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+  html.tv-app .tv { --k: 1; --screen: min(560px, 100vw - 120px, (60dvh - 60px) * 4 / 3); }
+  #chat { height: auto; min-height: 340px; max-height: 70dvh; }
+}
