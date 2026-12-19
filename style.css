@@ -767,7 +767,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
     radial-gradient(ellipse 60% 45% at 30% 16%, rgba(255, 255, 255, 0.2), transparent 70%),
     radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.65) 100%);
 }
-#tv.on .tv-glass::after { animation: tv-flicker 0.12s steps(2) infinite; }
+#tv.on.lit .tv-glass::after { animation: tv-flicker 0.12s steps(2) infinite; }   /* (only once the picture is up: see .lit) */
 @keyframes tv-flicker { 50% { opacity: 0.9; } }
 #tv-osd {
   position: absolute;
