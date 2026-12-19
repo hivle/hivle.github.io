@@ -541,20 +541,18 @@ var leftDock = (function () {
   }, 60);
 })();
 
-// Visitor counter in the footer. A static site can't count by itself, so the
-// number is kept by a free counting service (abacus.jasoncameron.dev). Each
-// browser is counted once a day; other visits just read the number.
+// Visitor counter in the footer, kept by the site's own Worker (worker.js,
+// /api/visits). Each browser is counted once a day; other visits just read
+// the number.
 (function () {
   var box = document.getElementById('visitors');
   var out = document.getElementById('visitor-count');
   if (!box || !window.fetch) return;
-  var counter = 'https://abacus.jasoncameron.dev/';
-  var name = 'hivle-github-io/visitors';
   var today = new Date().toISOString().slice(0, 10);
   var counted = false;
   try { counted = localStorage.getItem('visitCounted') === today; } catch (e) {}
 
-  fetch(counter + (counted ? 'get/' : 'hit/') + name)
+  fetch('/api/visits', { method: counted ? 'GET' : 'POST', cache: 'no-store' })
     .then(function (response) { return response.ok ? response.json() : null; })
     .then(function (data) {
       if (!data || typeof data.value !== 'number') return;
@@ -562,7 +560,7 @@ var leftDock = (function () {
       out.textContent = String(data.value).padStart(6, '0');
       box.hidden = false;
     })
-    .catch(function () {});     // service unreachable: no counter shown
+    .catch(function () {});     // count unreachable: no counter shown
 })();
 
 // Download menus: one button for the visitor's own system where it is known;

@@ -2,7 +2,7 @@
 // straight from this folder (no build; .assetsignore lists what is kept out),
 // a missing page getting 404.html. worker.js first sees the addresses of the
 // games (each a project of its own, reached through the "services" below) and
-// of the apps' downloads, and the home page (to point its download buttons
+// of the apps' downloads, the visitor count (/api/), and the home page (to point its download buttons
 // at those).
 {
   "name": "personal-site",
@@ -13,13 +13,16 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
-      "/", "/index.html", "/download/*",
+      "/", "/index.html", "/download/*", "/api/*",
       "/chess", "/chess/*", "/Chess", "/Chess/*",
       "/plane-war", "/plane-war/*",
       "/hurdle", "/hurdle/*",
       "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*"
     ]
   },
+  // The visitor count (the Counter class in worker.js)
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
   "services": [
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },
