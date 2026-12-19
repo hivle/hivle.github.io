@@ -741,11 +741,13 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.glitch #tv-static { opacity: 0.14; }
 #tv.snow #tv-static { opacity: 1; }
 /* tuning in (script.js): snow over the whole glass till the picture is
-   clean, then the snow fades out as the picture comes up through it */
+   clean; then the picture is there at once with the snow mixed into it
+   (hard-light: a speck lighter than mid-grey lightens the picture under it,
+   a darker one darkens it, so the picture shows through the specks), and
+   the snow thins out, heavy at first, till only the picture is left */
 #tv.tuning #tv-static { opacity: 1; }
-#tv.tuned #tv-static { transition: opacity 0.5s ease-out; }
-#tv.tuned #tv-frame iframe.live { animation: tv-tune-in 0.5s ease-out; }
-@keyframes tv-tune-in { from { opacity: 0; } to { opacity: 1; } }
+#tv.tuned #tv-static { mix-blend-mode: hard-light; animation: tv-tune-in 1.4s cubic-bezier(0.5, 0, 0.75, 0.4) both; }
+@keyframes tv-tune-in { from { opacity: 1; } to { opacity: 0; } }
 #tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* over the picture: scan lines and the red-green-blue stripes of the tube
    (::before), and a shine on the glass and dark corners (::after), with a

@@ -1134,7 +1134,7 @@ var leftDock = (function () {
       'https://www.youtube.com/watch?v=LpZI8nR0HQc',
       'https://www.youtube.com/watch?v=QZNYyrbACLs',
       BREAK,
-      'https://www.youtube.com/watch?v=Nup150HhgN0',
+      'https://www.youtube.com/watch?v=DF1YKXqfURU',
       'https://www.youtube.com/watch?v=PtLylTF7yAE',
       BREAK,
       'https://www.youtube.com/watch?v=uuccepPeIXk',
@@ -1455,7 +1455,7 @@ var leftDock = (function () {
     'TI9R1fielLA': 211, '87mQ3ooKlJ4': 245, '3g1Tu2Ulrk0': 322, 'xgcwF86_HY4': 232, 'HDsCeC6f0zc': 221,
     'kkp885P2j_Q': 280, 'ZmgNZHCoPWI': 292, 'eHR8hEIiSN4': 206, '2I15Z7WC1ec': 239, '7WicSW6dr9E': 211,
     '1AJhgNDCz_A': 424, 'yOgpvwmgngk': 271, 'G9pdTZL8Qjo': 199, '-7Ya_PNW56Q': 207, 'mI3D8WFYTjw': 236,
-    'rSv1AaktoJM': 252, 'LpZI8nR0HQc': 249, 'Nup150HhgN0': 230, 'PtLylTF7yAE': 247, 'TTj5gZ3esso': 258,
+    'rSv1AaktoJM': 252, 'LpZI8nR0HQc': 249, 'DF1YKXqfURU': 463, 'PtLylTF7yAE': 247, 'TTj5gZ3esso': 258,
     'nOHeAOYj860': 223, 'YxRGxnbY99w': 246, '-yNMiIpxKHI': 175, 'Rzl3AB5tw-w': 304, 'vfWRijbVO_k': 250,
     'co97tb73H5k': 226, '0csYYDUVnR8': 190, 'qy7LP5j-13E': 220, '9e9NYiWGgao': 325, 'i5PZQMwL7iE': 215,
     '9RZ3I15K5vI': 211, 's-4xQjWXqLI': 248, 'BddgVkX_e70': 231, 'aLodKOB00AU': 207, 'C0CJdqkd03E': 240,
@@ -1512,6 +1512,7 @@ var leftDock = (function () {
   // down: left, top, right, bottom. (Measured from the three frames YouTube
   // keeps of each video, a quarter, a half and three quarters of the way in.)
   var PICTURE = {
+    'DF1YKXqfURU': [8.5, 0, 91, 100],
     'H4dGpz6cnHo': [0.4, 2.5, 100, 97.5], 'ewZx0bnBb30': [4.6, 0, 95.4, 99.4],
     '1ut9spXrkDw': [1, 5, 99.4, 86.1], '2I15Z7WC1ec': [0, 0, 98.3, 100], '4rnafi2k1bg': [0, 5.6, 100, 94.4],
     '5irYDUHDI3c': [2.5, 2.8, 97.5, 97.5], '6ePxSTSSg28': [19.2, 8.9, 80.8, 91.1],
@@ -2042,8 +2043,8 @@ var leftDock = (function () {
   // Tuning in: while the channel on isn't showing yet (just flipped to,
   // and YouTube's button still clearing, or loading from nothing), the glass
   // shows snow and hisses, as an old set did until it locked on to a
-  // station, rather than staying dark. Once the picture is clean the snow
-  // fades out as the picture comes up through it. (Not for a wait of under a tenth of a second,
+  // station, rather than staying dark. Once the picture is clean it shows
+  // through the snow, which thins out over it. (Not for a wait of under a tenth of a second,
   // nor while the set is still warming up, nor on the empty channel, which
   // has snow of its own.)
   var tuningSince = 0;
@@ -2063,11 +2064,25 @@ var leftDock = (function () {
     tuningSince = 0;
     if (!box.classList.contains('tuning')) return;
     box.classList.remove('tuning');
-    if (!box.classList.contains('snow')) { hissOn(false); grain(false); }
-    if (!on) return;
-    box.classList.add('tuned');                 // (the snow fading out: see style.css)
-    setTimeout(function () { box.classList.remove('tuned'); }, 700);
+    if (box.classList.contains('snow')) return;
+    if (!on) { hissOn(false); grain(false); return; }
+    // The picture locks in: it is there at once, with the snow still over it,
+    // mixed into it and moving, thinning out till only the picture is left
+    // (see style.css); the hiss dies away with it.
+    box.classList.add('tuned');
+    if (hiss && hissGain && audio) {
+      var at = audio.currentTime;
+      hissGain.gain.cancelScheduledValues(at);
+      hissGain.gain.setValueAtTime(Math.max(0.0001, hissGain.gain.value), at);
+      hissGain.gain.exponentialRampToValueAtTime(0.0001, at + TUNE_IN / 1000);
+    }
+    clearTimeout(tunedTimer);
+    tunedTimer = setTimeout(function () {
+      box.classList.remove('tuned');
+      if (!box.classList.contains('tuning') && !box.classList.contains('snow')) { hissOn(false); grain(false); }
+    }, TUNE_IN + 100);
   }, 50);
+  var TUNE_IN = 1400, tunedTimer = null;
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     hissOn(yes);
@@ -2137,7 +2152,9 @@ var leftDock = (function () {
   // memory, or busy starting every channel at once (as just after the page
   // opens, or on coming back to it): there it can take a few seconds; and
   // on a touch screen YouTube keeps its buttons up for longer anyway.
-  var SETTLE = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 4000 : 3000;
+  // (A second more than it seemed to need, since its button was still
+  // caught clearing now and then.)
+  var SETTLE = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 5000 : 4000;
   // For the first 20 seconds after the page opens, while every channel is
   // loading at once from nothing, two seconds longer still. (The set's
   // first switch-on usually falls in it: its warm-up just runs a little
@@ -2356,12 +2373,27 @@ var leftDock = (function () {
     else if (video) tell('loadVideoById', [video, next.t]);
     item = next.i;
   }
-  var rewinding = null;      // { frame, old, timer }: a next video just taken over, not yet seen at its start (see swapIn)
-  function rewound() {                  // it is: up comes its picture, and the one before goes
+  // The next video takes over this many seconds before the one on ends: the
+  // moment it takes to go back to its start and be seen playing from there
+  // (the one ending plays on meanwhile: see swapIn).
+  var TAKE_OVER = 1.2;
+  var rewinding = null;      // { frame, old, next, timer }: a next video just taken over, not yet seen at its start (see swapIn)
+  function rewound() {                  // it is: up comes its picture and sound, and the one before goes
     if (!rewinding) return;
-    var frame = rewinding.frame;
+    var frame = rewinding.frame, next = rewinding.next;
     dropOld();
-    if (frame === onAir && on) { frame.classList.add('live'); lightUp(); }
+    if (frame !== onAir) return;
+    if (on) { frame.classList.add('live'); lightUp(); }
+    soundOf(next);
+  }
+  function notRewound() {               // not seen at its start in time: it comes on as a channel tuned to does
+    if (!rewinding) return;
+    var frame = rewinding.frame, next = rewinding.next;
+    dropOld();
+    if (frame !== onAir) return;
+    tuning = true;
+    playingSince = 0;
+    soundOf(next);
   }
   function dropOld() {                  // (also when the channel is left, or the set switched off, meanwhile)
     if (!rewinding) return;
@@ -2372,7 +2404,9 @@ var leftDock = (function () {
   function swapIn() {                   // the waiting video takes over, from its start
     var old = onAir, next = standby;
     // (one not yet playing for a moment shows once it is, as a channel just tuned to does)
-    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > settle();
+    // (one sent back to its start out of sight is ready sooner: it had been
+    // playing long before, and only jumped back a little)
+    var ready = next.state === 1 && next.readyAt && Date.now() - next.readyAt > (next.rewound ? 2800 : settle());
     standby = null;
     onAir = next.frame;
     mustMove = false;
@@ -2380,17 +2414,22 @@ var leftDock = (function () {
     liveMovedAt = ready ? Date.now() : 0;
     post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
-    // It has been playing out of sight for a while, so it is sent back to
-    // its start, and its picture comes on once it is seen there (see
-    // rewound), not before: till then the last moment of the video ending
-    // stays up, silent, rather than a glimpse of the new one from further
-    // in, or dark glass while it jumps back. (A second at most.)
+    // It has been playing out of sight, silent, for a while, so it is sent
+    // back to its start, and its picture and sound come on once it is seen
+    // playing on from there (see rewound), not before. Till then the video
+    // ending stays up, sound and all, playing out its last moment (this is
+    // started a little before its end, for that: see TAKE_OVER), rather
+    // than a glimpse of the new one from further in, YouTube's spinner
+    // while it jumps back, or the old one's own end screen. Should it not
+    // be seen there in time, it comes on as a channel tuned to does, the
+    // snow covering the wait.
     next.frame.className = '';
+    var holding = false;
     if (ready && old) {
       dropOld();
-      post(old, { event: 'command', func: 'setVolume', args: [0] });
-      rewinding = { frame: next.frame, old: old, timer: setTimeout(rewound, 1000) };
+      rewinding = { frame: next.frame, old: old, next: next, timer: setTimeout(notRewound, TAKE_OVER * 1000 - 150) };
       old = null;
+      holding = true;
     } else if (ready) next.frame.className = 'live';
     if (ready) lightUp();
     playingSince = ready ? Date.now() - 2 * SETTLE : next.state === 1 && next.readyAt || 0;
@@ -2405,7 +2444,9 @@ var leftDock = (function () {
     next.frame.title = CHANNELS[channel][0];
     if (old) old.remove();
     item = next.i;
-    // its sound (should the browser stop it for that, it goes on silent: see the messages below)
+    if (!holding) soundOf(next);
+  }
+  function soundOf(next) {              // the sound of a video just taken over (should the browser stop it for that, it goes on silent: see the messages below)
     if (!muted && !keptQuiet(next)) { soundBack(); return; }
     if (!muted) say('MUTE  (VOL +)', true, true);
     muted = true;
@@ -2730,7 +2771,7 @@ var leftDock = (function () {
       // volume, which even a player that is stuck answers)
       var clock = data.info.currentTime;
       if (state === 1 || typeof clock === 'number') aliveAt = heardAt;
-      if (rewinding && rewinding.frame === frame && lastState === 1 && typeof clock === 'number' && clock < 1.5) rewound();   // (playing, not still loading from there)
+      if (rewinding && rewinding.frame === frame && lastState === 1 && typeof clock === 'number' && clock >= 0.15 && clock < 1.5) rewound();   // (playing on from there, not still loading)
       if (typeof clock === 'number') {
         // (moving on as a playing video does, not jumping: a jump is a seek)
         if (clock > liveT && clock - liveT < 3) {
@@ -2774,7 +2815,7 @@ var leftDock = (function () {
           if (left < 0.25 || state === 0) carryOn();
           return;
         }
-        var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 4000;
+        var ready = standby && standby.readyAt && Date.now() - standby.readyAt > 2800;
         if (left < 15 && !standby && running) prepareNext(following(channel, item));
         // (the next, playing out of sight, is sent back to its start a few
         // seconds before it comes on, so the jump back as it does is only a
@@ -2782,12 +2823,12 @@ var leftDock = (function () {
         // swapIn. Should that first jump back have it load for a moment,
         // with YouTube's button over it, that clears out of sight: it counts
         // as just started from there.)
-        if (left < 6 && standby && standby.state === 1 && !standby.rewound) {
+        if (left < TAKE_OVER + 3.3 && standby && standby.state === 1 && !standby.rewound) {
           standby.rewound = true;
           standby.readyAt = Date.now();
           post(standby.frame, { event: 'command', func: 'seekTo', args: [0, true] });
         }
-        if (ready && (left < 0.25 || state === 0)) { swapIn(); return; }
+        if (ready && (left < TAKE_OVER || state === 0)) { swapIn(); return; }
         if (state === 0 && standby) { swapIn(); return; }   // (not quite ready: it shows once it plays)
         if (state === 0) { tune(true); return; }     // ended with nothing ready: a moment of dark, then the next
       }
