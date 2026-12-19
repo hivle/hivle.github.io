@@ -10,7 +10,8 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=34">
+  <link rel="stylesheet" href="/style.css?v=35">
+  <link rel="stylesheet" href="/tv/tv.css?v=2">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
        the page is open to all; holding a password's code (made at /lock/),
@@ -33,16 +34,13 @@
   <!-- Enter screen: the first thing a visitor sees. Pressing a key or
        clicking lets the browser play sound, so the radio can start as the
        site appears. Without scripts it never shows. While the page is locked
-       (see data-lock above) it asks for the password instead, with the TV
-       standing above it (in the room #gate-tv keeps) for anyone to watch. -->
+       (see data-lock above) it asks for the password instead. -->
   <div id="gate" role="dialog" aria-label="Enter">
     <p id="gate-line"><span class="with-keys">press any key to jack in</span><span class="with-touch">tap to jack in</span><span class="cursor" aria-hidden="true"></span></p>
-    <div id="gate-tv" aria-hidden="true"></div>
     <form id="gate-lock">
       <label id="gate-ask" for="gate-pass" aria-live="polite">password</label>
       <input id="gate-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
     </form>
-    <button type="button" id="gate-quiet">enter without sound</button>
   </div>
 
   <!-- Icon shapes, drawn wherever <use href="#i-name"/> appears.
@@ -463,11 +461,13 @@
     </linearGradient>
   </svg>
 
-  <!-- TV: a 90s television. On this page it only stands on the password
-       screen (a locked page), above the password; let in, it shrinks away
-       into the glowing set in the corner (#tv-logo below), which opens the
-       TV's own page, tv/, where it is big and has a chat. (It once tucked
-       into the left edge of the window, hence some of what follows.)
+  <!-- TV: a 90s television. On this page it is put away in the glowing set
+       in the corner (#tv-logo below) until that is pressed: then it floats
+       out into the middle, switched on (#tv-peek), and from there it can go
+       into the TV room, big, with the channel's chat beside it (#tv-room),
+       all on this page, so the picture plays on throughout. The room also
+       has a page of its own, tv/, for a link or a reload. (The set once
+       tucked into the left edge of the window, hence some of what follows.)
        It plays YouTube videos, many chained into each channel; the channels
        are listed at the top of the TV part of script.js. Every channel runs
        to one timetable, worked out from the clock, so everyone sees the same
@@ -509,8 +509,8 @@
     </div>
   </aside>
 
-  <!-- The TV has a page of its own, with a chat for each channel: this
-       little set in the corner, glowing, opens it. -->
+  <!-- The little set in the corner, glowing: pressed, the TV floats out of
+       it (script.js). Without scripts it is a link to the TV's own page. -->
   <a id="tv-logo" href="/tv/" aria-label="TV" title="TV">
     <svg viewBox="0 0 40 34" aria-hidden="true">
       <path d="M14 2 L20 8 L26 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -522,6 +522,38 @@
       <path d="M31 26 h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
   </a>
+
+  <!-- The TV out of its corner: first a small window in the middle of the
+       page, the set with the channel's chat beside it (<html> has tv-out);
+       "bigger" makes the window fill the tab (tv-in) and the address /tv/.
+       The set itself stays where it is in the page (moving it would restart
+       its videos): script.js lays it over the empty spot kept for it here. -->
+  <div id="tv-room" role="dialog" aria-modal="true" aria-label="TV">
+   <div class="tv-window">
+    <div class="tv-stage">
+      <div id="tv-room-spot" class="tv-spot"></div>
+      <div class="tv-bar">
+        <button type="button" id="tv-leave" class="tv-back">&lsaquo; main page</button>
+        <button type="button" id="tv-grow" class="tv-quiet-btn" aria-expanded="false">&#x2922; bigger</button>
+        <label class="tv-option"><input type="checkbox" id="tv-whine-on"> tube whine</label>
+      </div>
+    </div>
+    <!-- The chat of the channel the set is on (see tv/tv.js and worker.js) -->
+    <section id="chat" aria-label="Chat">
+      <header class="chat-head">
+        <span id="chat-channel">CH --</span>
+        <span id="chat-watching"></span>
+      </header>
+      <ol id="chat-log" aria-live="polite"></ol>
+      <p id="chat-note" role="status"></p>
+      <form id="chat-form" autocomplete="off">
+        <input id="chat-name" maxlength="16" placeholder="your name" aria-label="Your name" enterkeyhint="next">
+        <input id="chat-text" maxlength="200" placeholder="say something..." aria-label="Message" enterkeyhint="send">
+        <button type="submit">send</button>
+      </form>
+    </section>
+   </div>
+  </div>
 
   <footer>
     <!-- Visitor counter, filled in by script.js; stays hidden if the count can't be fetched -->
@@ -578,6 +610,7 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=41"></script>
+  <script src="/script.js?v=42"></script>
+  <script src="/tv/tv.js?v=2"></script>
 </body>
 </html>

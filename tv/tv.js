@@ -1,23 +1,32 @@
-// The TV page (tv/index.html): switching on, the settings, and the chat of
-// the channel the set is on. The set itself is run by script.js, which says
-// which channel it is on with a 'tv-channel' event (and window.tvNow).
+// The TV room: the settings and the chat of the channel the set is on, on
+// the TV's own page (tv/index.html, which also needs a first press to switch
+// on) and in the TV's window on the main page (#tv-room, open while <html>
+// has tv-out). The set itself is run by script.js, which says which channel
+// it is on with a 'tv-channel' event (and window.tvNow), and 'tv-room' when
+// that window opens or closes.
 (function () {
   var root = document.documentElement;
+  if (!document.getElementById('chat-form')) return;
+  var paged = root.classList.contains('tv-app');
+  function inRoom() { return paged || root.classList.contains('tv-out'); }
 
   // ---- Switching on: the first press anywhere (a browser lets a page play
   // sound only after one). Till then the channels get ready out of sight.
   var start = document.getElementById('tv-start');
-  function begin() {
-    if (root.classList.contains('started')) return;
-    root.classList.add('started');
-    document.dispatchEvent(new Event('entered'));
-    document.dispatchEvent(new Event('tv-start'));
+  if (start) startUp();
+  function startUp() {
+    function begin() {
+      if (root.classList.contains('started')) return;
+      root.classList.add('started');
+      document.dispatchEvent(new Event('entered'));
+      document.dispatchEvent(new Event('tv-start'));
+    }
+    start.addEventListener('click', begin);
+    window.addEventListener('keydown', function (event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!root.classList.contains('started')) { event.preventDefault(); begin(); }
+    });
   }
-  start.addEventListener('click', begin);
-  window.addEventListener('keydown', function (event) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (!root.classList.contains('started')) { event.preventDefault(); begin(); }
-  });
 
   // ---- Settings: the tube's high whine, on or off (remembered by script.js)
   var whine = document.getElementById('tv-whine-on');
@@ -113,7 +122,8 @@
   function follow(now) {
     if (!now) return;
     head.textContent = 'CH ' + (now.number < 10 ? '0' : '') + now.number + '  ' + now.name.toUpperCase();
-    if (!now.on) {
+    if (!now.on || !inRoom()) {
+      if (!room && log.children.length) return;
       room = 0;
       leave();
       log.textContent = '';
@@ -123,6 +133,7 @@
     if (now.number !== room || !socket) join(now.number);
   }
   document.addEventListener('tv-channel', function (event) { follow(event.detail); });
+  document.addEventListener('tv-room', function () { follow(window.tvNow); });
   follow(window.tvNow);
 
   form.addEventListener('submit', function (event) {
