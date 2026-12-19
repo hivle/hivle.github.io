@@ -740,6 +740,12 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    while the layer over it pushes its lines sideways into a zigzag */
 #tv.glitch #tv-static { opacity: 0.14; }
 #tv.snow #tv-static { opacity: 1; }
+/* tuning in (script.js): snow over the whole glass till the picture is
+   clean, then the snow fades out as the picture comes up through it */
+#tv.tuning #tv-static { opacity: 1; }
+#tv.tuned #tv-static { transition: opacity 0.5s ease-out; }
+#tv.tuned #tv-frame iframe.live { animation: tv-tune-in 0.5s ease-out; }
+@keyframes tv-tune-in { from { opacity: 0; } to { opacity: 1; } }
 #tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* over the picture: scan lines and the red-green-blue stripes of the tube
    (::before), and a shine on the glass and dark corners (::after), with a

@@ -2041,6 +2041,35 @@ var leftDock = (function () {
     clearTimeout(osdTimer);
     if (!stay && !(on && !box.classList.contains('lit'))) osdTimer = setTimeout(function () { osd.textContent = ''; }, 2500 + Math.max(0, warmUntil - Date.now()));
   }
+  // Tuning in: while the channel on isn't showing yet (just flipped to,
+  // and YouTube's button still clearing, or loading from nothing), the glass
+  // shows snow and hisses, as an old set did until it locked on to a
+  // station, rather than staying dark. Once the picture is clean the snow
+  // fades out as the picture comes up through it. (Not for a wait of under a tenth of a second,
+  // nor while the set is still warming up, nor on the empty channel, which
+  // has snow of its own.)
+  var tuningSince = 0;
+  setInterval(function () {
+    var waiting = on && box.classList.contains('lit') && !box.classList.contains('snow') && !!onAir &&
+      !onAir.classList.contains('live') && !rewinding && !document.hidden;
+    if (waiting) {
+      if (!tuningSince) tuningSince = Date.now();
+      if (Date.now() - tuningSince >= 100 && !box.classList.contains('tuning')) {
+        box.classList.remove('tuned');
+        box.classList.add('tuning');
+        hissOn(true);
+        grain(true);
+      }
+      return;
+    }
+    tuningSince = 0;
+    if (!box.classList.contains('tuning')) return;
+    box.classList.remove('tuning');
+    if (!box.classList.contains('snow')) { hissOn(false); grain(false); }
+    if (!on) return;
+    box.classList.add('tuned');                 // (the snow fading out: see style.css)
+    setTimeout(function () { box.classList.remove('tuned'); }, 700);
+  }, 50);
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
     box.classList.toggle('snow', yes);
     hissOn(yes);
