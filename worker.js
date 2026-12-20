@@ -442,9 +442,32 @@ export class ChatRoom extends DurableObject {
     await this.ctx.storage.put('log', log.slice(-KEEP));
     this.everyone({ type: 'message', message });
     // (one of them may answer, unless this visitor has had their share lately)
-    const address = this.ctx.getTags(ws)[0] || 'unknown';
-    const asked = ((await this.ctx.storage.get('asked:' + address)) || []).filter((t) => now - t < 600000);
-    if (asked.length < PER_VISITOR) this.ctx.waitUntil(this.answer(message.text, address, asked));
+    const visitor = await this.visitorKey(this.ctx.getTags(ws)[0] || 'unknown');
+    const asked = (await this.askedLately(now))[visitor] || [];
+    if (asked.length < PER_VISITOR) this.ctx.waitUntil(this.answer(message.text, visitor, asked));
+  }
+  // How many answers each visitor has had lately (see PER_VISITOR). No
+  // address is kept for it: each goes by a scrambled form of theirs (which
+  // can't be turned back into it), and a count is dropped once it is ten
+  // minutes old. (The addresses an earlier version kept are deleted.)
+  async visitorKey(address) {
+    let salt = await this.ctx.storage.get('salt');
+    if (!salt) { salt = crypto.randomUUID(); await this.ctx.storage.put('salt', salt); }
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + address));
+    return [...new Uint8Array(hash).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async askedLately(now) {
+    if (!this.swept) {
+      this.swept = true;
+      const old = await this.ctx.storage.list({ prefix: 'asked:' });
+      for (let keys = [...old.keys()]; keys.length; keys = keys.slice(100)) await this.ctx.storage.delete(keys.slice(0, 100));
+    }
+    const all = (await this.ctx.storage.get('asked')) || {}, out = {};
+    for (const [key, times] of Object.entries(all)) {
+      const recent = times.filter((t) => now - t < 600000);
+      if (recent.length) out[key] = recent;
+    }
+    return out;
   }
 
   // ---- What the TV is showing, as told by those watching (all see the same,
@@ -496,8 +519,9 @@ export class ChatRoom extends DurableObject {
     if (!here.length || (!named && Math.random() > ANSWER)) return;
     const tried = await this.character(named || (await this.nextUp(here)), 'reply');
     if (tried) {
-      asked.push(Date.now());
-      await this.ctx.storage.put('asked:' + address, asked);
+      const all = await this.askedLately(Date.now());
+      all[address] = [...(all[address] || []), Date.now()];
+      await this.ctx.storage.put('asked', all);
     }
   }
   // one of those here, not the one who spoke last if there's a choice
