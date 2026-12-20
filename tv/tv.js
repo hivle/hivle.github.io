@@ -74,10 +74,39 @@
     who.className = 'who';
     who.textContent = m.name;
     line.appendChild(who);
+    if (m.bot) {                          // one of the channel's made-up regulars (worker.js)
+      var tag = document.createElement('span');
+      tag.className = 'bot-tag';
+      tag.textContent = 'character';
+      tag.title = 'An AI character who hangs out in this chat';
+      line.insertBefore(tag, who);        // ([CHARACTER] Gus: ...)
+      line.classList.add('bot');
+      typing(m.name, true);
+    }
     line.appendChild(document.createTextNode(m.text));
-    if (m.name === name) line.classList.add('mine');
+    if (m.name === name && !m.bot) line.classList.add('mine');
     line.title = new Date(m.at).toLocaleTimeString();
     add(line);
+  }
+  // "Gus is typing...", while a character writes
+  function typing(who, done) {
+    [].forEach.call(log.querySelectorAll('.typing'), function (l) { if (l.dataset.who === who) l.remove(); });
+    if (done) return;
+    var line = document.createElement('li');
+    line.className = 'quiet typing';
+    line.dataset.who = who;
+    line.textContent = who + ' is typing...';
+    add(line);
+  }
+  // what's on, told to the room when it changes (for the characters)
+  var toldOn = '', onTimer = null;
+  function tellOn() {
+    var on = window.tvWhatsOn && window.tvWhatsOn();
+    if (!on || !on.video || !socket || socket.readyState !== 1) return;
+    var key = on.video + (on.advert ? '+' : '');
+    if (key === toldOn) return;
+    toldOn = key;
+    socket.send(JSON.stringify({ type: 'now', video: on.video, advert: on.advert }));
   }
   function tell(text) {                   // a short note under the chat (a refusal, say)
     note.textContent = text;
@@ -88,6 +117,7 @@
 
   function leave() {
     clearTimeout(retryTimer);
+    clearInterval(onTimer);
     if (socket) { socket.onclose = null; socket.close(); socket = null; }
     watching.textContent = '';
   }
@@ -107,7 +137,12 @@
         if (!word.log.length) say('No one has said anything on this channel yet.');
         count(word.watching);
         log.scrollTop = log.scrollHeight;
+        toldOn = '';
+        tellOn();
+        clearInterval(onTimer);
+        onTimer = setInterval(tellOn, 15000);
       } else if (word.type === 'message') message(word.message);
+      else if (word.type === 'typing') typing(word.name, word.done);
       else if (word.type === 'watching') count(word.watching);
       else if (word.type === 'refused') tell(word.why);
     };

@@ -79,6 +79,22 @@ html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
 #chat-log .who::after { content: ": "; color: var(--dim); }
 #chat-log .mine .who { color: #b6ff3b; }
 #chat-log .quiet { color: var(--dim); font-style: italic; }
+#chat-log .bot-tag {                      /* on a character's messages */
+  display: inline-block;
+  margin: 0 6px 0 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  color: #000;
+  background: var(--dim);
+  border-radius: 2px;
+}
+#chat-log .bot .who { color: #7dffb0; }
+#chat-log .typing { animation: chat-typing 1.2s ease-in-out infinite; }
+@keyframes chat-typing { 50% { opacity: 0.45; } }
 #chat-note { margin: 0; min-height: 0; padding: 0 12px; font-size: 12px; color: #ff6b5e; }
 #chat-note:not(:empty) { padding: 4px 12px; }
 #chat-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--dark); }

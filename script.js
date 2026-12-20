@@ -2141,17 +2141,30 @@ var leftDock = (function () {
   function whineOff() { try { return localStorage.getItem('tvWhine') === 'off'; } catch (e) { return false; } }
   document.addEventListener('tv-whine', function (event) {
     try { localStorage.setItem('tvWhine', event.detail ? 'on' : 'off'); } catch (e) {}
-    if (event.detail) { if (on && !whine) whineUp(0.6); return; }   // (turned back on with the set on: it comes back)
+    if (event.detail) { if (on && !whine) whineUp(0); return; }     // (turned back on with the set on: straight back, steady)
     whineStop();
   });
   // The thin whistle old sets make: it climbs in pitch as the tube gets
   // going (rise: seconds; quicker if it is still warm), then stays, faint.
+  // Only the first time the set comes on: after that (and when the whine is
+  // switched back on) it is just the steady whistle, fading in.
+  var whined = false;
   function whineUp(rise) {
     if (whineOff() || !sound()) return;
     whineStop();
     var now = audio.currentTime;
     whine = audio.createOscillator();
     whineGain = audio.createGain();
+    if (whined || !rise) {
+      whine.frequency.setValueAtTime(15625, now);
+      whineGain.gain.setValueAtTime(0.0001, now);
+      whineGain.gain.exponentialRampToValueAtTime(0.005, now + 0.4);
+      whine.connect(whineGain);
+      whineGain.connect(audio.destination);
+      whine.start(now);
+      return;
+    }
+    whined = true;
     whine.frequency.setValueAtTime(1800, now);
     whine.frequency.exponentialRampToValueAtTime(15625, now + rise);
     whineGain.gain.setValueAtTime(0.0001, now);
@@ -3318,6 +3331,14 @@ var leftDock = (function () {
     window.tvNow = { number: channel + 1, name: CHANNELS[channel][0], on: on };   // (for a script loaded after this one)
     document.dispatchEvent(new CustomEvent('tv-channel', { detail: window.tvNow }));
   }
+  // What the set is showing just now, for the chat's characters (tv/tv.js):
+  // { video, advert }, or null while it is off or on an empty channel
+  var ADVERTS = KIDS_ADS.concat(TEEN_ADS);
+  window.tvWhatsOn = function () {
+    if (!on || !CHANNELS.length || !CHANNELS[channel][1].length) return null;
+    var link = CHANNELS[channel][1][onNow().i];
+    return { video: videoId(link), advert: ADVERTS.indexOf(link) >= 0 };
+  };
   var backTimer = null;
   document.addEventListener('visibilitychange', function () {
     // (out of sight the other channels are let go; back on the page they
@@ -3567,11 +3588,41 @@ var leftDock = (function () {
     el.style.opacity = '';
     setTimeout(function () { if (!el.style.transform) el.style.transition = ''; }, secs * 1000 + 50);
   }
+  // the little set in the corner swells into the TV and fades as the TV
+  // grows out of it (a copy of it does: the real one waits, hidden, for the
+  // TV to come back to it)
+  function morph(to) {
+    if (!logo || !logo.animate) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var from = logo.getBoundingClientRect();
+    if (!from.width || !to.width) return;
+    var ghost = logo.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.removeAttribute('href');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.className = 'tv-logo-ghost';
+    ghost.style.left = from.left + 'px';
+    ghost.style.top = from.top + 'px';
+    ghost.style.width = from.width + 'px';
+    ghost.style.height = from.height + 'px';
+    document.body.appendChild(ghost);
+    var k = Math.min(to.width / from.width, to.height / from.height);
+    var dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    var dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    var glide = ghost.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: 'translate(' + (dx * 0.35).toFixed(1) + 'px, ' + (dy * 0.35).toFixed(1) + 'px) scale(' + (1 + (k - 1) * 0.3).toFixed(3) + ')', opacity: 0.9, offset: 0.3 },
+      { transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')', opacity: 0 }
+    ], { duration: 700, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' });
+    glide.onfinish = glide.oncancel = function () { ghost.remove(); };
+    setTimeout(function () { ghost.remove(); }, 1200);
+  }
   function mode() { return root.classList.contains('tv-in') ? 'big' : root.classList.contains('tv-out') ? 'small' : ''; }
   // to: 'small' or 'big'
   // the page behind is out of reach while the window is up (Tab stays in it)
   function shut(yes) {
     [].forEach.call(document.querySelectorAll('main, footer, #radio, #tv-logo, #lock-again'), function (el) { el.inert = yes; });
+    if (logo) logo.inert = yes || root.classList.contains('tv-out');   // (the little set is the TV now)
   }
   function goTo(to) {
     if (app || !room) return;
@@ -3602,6 +3653,11 @@ var leftDock = (function () {
     grow.textContent = to === 'big' ? '\u2921 smaller' : '\u2922 bigger';
     document.getElementById('tv-leave').textContent = to === 'big' ? '\u2039 main page' : '\u2715 close';
     place();
+    if (fresh) {                        // (where the set is laid out, to swell the little one to)
+      set.style.transition = 'none';
+      set.style.transform = 'none';
+      morph(set.getBoundingClientRect());
+    }
     fly(set, from, fresh ? 0.7 : 0.55, fresh);
     if (fresh) fly(chat, from, 0.75, true);
     else fly(chat, chatFrom, 0.55);
@@ -3619,7 +3675,15 @@ var leftDock = (function () {
     root.classList.add('tv-leaving');               // (the backdrop fades as it goes)
     document.dispatchEvent(new Event('tv-room'));
     if (!logo || box.hidden) { retire(); return; }
+    if (!root.classList.contains('tv-in')) logo.inert = false;   // (the little set is back: it can be pressed again)
+    // (where the little set will be once it has shrunk back from the size it
+    // was hidden at)
+    logo.style.transition = 'none';
+    logo.style.transform = 'none';
     var to = logo.getBoundingClientRect();
+    logo.style.transform = '';
+    void logo.offsetWidth;
+    logo.style.transition = '';
     [set, chat].forEach(function (el) {
       // (measured where it is laid out, not where a glide still under way
       // draws it; it carries on from where it is drawn)
@@ -3729,12 +3793,13 @@ var leftDock = (function () {
     if (done) return;
     done = true;
     if (withSound) document.dispatchEvent(new Event('tv-start'));
-    gate.classList.add('leaving');
+    gate.classList.remove('arriving');
+    gate.classList.add('leaving');      // (it shrinks to a line and goes out, like an old screen: see style.css)
     document.removeEventListener('keydown', onKey);
     leaveTimer = setTimeout(function () {
       root.classList.remove('gated');   // (the screen is kept, hidden, should the page be locked again)
       document.dispatchEvent(new Event('entered'));
-    }, 450);
+    }, 650);
   }
   function onKey(event) {
     if (locked()) return;               // (the password is being typed)
@@ -3754,7 +3819,7 @@ var leftDock = (function () {
   var form = document.getElementById('gate-lock');
   var pass = document.getElementById('gate-pass');
   var ask = document.getElementById('gate-ask');
-  var trying = false, askTimer = null;
+  var trying = false, askTimer = null, grantTimer = null;
   function locked() { return root.classList.contains('locked'); }
   function tryPassword(withSound) {
     if (trying) return;
@@ -3767,9 +3832,18 @@ var leftDock = (function () {
       trying = false;
       if (code !== lock) { wrong(); return; }
       try { localStorage.setItem('siteKey', lock); } catch (e) {}
-      root.classList.remove('locked');
-      document.dispatchEvent(new Event('unlocked'));
-      enter(withSound);
+      // "access granted" glows a moment, then the screen goes out over the page
+      trying = true;                    // (nothing more to try meanwhile)
+      say('access granted');
+      ask.classList.add('granted');
+      pass.blur();
+      grantTimer = setTimeout(function () {
+        trying = false;
+        ask.classList.remove('granted');
+        root.classList.remove('locked');
+        document.dispatchEvent(new Event('unlocked'));
+        enter(withSound);
+      }, 600);
     }, function () { trying = false; wrong(); });
   }
   function say(text, bad) {
@@ -3800,8 +3874,9 @@ var leftDock = (function () {
     pass.value = '';
     say('password');
     root.classList.add('gated', 'locked');
-    void gate.offsetWidth;              // (seen see-through first, so that it fades in)
     gate.classList.remove('leaving');
+    gate.classList.add('arriving');     // (it comes on like an old screen: a line that opens out; see style.css)
+    setTimeout(function () { gate.classList.remove('arriving'); }, 800);
     document.addEventListener('keydown', onKey);
     document.dispatchEvent(new Event('locked'));
     pass.focus();

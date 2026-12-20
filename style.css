@@ -125,14 +125,14 @@ section + section { margin-top: 72px; }
 @media (forced-colors: active) {     /* high contrast: glow is gone, so underline it */
   .tabs a[aria-selected="true"] { border-width: 3px; border-color: Highlight; text-decoration: underline; }
 }
-/* The tabs float at the bottom of the window, in the middle, in easy reach
-   (the radio is at the bottom left, the TV's set at the bottom right) */
+/* The tabs float low on the left of the window, side by side, in easy
+   reach of a thumb or the mouse (the radio sits under them, at the bottom
+   left; the TV's set is at the bottom right). */
 .js .tabs {
   position: fixed;
   z-index: 35;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
+  left: 16px;
+  bottom: 76px;
   flex-wrap: nowrap;
   gap: 8px;
   margin: 0;
@@ -143,10 +143,10 @@ section + section { margin-top: 72px; }
 }
 .tabs a { white-space: nowrap; transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
 .tabs a[aria-selected="true"] { transform: translateY(-2px); }
-.js body { padding-bottom: 70px; }        /* (so the end of the page isn't under them) */
+.js body { padding-bottom: 130px; }       /* (so the end of the page isn't under them and the radio) */
 @media (max-width: 480px) {
   .tabs a { padding: 9px 11px; font-size: 13px; letter-spacing: 0.08em; }
-  .js .tabs { gap: 6px; padding: 5px; bottom: 12px; }
+  .js .tabs { gap: 6px; padding: 5px; left: 10px; bottom: 72px; }
 }
 /* Switching tabs (script.js): the cards break up into letters that scatter
    and fly over into the other section's cards, which form under them, the
@@ -448,9 +448,42 @@ footer .ico { width: 28px; height: 28px; display: block; }
   text-align: center;
   background: rgba(0, 0, 0, 0.9);
   cursor: pointer;
-  transition: opacity 0.45s;
 }
-.js.gated #gate.leaving { opacity: 0; pointer-events: none; }
+/* Let in, the screen goes out like an old TV: it squeezes into a bright line
+   across the middle, the line into a dot, and it is gone (script.js, enter);
+   locked again, it comes on the other way, a line opening out (.arriving). */
+.js.gated #gate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #c8ffd8;
+  opacity: 0;
+  pointer-events: none;
+}
+.js.gated #gate.leaving { pointer-events: none; animation: gate-off 0.6s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+.js.gated #gate.leaving::after { animation: gate-flash-off 0.6s ease-in forwards; }
+.js.gated #gate.arriving { animation: gate-on 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.js.gated #gate.arriving::after { animation: gate-flash-on 0.7s ease-out both; }
+@keyframes gate-off {
+  0% { clip-path: inset(0 0 0 0); }
+  60% { clip-path: inset(calc(50% - 2px) 0 calc(50% - 2px) 0); }
+  85% { clip-path: inset(calc(50% - 1px) 48% calc(50% - 1px) 48%); opacity: 1; }
+  100% { clip-path: inset(50% 50% 50% 50%); opacity: 0; }
+}
+@keyframes gate-flash-off { 0% { opacity: 0; } 55%, 100% { opacity: 0.95; } }
+@keyframes gate-on {
+  0% { clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50%); }
+  25% { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes gate-flash-on { 0%, 25% { opacity: 0.95; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .js.gated #gate.leaving, .js.gated #gate.arriving, .js.gated #gate.leaving::after, .js.gated #gate.arriving::after { animation: none; }
+  .js.gated #gate.leaving { opacity: 0; }
+}
+#gate-ask.granted { color: #c8ffd8; text-shadow: 0 0 10px #00ff41, 0 0 26px #00ff41; animation: granted 0.3s steps(2) 2; }
+#gate-ask.granted::after { content: ""; }
+@keyframes granted { 50% { opacity: 0.4; } }
 /* "press a key" or "tap", whichever this device has (the /tv/ page) */
 .with-touch { display: none; }
 @media (hover: none) {
@@ -509,9 +542,9 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #gate-pass:focus { border-bottom-color: var(--dim); }
 #gate-lock.shake { animation: shake 0.35s; }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-.js.locked main, .js.locked footer, .js.locked aside { visibility: hidden; }
+.js.locked main, .js.locked footer, .js.locked aside { visibility: hidden; pointer-events: none; }
 /* (locked again from the page: it goes once the screen has faded in over it) */
-.js.locked main, .js.locked footer, .js.locked #radio { transition: visibility 0s 0.45s; }
+.js.locked main, .js.locked footer, .js.locked #radio { transition: visibility 0s 0.7s; }
 html[data-lock]:not([data-lock=""]):not(.js) main,
 html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 
@@ -520,7 +553,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   position: fixed;
   left: 0;
   top: 80vh;      /* script.js sets the real spot */
-  z-index: 30;
+  z-index: 36;    /* (over the tabs, should it be dragged up to them) */
   font: 12px/1.2 var(--mono);
 }
 #radio[hidden] { display: none; }
@@ -974,8 +1007,19 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 html.tv-out #tv-room { visibility: visible; opacity: 1; transition: opacity 0.3s; }
 html.tv-in { overflow: hidden; }
 #tv-logo { transition: transform 0.2s ease-out, opacity 0.3s; }
-html.tv-in:not(.tv-leaving) #tv-logo { opacity: 0; pointer-events: none; }
-html.tv-out:not(.tv-in) #tv-logo { filter: drop-shadow(0 0 6px #00ff41) drop-shadow(0 0 18px rgba(0, 255, 65, 0.7)); }
+/* the little set turns into the TV (script.js, morph), and is back when it is put away */
+html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; transform: scale(1.8); pointer-events: none; animation: none; transition: transform 0.45s ease-out, opacity 0.3s ease-out; }
+.tv-logo-ghost {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  padding: 4px;
+  color: var(--green);
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 6px #00ff41) drop-shadow(0 0 18px rgba(0, 255, 65, 0.8));
+}
+.tv-logo-ghost svg { display: block; width: 100%; height: 100%; }
 .tv-spot { flex: none; }
 .tv-window {
   position: relative;      /* (script.js places the set from its offsets) */

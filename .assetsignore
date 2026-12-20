@@ -9,3 +9,8 @@ CNAME
 README.md
 TODO.md
 worker.js
+package.json
+package-lock.json
+characters.js
+.dev.vars
+.gitignore

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "The Worker's one dependency: Anthropic's SDK, for the TV chat's characters (characters.js).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  }
+}
