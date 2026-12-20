@@ -2359,10 +2359,17 @@ var leftDock = (function () {
     gain.connect(audio.destination);
     click.start(when);
   }
-  function clunk() {                                // the power switch: "ka-chunk", its catch and then the switch closing
-    burst(0, 0.012, 'bandpass', 2800, 0.5);
-    burst(0.05, 0.06, 'lowpass', 1100, 0.55);
-    tone('sine', 170, 60, 0.16, 0.4, 0.05);         // (the cabinet knocking back)
+  // The power switch of an old set: one loud, hard "CLACK" as the latch
+  // snaps over (a sharp crack, the knock of the plastic, the cabinet
+  // thumping back), and a smaller click just after as the relay closes.
+  function clunk() {
+    burst(0, 0.006, 'highpass', 1800, 1);             // the crack
+    burst(0, 0.045, 'bandpass', 950, 1);              // the knock
+    burst(0.004, 0.02, 'bandpass', 2600, 0.6);
+    tone('sine', 230, 55, 0.13, 0.85, 0);             // the cabinet thumping back
+    tone('triangle', 420, 160, 0.05, 0.3, 0);
+    burst(0.085, 0.01, 'bandpass', 2200, 0.35);       // the relay
+    tone('sine', 150, 70, 0.06, 0.25, 0.085);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
@@ -2440,7 +2447,7 @@ var leftDock = (function () {
     var bounce = audio.createOscillator(), out = audio.createGain(), shake = audio.createGain();
     bounce.frequency.setValueAtTime(11, now);
     bounce.frequency.linearRampToValueAtTime(6, end);
-    out.gain.value = 0.3 * strength;
+    out.gain.value = 0.1 * strength;            // (faint: under the hum, not the main sound)
     shake.gain.setValueAtTime(0.1 * strength, now);    // (the loudness bouncing with it, less and less)
     shake.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
     bounce.connect(shake);
@@ -2738,7 +2745,7 @@ var leftDock = (function () {
       if (!box.classList.contains('tuning') && !box.classList.contains('snow')) { hissOn(false); grain(false); }
     }, TUNE_IN + 100);
   }, 50);
-  var TUNE_IN = 1600, tunedTimer = null;
+  var TUNE_IN = 1400, tunedTimer = null;
   // (snow is still wanted while a channel tunes in, or its snow clears)
   function snowy() { return ['snow', 'tuning', 'tuned'].some(function (c) { return box.classList.contains(c); }); }
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
@@ -2829,7 +2836,7 @@ var leftDock = (function () {
       // its own: a light snow all over, thick along the tear, and a few
       // lines lost to it altogether.
       var out = sheet.data, cut = (0.3 + 0.7 * left) * 256, o = 0;
-      var strength = 255 * Math.pow(left, 0.6), tint = 0.5 * Math.max(left, fz);
+      var strength = 215 * Math.pow(left, 0.8), tint = Math.max(0.08 * left, 0.3 * fz);   // (the snow itself is all but grey)
       for (var yy = 0; yy < h; yy++) {
         var row = (y + yy) * w, rowCut = 0, rowA = 0;
         if (fz) {
@@ -3153,7 +3160,7 @@ var leftDock = (function () {
   // The next video takes over this many seconds before the one on ends: the
   // moment it takes to go back to its start and be seen playing from there
   // (the one ending plays on meanwhile: see swapIn).
-  var TAKE_OVER = 3;
+  var TAKE_OVER = 0.6;
   var CLEAR = 2;             // seconds it plays on from its start, out of sight, before its picture comes (see swapIn)
   var rewinding = null;      // { frame, old, next, timer }: a next video just taken over, not yet seen at its start (see swapIn)
   function rewound() {                  // it is: up comes its picture and sound, and the one before goes
@@ -3190,7 +3197,13 @@ var leftDock = (function () {
     mustMove = false;
     liveT = -Infinity;
     liveMovedAt = ready ? Date.now() : 0;
-    post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+    // Seamless, when it can be: sent back to its start a few seconds ago,
+    // out of sight (see the messages below), it has been playing on from
+    // there since, long enough for anything YouTube put over it to have
+    // gone. So it just comes on as the one before ends: no jump back now,
+    // nothing to wait for, no snow. (It is seen from a few seconds in.)
+    var straight = ready && !!next.rewound;
+    if (!straight) post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     // It has been playing out of sight, silent, for a while, so it is sent
     // back to its start, and its picture and sound come on once it is seen
@@ -3203,9 +3216,9 @@ var leftDock = (function () {
     // snow covering the wait.
     next.frame.className = '';
     var holding = false;
-    if (ready && old) {
+    if (ready && old && !straight) {
       dropOld();
-      rewinding = { frame: next.frame, old: old, next: next, timer: setTimeout(notRewound, TAKE_OVER * 1000 - 150) };
+      rewinding = { frame: next.frame, old: old, next: next, timer: setTimeout(notRewound, 2850) };
       old = null;
       holding = true;
     } else if (ready) next.frame.className = 'live';
@@ -3594,7 +3607,7 @@ var leftDock = (function () {
       if (state === 1 && typeof info.currentTime === 'number' && Date.now() - changedAt > 3000) {
         var shown = frame.classList.contains('live') && !document.hidden;
         if (Date.now() - stepFixAt > (shown ? 20000 : 3000 * (1 + Math.min(stepFixes, 10)))) {
-          if (inStep(channel, item, info.currentTime, shown ? 3 : 1)) stepFixes = 0;
+          if (inStep(channel, item, info.currentTime, shown ? 4.5 : 1)) stepFixes = 0;   // (a video just come on is a few seconds in already: see swapIn)
           else { keepStep(); return; }
         }
       }
@@ -3612,7 +3625,7 @@ var leftDock = (function () {
         // swapIn. Should that first jump back have it load for a moment,
         // with YouTube's button over it, that clears out of sight: it counts
         // as just started from there.)
-        if (left < TAKE_OVER + 3.3 && standby && standby.state === 1 && !standby.rewound) {
+        if (left < TAKE_OVER + 3 && standby && standby.state === 1 && !standby.rewound) {
           standby.rewound = true;
           standby.readyAt = Date.now();
           post(standby.frame, { event: 'command', func: 'seekTo', args: [0, true] });
