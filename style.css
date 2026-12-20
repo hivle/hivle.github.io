@@ -887,18 +887,31 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.glitch #tv-static { opacity: 0.14; }
 #tv.snow #tv-static { opacity: 1; }
 /* tuning in (script.js): snow over the whole glass till the picture is
-   clean; then the station locks in, as on a real set: the picture comes up
-   weak (washed out, grey, faint) under the snow, mixed into it (hard-light:
-   a speck lighter than mid-grey lightens the picture under it, a darker one
-   darkens it), and grows stronger as the snow thins out, unsteadily, the
-   signal wavering a little on the way, till only the picture is left */
-#tv.tuning #tv-static { opacity: 1; }
-#tv.tuned #tv-static { mix-blend-mode: hard-light; animation: tv-tune-in 1.6s linear both; }
+   clean; then the station locks in, as on a real set: the snow breaks up,
+   fewer and fewer specks left (script.js), and the picture shows through
+   the gaps, weak at first (washed out, grey, faint) and stronger as the
+   snow thins out, unsteadily, the signal wavering on the way, till only
+   the picture is left */
+#tv.tuning #tv-static, #tv.tuned #tv-static { opacity: 1; }   /* (it thins out speck by speck: script.js) */
 #tv.tuned #tv-frame iframe.live { animation: tv-signal 1.6s ease-out both; }
-@keyframes tv-tune-in {
-  0% { opacity: 1; } 14% { opacity: 0.96; } 22% { opacity: 0.8; } 28% { opacity: 0.9; }
-  40% { opacity: 0.66; } 47% { opacity: 0.76; } 60% { opacity: 0.46; } 66% { opacity: 0.54; }
-  80% { opacity: 0.24; } 88% { opacity: 0.12; } 100% { opacity: 0; }
+/* and while it locks in, the picture wobbles: the line hold catches and
+   slips (a jerk sideways, the lines leaning), the frame jumps a little up
+   and down, each time less, till it sits still */
+#tv.tuned #tv-frame { animation: tv-wobble 1.6s linear both; }
+@keyframes tv-wobble {
+  0% { transform: translate(1.8%, -2.4%) skewX(-2deg); }
+  5% { transform: translate(-1.5%, 1.4%) skewX(1.6deg); }
+  10% { transform: translate(1.2%, -0.4%) skewX(-1.2deg); }
+  16% { transform: translate(-0.6%, 0.9%) skewX(0.5deg); }
+  22% { transform: translate(1%, -0.2%) skewX(-0.9deg); }
+  30% { transform: translate(-0.5%, 0.4%) skewX(0.4deg); }
+  38% { transform: translate(0.6%, -0.5%) skewX(-0.5deg); }
+  48% { transform: translate(-0.3%, 0.1%) skewX(0.25deg); }
+  60% { transform: translate(0.25%, 0) skewX(-0.15deg); }
+  74% { transform: translate(-0.12%, 0); }
+  88% { transform: translate(0.05%, 0); }
+  100% { transform: none; }
+}
 }
 @keyframes tv-signal {
   0% { filter: contrast(0.2) brightness(1.4) saturate(0.15); }

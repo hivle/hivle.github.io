@@ -1824,7 +1824,7 @@ var leftDock = (function () {
     'oPXL4_eZ4-M': [0, 11.5, 100, 88.9], 'pLe_1SheJms': [0, 13, 100, 86.7],
     'tlrCeN81RK0': [0.2, 1.9, 100, 97.4], '2ot9eV9DybI': [1.7, 1.1, 99.6, 98.9],
     'EQ3ZK2KHUvw': [1.3, 0, 97.9, 99.4], 'HbwvnaNJVZ4': [1, 1.9, 98.5, 98.1],
-    'QIW4HMl81hw': [1.9, 0.3, 99.4, 100], 'hmmPMGSSZS0': [5.4, 12.5, 85, 87.5],
+    'QIW4HMl81hw': [1.9, 0.3, 99.4, 100],
     'jwAjPl1Q8Rk': [21.2, 12.2, 78.7, 87.8], 'o_sWgRm8FXw': [1.9, 1.4, 97.9, 96.7],
     '0vyImqK1Z0o': [1.7, 1.4, 99.8, 100], 'HN89ZrnHFeM': [13.8, 0, 86.3, 100],
     'J4me9DbDmv4': [0, 5.6, 100, 99.2], 'PaogWNWJEHo': [0, 5.6, 100, 94.4], 'V1zdaC14Ok0': [11.3, 0, 89, 100],
@@ -2373,6 +2373,11 @@ var leftDock = (function () {
     if (waiting) {
       if (!tuningSince) tuningSince = Date.now();
       if (Date.now() - tuningSince >= 100 && !box.classList.contains('tuning')) {
+        // (flipped again while the snow was still clearing: it thickens back
+        // up from where it had got to, rather than jumping, and keeps moving)
+        thickFrom = box.classList.contains('tuned') ? thinning(performance.now()) : 1;
+        thickAt = performance.now();
+        clearTimeout(tunedTimer);
         box.classList.remove('tuned');
         box.classList.add('tuning');
         hissOn(true);
@@ -2389,6 +2394,7 @@ var leftDock = (function () {
     // mixed into it and moving, thinning out till only the picture is left
     // (see style.css); the hiss dies away with it.
     box.classList.add('tuned');
+    tunedAt = performance.now();
     if (hiss && hissGain && audio) {
       var at = audio.currentTime;
       hissGain.gain.cancelScheduledValues(at);
@@ -2402,8 +2408,13 @@ var leftDock = (function () {
     }, TUNE_IN + 100);
   }, 50);
   var TUNE_IN = 1600, tunedTimer = null;
+  // (snow is still wanted while a channel tunes in, or its snow clears)
+  function snowy() { return ['snow', 'tuning', 'tuned'].some(function (c) { return box.classList.contains(c); }); }
   function snowOn(yes) {                // "snow": the picture and hiss of an empty channel
+    var was = snowy();
     box.classList.toggle('snow', yes);
+    if (!yes && snowy()) return;        // a flip while tuning in: the snow keeps moving and hissing
+    if (yes && was && hiss) { grain(true); return; }
     hissOn(yes);
     grain(yes);
     if (yes) lightUp();
@@ -2413,23 +2424,50 @@ var leftDock = (function () {
   // little in brightness, and all of it changes 50 or 60 times a second. A
   // tall strip of it is made once; each frame shows a different piece of
   // the strip, which costs next to nothing and never seems to repeat.
-  var film = null, snowFrame = 0, lastSnow = 0;
+  // As a station locks in, the snow doesn't dim: it breaks up. Fewer and
+  // fewer specks are left, short gaps along the lines at first, through
+  // which the picture shows, till only the picture is left. For that each
+  // speck of the strip has a rank too (grey: its brightness): a frame
+  // keeps only the specks ranked below how much snow is left (see thinning).
+  var film = null, grey = null, rank = null, sheet = null, snowFrame = 0, lastSnow = 0;
   function makeFilm() {
     var width = snow.width;
     film = document.createElement('canvas');
     film.width = width;
     film.height = snow.height * 4;
+    grey = new Uint8ClampedArray(width * film.height);
+    rank = new Uint8ClampedArray(width * film.height);
     var ink = film.getContext('2d'), dots = ink.createImageData(width, film.height), data = dots.data;
     for (var y = 0; y < film.height; y++) {
       var line = (Math.random() + Math.random() - 1) * 14, streak = 0;
+      var clear = Math.random() * 60 - 30, hold = 0, r = 0;   // (some lines clear sooner than others)
       for (var x = 0; x < width; x++) {
         streak = streak * 0.5 + Math.random() + Math.random() + Math.random() - 1.5;
         var at = (y * width + x) * 4;
-        data[at] = data[at + 1] = data[at + 2] = 128 + line + streak * 120;   // (kept within 0-255 by the array)
+        data[at] = data[at + 1] = data[at + 2] = grey[y * width + x] = 128 + line + streak * 120;   // (kept within 0-255 by the array)
         data[at + 3] = 255;
+        if (hold-- <= 0) { r = Math.random() * 225 + 15 + clear; hold = Math.random() * 4 | 0; }   // (gaps a few dots long)
+        rank[y * width + x] = r;
       }
     }
     ink.putImageData(dots, 0, 0);
+  }
+  // how much of the snow is left while the picture locks in (1: all of it):
+  // it thins out unsteadily, the signal wavering on the way
+  var THIN = [[0, 1], [0.14, 0.9], [0.22, 0.72], [0.28, 0.82], [0.4, 0.58], [0.47, 0.68], [0.6, 0.4], [0.66, 0.48], [0.8, 0.2], [0.88, 0.1], [1, 0]];
+  var tunedAt = 0, thickFrom = 1, thickAt = 0;
+  function thinning(now) {
+    if (box.classList.contains('tuned')) {
+      var k = (now - tunedAt) / TUNE_IN;
+      if (k >= 1) return 0;
+      for (var i = 1; i < THIN.length; i++) {
+        if (k <= THIN[i][0]) { var a = THIN[i - 1], b = THIN[i]; return a[1] + (b[1] - a[1]) * (k - a[0]) / (b[0] - a[0]); }
+      }
+      return 0;
+    }
+    // (flipped again while it was clearing: it thickens back up quickly)
+    var t = (now - thickAt) / 200;
+    return t >= 1 ? 1 : thickFrom + (1 - thickFrom) * Math.max(0, t);
   }
   function grain(yes) {                 // keep the snow moving (it only shows when the styles say so)
     cancelAnimationFrame(snowFrame);
@@ -2442,8 +2480,23 @@ var leftDock = (function () {
       if (time - lastSnow < 15) return;          // no more than about 60 times a second
       lastSnow = time;
       var w = snow.width, h = snow.height, x = Math.random() * w | 0, y = Math.random() * (film.height - h) | 0;
-      pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
-      if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
+      var left = thinning(time);
+      if (left >= 1) {
+        pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
+        if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
+        return;
+      }
+      if (!sheet || sheet.width !== w) sheet = pen.createImageData(w, h);
+      var out = sheet.data, cut = left * 256, o = 0;
+      for (var yy = 0; yy < h; yy++) {
+        var row = (y + yy) * w;
+        for (var xx = 0; xx < w; xx++, o += 4) {
+          var i = row + (xx + x < w ? xx + x : xx + x - w);
+          out[o] = out[o + 1] = out[o + 2] = grey[i];
+          out[o + 3] = rank[i] < cut ? 255 : 0;
+        }
+      }
+      pen.putImageData(sheet, 0, 0);
     })(performance.now());
   }
   function tell(command, value) {       // talk to the YouTube player on now
@@ -2566,7 +2619,7 @@ var leftDock = (function () {
       if (k >= 1) {
         glitchLayer.style.backdropFilter = '';
         box.classList.remove('glitch');
-        if (!box.classList.contains('snow')) grain(false);
+        if (!snowy()) grain(false);
         return;
       }
       glitchRun = requestAnimationFrame(run);
