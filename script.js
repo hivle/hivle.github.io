@@ -2363,13 +2363,26 @@ var leftDock = (function () {
   // snaps over (a sharp crack, the knock of the plastic, the cabinet
   // thumping back), and a smaller click just after as the relay closes.
   function clunk() {
-    burst(0, 0.006, 'highpass', 1800, 1);             // the crack
-    burst(0, 0.045, 'bandpass', 950, 1);              // the knock
-    burst(0.004, 0.02, 'bandpass', 2600, 0.6);
-    tone('sine', 230, 55, 0.13, 0.85, 0);             // the cabinet thumping back
-    tone('triangle', 420, 160, 0.05, 0.3, 0);
-    burst(0.085, 0.01, 'bandpass', 2200, 0.35);       // the relay
-    tone('sine', 150, 70, 0.06, 0.25, 0.085);
+    // No sliding notes (those sound like a drum or a spring): just short
+    // knocks of noise ringing at the fixed pitches of the switch and the
+    // plastic round it, dry, over in a few hundredths of a second. The
+    // button going in, then the latch snapping over, much the louder.
+    function knock(at, loud) {
+      [[340, 5, 0.05, 1.6], [1150, 4, 0.03, 1.3], [2700, 3, 0.018, 0.9], [5200, 2, 0.008, 0.6]].forEach(function (r) {
+        var when = audio.currentTime + at, click = noise(r[2] + 0.01), ring = audio.createBiquadFilter(), gain = audio.createGain();
+        ring.type = 'bandpass';
+        ring.frequency.value = r[0];
+        ring.Q.value = r[1];
+        gain.gain.setValueAtTime(loud * r[3], when);
+        gain.gain.exponentialRampToValueAtTime(0.0001, when + r[2]);
+        click.connect(ring);
+        ring.connect(gain);
+        gain.connect(audio.destination);
+        click.start(when);
+      });
+    }
+    knock(0, 0.35);
+    knock(0.07, 1);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
@@ -2482,8 +2495,8 @@ var leftDock = (function () {
     if (event.detail) { if (on && !whine) whineUp(0); return; }     // (turned back on with the set on: straight back, steady)
     whineStop();
   });
-  // The thin whistle old sets make: it climbs in pitch as the tube gets
-  // going (rise: seconds; quicker if it is still warm), then stays, faint.
+  // The thin whistle old sets make: one steady pitch from the moment it is
+  // on (a little louder at first, over rise seconds), then stays, faint.
   // Only the first time the set comes on: after that (and when the whine is
   // switched back on) it is just the steady whistle, fading in.
   var whined = false;
@@ -2503,8 +2516,7 @@ var leftDock = (function () {
       return;
     }
     whined = true;
-    whine.frequency.setValueAtTime(1800, now);
-    whine.frequency.exponentialRampToValueAtTime(15625, now + rise);
+    whine.frequency.setValueAtTime(15625, now);     // (the same pitch from the start, as the real thing: only its loudness settles)
     whineGain.gain.setValueAtTime(0.0001, now);
     whineGain.gain.exponentialRampToValueAtTime(0.012, now + 0.06);
     whineGain.gain.exponentialRampToValueAtTime(0.008, now + rise);
@@ -2529,7 +2541,7 @@ var leftDock = (function () {
       if (cold > 0.05) degauss(cold);
       // then the static as the tube charges, while the picture starts to glow
       crackle(0.5, 1.8, Math.round(3 + 11 * cold), 0.14);
-      // The thin whistle old sets make: it climbs in pitch as the tube gets
+      // The thin whistle old sets make: one steady pitch from the moment it is
       // going (quickly if it is still warm), then stays, very faint.
       // (still warm it climbs faster, but never too fast to be heard)
       whineUp(1.6 - 0.9 * heat);
@@ -2541,9 +2553,6 @@ var leftDock = (function () {
       whineGain.gain.cancelScheduledValues(now);
       whineGain.gain.setValueAtTime(0.03, now);
       whineGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
-      whine.frequency.cancelScheduledValues(now);
-      whine.frequency.setValueAtTime(15625, now);
-      whine.frequency.exponentialRampToValueAtTime(900, now + 0.4);
       whine.stop(now + 0.45);
       whine = null;
     }
