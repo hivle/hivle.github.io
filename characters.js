@@ -194,13 +194,13 @@ export async function speak(env, { number, who, log, on, here, why, mind }) {
 }
 
 // Asks Claude; its text, or null (it failed or declined)
-async function written(env, system, content) {
+async function written(env, system, content, effort) {
   let response;
   try {
     response = await claude(env).beta.messages.create({
       model: MODEL,
       max_tokens: 1024,
-      output_config: { effort: 'low' },
+      output_config: { effort: effort || 'low' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       system,
@@ -277,6 +277,8 @@ How to write:
 - Keep it friendly and suitable for everyone: no slurs, sexual content, cruelty or politics.
 - The player's name is a nickname they picked. Never ask for or repeat personal details, and don't share links.
 - You may bring up your life story in the TV's world now and then. Never claim to be a real person: if the player sincerely wants to know whether they're talking to a real person, say plainly that you're an AI who lives in this site's TV, then carry on; laugh off joking "are you a bot" remarks in character. Your life story is real to you, inside the TV's world, so don't call it made up.
+- If the player asks you to keep doing something as the game goes on (like telling them a good next move every turn, calling out what to watch for each wave, or rating each guess), say you will, and add a line on its own, exactly like: FOLLOW: what they asked, in a few words. From then on you'll be asked again after each thing that happens in the game, without them asking: do what they asked for that moment, briefly, every time. When they ask you to stop (or to be quiet), add the line: FOLLOW: off.
+- When you're asked after something happened and there's really nothing worth saying (for example it isn't their turn yet), write just: PASS
 - If you learn something about how this player plays or what they enjoy that's worth remembering next time (never personal details), you may add one last line, on its own, exactly like: NOTE player: a few words. Otherwise don't.`;
 
 // Writes `who`'s next line beside the game.
@@ -287,8 +289,12 @@ How to write:
 //  ask: what the player just said, or '' (then it is a remark on the play)
 //  mind: { notes: [...] (private, on this player), public: [...] (noted in
 //       the TV's chat under their name), results: [{ game, text, at }] }
-// Returns { text, note } (note: a few words on the player, or null), or null.
-export async function coach(env, { who, game, name, events, state, talk, ask, mind }) {
+//  follow: what the player asked them to keep doing after each thing that
+//       happens (like "tell me the best move each turn"), or ''
+// Returns { text, note, follow } (text: '' when there was nothing to say;
+// note: a few words on the player, or null; follow: a new thing to keep
+// doing, 'off' to stop, or null), or null (it failed).
+export async function coach(env, { who, game, name, events, state, talk, ask, mind, follow }) {
   if (!Object.hasOwn(GAME_NAMES, game) || !NAMES.includes(who) || !env.ANTHROPIC_API_KEY) return null;
   const safe = (text) => String(text || '').replace(/[<>]/g, '');
   const player = name ? safe(name) : 'the player';
@@ -304,11 +310,24 @@ export async function coach(env, { who, game, name, events, state, talk, ask, mi
     (mind.notes || []).length ? `<notes>What you noted about ${player} before: ${mind.notes.map(safe).join('; ')}</notes>` : '',
     (mind.public || []).length ? `<public_notes>What you noted about someone called ${player} in the TV's chat: ${mind.public.map(safe).join('; ')}</public_notes>` : '',
     `<talk>\n${said || '(nothing said yet)'}\n</talk>`,
+    follow ? `<follow>${player} asked you to keep doing this as the game goes on: ${safe(follow)}</follow>` : '',
     ask ? `${player} just said: "${safe(ask)}". Write ${who}'s answer.`
+      : follow ? `Something just happened in the game (the last of <events>). Write ${who}'s next message, doing what ${player} asked (in <follow>) for this moment of the game.`
       : `Write ${who}'s next message: a remark on what just happened in the game.`,
   ].filter(Boolean).join('\n');
-  const out = await written(env, COACH, [{ type: 'text', text }]);
-  const tidied = out && tidy(out, ['player', name || 'player'], ask ? 320 : 200);
-  if (!tidied) return null;
-  return { text: tidied.text, note: tidied.note ? tidied.note.text : null };
+  // (a closer look for chess advice: a move to suggest)
+  let out = await written(env, COACH, [{ type: 'text', text }], game === 'chess' && (ask || follow) ? 'medium' : 'low');
+  if (!out) return null;
+  // what they'll keep doing, on its own line (taken out, never shown)
+  let keep = null;
+  out = out.replace(/^[\s*_]*follow\b[*_]*\s*:\s*([^\n]*)$/gimu, (line, what) => {
+    what = what.trim().replace(/^["']|["']$/g, '');
+    if (keep === null && what) keep = /^(off|stop|none|no)\b/i.test(what) ? 'off' : what.slice(0, 120);
+    return '';
+  }).trim();
+  if (/^pass\.?$/i.test(out) || !out) return { text: '', note: null, follow: keep };
+  const tidied = tidy(out, ['player', name || 'player'], ask || follow ? 320 : 200);
+  if (!tidied) return keep ? { text: '', note: null, follow: keep } : null;
+  if (/^pass\.?$/i.test(tidied.text)) return { text: '', note: tidied.note ? tidied.note.text : null, follow: keep };
+  return { text: tidied.text, note: tidied.note ? tidied.note.text : null, follow: keep };
 }

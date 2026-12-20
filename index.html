@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=47">
+  <link rel="stylesheet" href="/style.css?v=48">
   <link rel="stylesheet" href="/tv/tv.css?v=8">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
@@ -586,6 +586,7 @@
         <h2>Chat<span id="talk-who"></span></h2>
         <p class="talk-ais">one of the AIs from the TV keeps you company</p>
         <ol id="talk-log" aria-live="polite"></ol>
+        <p id="talk-follow" hidden><span></span> <button type="button" id="talk-stop">stop</button></p>
         <p id="talk-note" role="status"></p>
         <form id="talk-form" autocomplete="off">
           <input id="talk-input" maxlength="200" placeholder="say something, ask for a tip" aria-label="Message">
@@ -623,7 +624,7 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=48"></script>
+  <script src="/script.js?v=49"></script>
   <script src="/tv/tv.js?v=8"></script>
 </body>
 </html>

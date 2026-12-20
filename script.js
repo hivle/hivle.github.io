@@ -212,6 +212,33 @@ var leftDock = (function () {
   var talkInput = document.getElementById('talk-input');
   var talkButton = document.getElementById('player-talk-open');
   var talkGame = null, happened = [], gameState = '', lastLine = 0, talking = false, talkOff = false, remarkTimer = null, waitUntil = 0;
+  // Asked to keep at something after every move ("tell me the best move each
+  // turn"), they are asked again after each thing that happens, by
+  // themselves, till the player says stop (the server says which: following)
+  var following = false, followAgain = false, followTimer = null;
+  var queued = null;                        // (said while they were still answering: [text, line])
+  function next() {                         // after an answer: what was said meanwhile, or the next move
+    if (queued) { var q = queued; queued = null; followAgain = false; talk(q[0], q[1]); return true; }
+    return false;
+  }
+  var followLine = document.getElementById('talk-follow');
+  function setFollowing(on) {
+    following = !!on;
+    followLine.hidden = !following;
+    followLine.firstChild.textContent = (talkWho.dataset.who || 'They') + ' is on it after every move.';
+    if (!following) { clearTimeout(followTimer); followAgain = false; }
+  }
+  function followUp() {
+    if (!following || !dialog.open) return;
+    if (talking) { followAgain = true; return; }    // (once this answer is in)
+    talk('');
+  }
+  document.getElementById('talk-stop').addEventListener('click', function () {
+    setFollowing(false);
+    if (!talking) talk('stop doing that after every move, thanks');
+    var frame = stage.querySelector('iframe');
+    if (frame) frame.focus();
+  });
   function gameOf(address) {
     var path = '';
     try { path = new URL(address, location.href).pathname.toLowerCase(); } catch (e) {}
@@ -239,6 +266,8 @@ var leftDock = (function () {
     clearTimeout(remarkTimer);
     talkLog.textContent = '';
     talkNote.textContent = '';
+    queued = null;
+    setFollowing(false);
     showTalk(false);
   }
   function showTalk(on) {
@@ -301,9 +330,12 @@ var leftDock = (function () {
       talking = false;
       typing(false);
       if (game !== talkGame) return;        // (another game by now)
+      if (said.wait && !ask && following && said.wait < 15000) { clearTimeout(followTimer); followTimer = setTimeout(followUp, said.wait + 100); }
       if (said.off) { talkOff = true; talkNote.textContent = 'The AIs are away just now.'; return; }
+      if (said.who) { talkWho.dataset.who = said.who; talkWho.textContent = ' with ' + said.who; }
+      if (typeof said.following === 'boolean') setFollowing(said.following);
+      if (!next() && followAgain) { followAgain = false; clearTimeout(followTimer); followTimer = setTimeout(followUp, 300); }
       if (said.text) {
-        if (said.who) { talkWho.dataset.who = said.who; talkWho.textContent = ' with ' + said.who; }
         talkLine(said.who || 'AI', said.text);
         lastLine = Date.now();
         talkNote.textContent = '';
@@ -318,6 +350,8 @@ var leftDock = (function () {
     }, function () {
       talking = false;
       typing(false);
+      followAgain = false;
+      if (queued) setTimeout(next, 1000);
       if (ask) talkNote.textContent = 'Couldn\'t reach them. Try again in a bit.';
     });
   }
@@ -326,18 +360,38 @@ var leftDock = (function () {
     var text = talkInput.value.replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!text || !talkGame) return;
     if (talkOff) { talkNote.textContent = 'The AIs are away just now.'; return; }
-    if (talking || Date.now() < waitUntil) { talkNote.textContent = 'Slow down a little.'; return; }
+    if (Date.now() < waitUntil || queued) { talkNote.textContent = 'Slow down a little.'; return; }
     talkInput.value = '';
     talkNote.textContent = '';
+    if (talking) { queued = [text, talkLine(myName() || 'You', text, true)]; backToGame(); return; }   // (sent once they've answered)
     clearTimeout(remarkTimer);
     talk(text, talkLine(myName() || 'You', text, true));
+    backToGame();
   });
+  // The keyboard goes back to the game once something is sent, and keys the
+  // box has no use for while it's empty (arrows: undo and redo in chess,
+  // steering in Plane War...) are passed on to the game.
+  function backToGame() {
+    var frame = stage.querySelector('iframe');
+    if (frame && wide.matches) frame.focus();
+  }
+  var PASS_ON = /^(Arrow(Up|Down|Left|Right)|PageUp|PageDown|Home|End)$/;
   talkInput.addEventListener('keydown', function (event) {
+    var frame = stage.querySelector('iframe');
     if (event.key === 'Escape') {           // back to the game, rather than closing the player
       event.stopPropagation();
-      var frame = stage.querySelector('iframe');
       if (frame) frame.focus();
+      return;
     }
+    if (talkInput.value || !frame || !PASS_ON.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    frame.focus();
+    try {                                   // (the game is this site's own page, so it can be handed the key)
+      var game = frame.contentWindow, target = game.document.activeElement || game.document.body;
+      ['keydown', 'keyup'].forEach(function (type) {
+        target.dispatchEvent(new game.KeyboardEvent(type, { key: event.key, code: event.code, keyCode: event.keyCode, bubbles: true, cancelable: true }));
+      });
+    } catch (e) {}
   });
   // What the game in the player says happened
   window.addEventListener('message', function (event) {
@@ -352,7 +406,14 @@ var leftDock = (function () {
     happened.push({ event: word.event, text: text, at: Date.now() });
     happened = happened.slice(-12);
     if (detail.state) gameState = String(detail.state).slice(0, 600);
-    if (!dialog.open || document.hidden || talking) return;      // (no remarks on a game kept out of sight)
+    if (!dialog.open || document.hidden) return;      // (no remarks on a game kept out of sight)
+    if (following) {                        // after every move: a moment later, with whatever follows it
+      clearTimeout(remarkTimer);
+      clearTimeout(followTimer);
+      followTimer = setTimeout(followUp, talkGame === 'chess' ? 1600 : 900);   // (chess: the computer's reply too)
+      return;
+    }
+    if (talking) return;
     var since = Date.now() - lastLine;
     var remark = word.event === 'over' ? since > 8000
       : word.event === 'start' ? since > 120000 && Math.random() < 0.5

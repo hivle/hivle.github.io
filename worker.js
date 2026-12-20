@@ -105,13 +105,17 @@ export default {
 // id: a random id the player's browser keeps (their private memory goes by
 // it); name: their chat name, if they have one; events: what just happened,
 // oldest first; state: the game as it stands; ask: what they just said ('' for
-// a remark on the play). It answers { who, text }, or { wait } (ms: too
-// soon), or { quiet: true } (nothing to say just now).
+// a remark on the play). It answers { who, text, following }, or { wait }
+// (ms: too soon), or { quiet: true, following } (nothing to say just now).
+// following: the player asked them to keep at something after every move
+// (like "tell me the best move each turn"): the page then asks after each
+// thing that happens, until they say stop.
 // To keep the cost down, all checked here: a remark at most every 20 s (8 s
-// after a game ends) and 12 an hour for a player; an answer at most every 3 s
-// and 20 an hour; 24 an hour from one address, whatever ids it sends; and on
-// the whole site at most PLAY_HOURLY an hour and PLAY_DAY a day.
-const PLAY_DAY = 300, PLAY_HOURLY = 60;
+// after a game ends) and 12 an hour for a player, or, asked to keep at it
+// after every move, every 2.5 s and 90 an hour; an answer at most every 3 s
+// and 20 an hour; 110 an hour from one address, whatever ids it sends; and
+// on the whole site at most PLAY_HOURLY an hour and PLAY_DAY a day.
+const PLAY_DAY = 500, PLAY_HOURLY = 150;
 const PLAYER_ID = /^[0-9a-f]{32}$/;
 async function play(request, env) {
   const headers = { 'Cache-Control': 'no-store' };
@@ -154,9 +158,9 @@ async function play(request, env) {
 
   const lounge = env.LOUNGE.get(env.LOUNGE.idFromName('lounge'));
   const address = request.headers.get('CF-Connecting-IP') || 'unknown';
-  let who, talk, mind;
+  let who, talk, mind, follow;
   try {
-    const gate = await lounge.playGate(id, address, !!ask, over);
+    const gate = await lounge.playGate(id, address, !!ask, over, game);
     if (!gate.ok) return Response.json({ wait: Math.ceil(gate.wait) }, { status: 429, headers });
     const budget = env.COUNTER.get(env.COUNTER.idFromName('play'));
     if (!(await budget.spend(PLAY_DAY, PLAY_HOURLY))) return quiet();
@@ -165,21 +169,22 @@ async function play(request, env) {
       const called = NAMES.find((n) => new RegExp('(^|[^\\p{L}])' + escapeRe(n) + '($|[^\\p{L}])', 'iu').test(ask));
       if (called) await lounge.playCall(id, called);
     }
-    ({ who, talk, mind } = await lounge.playMind(id, game, name));
+    ({ who, talk, mind, follow } = await lounge.playMind(id, game, name));
   } catch (e) {
     console.log('play failed:', e && e.message);
     return quiet();
   }
-  const line = await coach(env, { who, game, name, events, state, talk, ask, mind });
+  const line = await coach(env, { who, game, name, events, state, talk, ask, mind, follow });
   const lines = ask ? [{ from: 'player', text: ask }] : [];
-  if (line) lines.push({ from: 'ai', who, text: line.text });
+  if (line && line.text) lines.push({ from: 'ai', who, text: line.text });
+  let following = !!follow;
   try {
-    await lounge.playSaid(id, { lines, game, result: over ? events[events.length - 1].text : '', note: line && line.note });
+    following = (await lounge.playSaid(id, { lines, game, result: over ? events[events.length - 1].text : '', note: line && line.note, follow: line && line.follow })).following;
   } catch (e) {
     console.log('play not kept:', e && e.message);   // (the answer still goes back)
   }
-  if (!line) return quiet();
-  return Response.json({ who, text: line.text }, { headers });
+  if (!line || !line.text) return quiet({ following });
+  return Response.json({ who, text: line.text, following }, { headers });
 }
 
 // The visitor count, in Cloudflare's own storage (a Durable Object: one copy
