@@ -8,8 +8,8 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=40">
-  <link rel="stylesheet" href="/tv/tv.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=41">
+  <link rel="stylesheet" href="/tv/tv.css?v=4">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -17,13 +17,10 @@
        the channel it is on (below it on a phone). The set is the same one
        script.js runs everywhere (class tv-app on <html> tells it it has the
        page to itself); tv.js runs the chat and the settings.
-       The first press anywhere switches it on (a browser lets a page play
-       sound only after that); till then the channels get ready out of sight. -->
+       The first click or key anywhere switches it on (a browser lets a page
+       play sound only after that); till then the channels get ready out of
+       sight. Nothing asks for it: the set just sits there, switched off. -->
   <canvas id="rain" aria-hidden="true"></canvas>
-
-  <div id="tv-start" role="button" tabindex="0" aria-label="Switch on">
-    <p><span class="with-keys">press any key to tune in</span><span class="with-touch">tap to tune in</span><span class="cursor" aria-hidden="true"></span></p>
-  </div>
 
   <div class="tv-room">
     <div class="tv-stage">
@@ -123,6 +120,6 @@
   </div>
 
   <script src="/script.js?v=45"></script>
-  <script src="/tv/tv.js?v=4"></script>
+  <script src="/tv/tv.js?v=5"></script>
 </body>
 </html>

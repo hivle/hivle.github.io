@@ -504,12 +504,6 @@ footer .ico { width: 28px; height: 28px; display: block; }
 #gate-ask.granted { color: #c8ffd8; text-shadow: 0 0 10px #00ff41, 0 0 26px #00ff41; animation: granted 0.3s steps(2) 2; }
 #gate-ask.granted::after { content: ""; }
 @keyframes granted { 50% { opacity: 0.4; } }
-/* "press a key" or "tap", whichever this device has (the /tv/ page) */
-.with-touch { display: none; }
-@media (hover: none) {
-  .with-keys { display: none; }
-  .with-touch { display: inline; }
-}
 #lock-again {
   padding: 6px 10px;
   font: 12px/1 var(--mono);

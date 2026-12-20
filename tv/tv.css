@@ -79,7 +79,7 @@ html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
 #chat-log .who::after { content: ": "; color: var(--dim); }
 #chat-log .mine .who { color: #b6ff3b; }
 #chat-log .quiet { color: var(--dim); font-style: italic; }
-#chat-log .bot-tag {                      /* on a character's messages */
+#chat-log .bot-tag {                      /* on the AIs' messages */
   display: inline-block;
   margin: 0 6px 0 0;
   padding: 0 4px;
@@ -120,24 +120,6 @@ html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
   cursor: pointer;
 }
 #chat-form button:hover { border-color: var(--green); }
-
-/* ---- switching on: the first press anywhere (see tv.js) */
-#tv-start {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  color: var(--green);
-  font-size: clamp(16px, 3vw, 22px);
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.7);
-  cursor: pointer;
-}
-#tv-start p { margin: 0; }
-#tv-start p::before { content: "> "; color: var(--dim); text-shadow: none; }
-#tv-start .cursor { display: inline-block; width: 0.6em; height: 1em; margin-left: 2px; vertical-align: -0.1em; background: var(--green); animation: blink 1s steps(1) infinite; }
-html.started #tv-start { display: none; }
 
 /* a phone or narrow window: the set on top, the chat under it */
 @media (max-width: 899px) {

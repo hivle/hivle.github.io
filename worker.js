@@ -150,16 +150,17 @@ export class Counter extends DurableObject {
 //
 // What a visitor sends:   { type: 'say', name, text }
 //                         { type: 'now', video, advert } (what the TV is showing)
-// What they are sent:     { type: 'hello', log: [message...], watching, regulars }
+// What they are sent:     { type: 'hello', log: [message...], watching, ai, room }
 //                         { type: 'message', message }   message: { name, text, at, bot }
 //                         { type: 'watching', watching }
-//                         { type: 'typing', name, done } (a character is writing)
+//                         { type: 'typing', name, done } (one of the AIs is writing)
 //                         { type: 'refused', why }       (their message was not sent)
 //
-// The characters (characters.js; bot: true on their messages) answer now and
-// then when someone says something, always when one is named, and pipe up
-// when a room someone is watching has gone quiet, but never more than twice
-// in a row with no one answering. To keep the cost down: one message at a
+// The AIs who live in the rooms (characters.js; bot: true on their
+// messages) answer now and then when someone says something, always when one
+// is named, and when a room someone is watching has gone quiet one of them
+// speaks up, often with the other talking back for a few messages (less
+// often once no visitor has said anything for a while). To keep the cost down: one message at a
 // time per room, at least 8 seconds apart, at most 30 an hour in a room, 4
 // answers in 10 minutes to any one visitor's messages, and on the whole site
 // at most 40 an hour and 200 a day (tries that fail count too).
@@ -178,6 +179,9 @@ const PER_DAY = 200;         // at most, on the whole site
 const SITE_HOURLY = 40;      // at most, on the whole site in an hour
 const PER_VISITOR = 4;       // answers to one visitor's messages in 10 minutes
 const QUIET = 90000;         // a room quiet this long, with someone watching: one of them speaks up
+const LONELY = 360000;       // ...or this long, once no visitor has spoken for LONELY_AFTER
+const LONELY_AFTER = 1200000;
+const BANTER = [0.65, 0.4, 0.25];   // the chance of each further message in a back-and-forth
 
 // What a video is called, from YouTube's public oEmbed address: { title, by }
 async function titleOf(video) {
@@ -221,10 +225,8 @@ export class ChatRoom extends DurableObject {
     server.serializeAttachment({ last: 0, recent: [], said: '' });
     if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 60000);
     const log = (await this.ctx.storage.get('log')) || [];
-    // (who the room's characters are, while they are on: see characters.js)
-    const characters = !!this.env.ANTHROPIC_API_KEY;   // (whether the key is set: never the key itself)
-    const regulars = characters ? await this.regulars() : [];
-    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), regulars, characters, room: number }));
+    // (whether the AIs are on, i.e. the key is set: never the key itself, nor who they are)
+    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), ai: !!this.env.ANTHROPIC_API_KEY, room: number }));
     this.everyone({ type: 'watching', watching: this.watching() });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -251,7 +253,7 @@ export class ChatRoom extends DurableObject {
 
     const name = clean(word.name);
     if (!NAME.test(name)) return refuse('Pick a name of 2 to 16 letters or numbers.');
-    if (isCharacterName(name)) return refuse('That name belongs to one of the channel\'s characters. Pick another with /name.');
+    if (isCharacterName(name)) return refuse('That name belongs to one of the AIs who live here. Pick another with /name.');
     let text = clean(word.text);
     if (!text) return;
     if (text.length > 200) return refuse('Keep it under 200 characters.');
@@ -304,7 +306,7 @@ export class ChatRoom extends DurableObject {
     await this.ctx.storage.put('on', { video, advert: !!word.advert, title: title.title, by: title.by });
   }
 
-  // ---- The characters
+  // ---- The AIs who live here
   async regulars() {
     const room = ROOMS[(await this.ctx.storage.get('number')) || 0];
     return room ? room.regulars : [];
@@ -362,15 +364,40 @@ export class ChatRoom extends DurableObject {
       if (typing && !posted) this.everyone({ type: 'typing', name: who, done: true });
     }
   }
-  // every minute and a half or so while someone is watching: if it has gone
-  // quiet, one of them speaks up (not a third time in a row with no answer)
+  // every two minutes or so while someone is watching: if it has gone quiet,
+  // one of them speaks up, and the other may talk back, and so on for a few
+  // messages, unless a visitor says something meanwhile (then they answer
+  // that as usual)
   async alarm() {
     if (!this.env.ANTHROPIC_API_KEY || !this.watching()) return;   // (no one: it waits for the next to join)
+    try {
+      const log = (await this.ctx.storage.get('log')) || [];
+      const last = log[log.length - 1];
+      const visitor = [...log].reverse().find((m) => !m.bot);
+      const lonely = !visitor || Date.now() - visitor.at >= LONELY_AFTER;
+      if (last && Date.now() - last.at < (lonely ? LONELY : QUIET)) return;
+      const regulars = await this.regulars();
+      let who = await this.nextUp(regulars);
+      if (!(await this.said(who, 'idle'))) return;
+      for (const chance of BANTER) {
+        if (Math.random() >= chance || !this.watching()) return;
+        await new Promise((r) => setTimeout(r, GAP + 2000 + Math.random() * 10000));
+        const before = (await this.ctx.storage.get('log')) || [];
+        const latest = before[before.length - 1];
+        if (!latest || !latest.bot || latest.name !== who) return;   // (a visitor spoke: that comes first)
+        who = regulars.find((n) => n !== who);
+        if (!(await this.said(who, 'banter'))) return;
+      }
+    } finally {
+      await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 90000);
+    }
+  }
+  // (true if `who` got a message into the chat)
+  async said(who, why) {
+    if (!who || !(await this.character(who, why))) return false;
     const log = (await this.ctx.storage.get('log')) || [];
     const last = log[log.length - 1];
-    const twice = log.length >= 2 && log[log.length - 1].bot && log[log.length - 2].bot;
-    if (!twice && (!last || Date.now() - last.at >= QUIET)) await this.character(await this.nextUp(await this.regulars()), 'idle');
-    await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 90000);
+    return !!(last && last.bot && last.name === who);
   }
 
   async webSocketClose(ws, code) {

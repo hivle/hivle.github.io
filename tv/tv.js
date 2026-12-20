@@ -1,5 +1,5 @@
 // The TV room: the settings and the chat of the channel the set is on, on
-// the TV's own page (tv/index.html, which also needs a first press to switch
+// the TV's own page (tv/index.html, where the first click or key switches it
 // on) and in the TV's window on the main page (#tv-room, open while <html>
 // has tv-out). The set itself is run by script.js, which says which channel
 // it is on with a 'tv-channel' event (and window.tvNow), and 'tv-room' when
@@ -10,22 +10,28 @@
   var paged = root.classList.contains('tv-app');
   function inRoom() { return paged || root.classList.contains('tv-out'); }
 
-  // ---- Switching on: the first press anywhere (a browser lets a page play
-  // sound only after one). Till then the channels get ready out of sight.
-  var start = document.getElementById('tv-start');
-  if (start) startUp();
+  // ---- Switching on: on the TV's own page, the first click or key anywhere
+  // (a browser lets a page play sound only after one). Till then the set sits
+  // switched off and the channels get ready out of sight.
+  if (paged) startUp();
   function startUp() {
-    function begin() {
+    var power = document.getElementById('tv-power');
+    function begin(event) {
       if (root.classList.contains('started')) return;
       root.classList.add('started');
+      window.removeEventListener('click', begin, true);
+      window.removeEventListener('keydown', onKey, true);
       document.dispatchEvent(new Event('entered'));
-      document.dispatchEvent(new Event('tv-start'));
+      // (a first click on the power button itself switches it on as usual)
+      if (!(event.type === 'click' && power && power.contains(event.target))) document.dispatchEvent(new Event('tv-start'));
     }
-    start.addEventListener('click', begin);
-    window.addEventListener('keydown', function (event) {
+    function onKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (!root.classList.contains('started')) { event.preventDefault(); begin(); }
-    });
+      if (/^(Tab|Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return;
+      begin(event);
+    }
+    window.addEventListener('click', begin, true);
+    window.addEventListener('keydown', onKey, true);
   }
 
   // ---- Settings: the tube's high whine, on or off (remembered by script.js)
@@ -74,12 +80,12 @@
     who.className = 'who';
     who.textContent = m.name;
     line.appendChild(who);
-    if (m.bot) {                          // one of the channel's made-up regulars (worker.js)
+    if (m.bot) {                          // one of the AIs who live in the channel (worker.js)
       var tag = document.createElement('span');
       tag.className = 'bot-tag';
-      tag.textContent = 'character';
-      tag.title = 'An AI character who hangs out in this chat';
-      line.insertBefore(tag, who);        // ([CHARACTER] Gus: ...)
+      tag.textContent = 'AI';
+      tag.title = 'An AI who lives in this TV';
+      line.insertBefore(tag, who);        // ([AI] Gus: ...)
       line.classList.add('bot');
       typing(m.name, true);
     }
@@ -88,7 +94,7 @@
     line.title = new Date(m.at).toLocaleTimeString();
     add(line);
   }
-  // "Gus is typing...", while a character writes
+  // "Gus is typing...", while one of the AIs writes
   function typing(who, done) {
     [].forEach.call(log.querySelectorAll('.typing'), function (l) { if (l.dataset.who === who) l.remove(); });
     if (done) return;
@@ -98,7 +104,7 @@
     line.textContent = who + ' is typing...';
     add(line);
   }
-  // what's on, told to the room when it changes (for the characters)
+  // what's on, told to the room when it changes (for the AIs)
   var toldOn = '', onTimer = null;
   function tellOn() {
     var on = window.tvWhatsOn && window.tvWhatsOn();
@@ -133,7 +139,6 @@
       if (word.type === 'hello') {
         retry = 0;
         log.textContent = '';
-        if (word.regulars && word.regulars.length) say('Hanging out here: ' + word.regulars.join(' & ') + ' (AI characters). Say hi!');
         word.log.forEach(message);
         if (!word.log.length) say('No one has said anything on this channel yet.');
         count(word.watching);
