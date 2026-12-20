@@ -15,7 +15,7 @@
 // talked with (their tastes and humour, by chat name: never personal
 // details). Nothing here costs anything from Claude; only speaking does.
 import { DurableObject } from 'cloudflare:workers';
-import { NAMES, LIKES, ROOMS } from './characters.js';
+import { NAMES, LIKES, ROOMS, GAME_LIKES } from './characters.js';
 
 const AWAKE = 3;
 const SEEN = 25, MEMORIES = 40, NOTES = 5, NOTED = 60;   // (each)
@@ -23,6 +23,11 @@ const WANDER = 0.3;          // the chance each one about moves, every few minut
 const SWAP = 0.15;           // the chance one goes away and another comes back
 const ACTIVE = 1800000;      // it keeps wandering this long after anyone last watched
 const CHANNELS = Object.keys(ROOMS).map(Number);
+// beside the games (see play below)
+const PLAY_TALK = 16, PLAY_NOTES = 6, PLAY_RESULTS = 8, PLAYERS = 500;
+const ASK_GAP = 3000, ASKS_HOURLY = 20;          // a player talking to them
+const REMARK_GAP = 20000, OVER_GAP = 8000, REMARKS_HOURLY = 12;   // remarks on the play, unasked
+const FROM_ADDRESS_HOURLY = 24;                   // all of it, from one address, whatever ids it sends
 
 const pick = (weights) => {
   const total = weights.reduce((t, [, w]) => t + w, 0);
@@ -123,6 +128,80 @@ export class Lounge extends DurableObject {
     const keys = Object.keys(noted);
     if (keys.length > NOTED) for (const k of keys.slice(0, keys.length - NOTED)) delete noted[k];
     await this.ctx.storage.put('notes:' + name, noted);
+  }
+
+  // ---- Beside the games. Each player (a random id their browser keeps) has
+  // their own record: who keeps them company, the chat so far, their last
+  // results, and notes on how they play. Only they ever see it, and it is
+  // never brought into the TV's chats. The least recently seen are forgotten
+  // past PLAYERS.
+  async player(id) {
+    return (await this.ctx.storage.get('play:' + id)) || { who: '', talk: [], results: [], notes: [] };
+  }
+  // whether a player may have another line now: { ok } or { ok: false, wait } (ms).
+  // (The counts are kept in storage, by address and by id, so they outlast
+  // the Lounge being put to sleep; nothing is written to a player's own
+  // record here, so made-up ids can't push real players' records out.)
+  async playGate(id, address, asked, over) {
+    const now = Date.now(), hour = 3600000;
+    const gates = (await this.ctx.storage.get('gates')) || {};      // key: [times]
+    const recent = (key) => (gates[key] || []).filter((t) => now - t < hour);
+    const from = recent('a:' + address);
+    if (from.length >= FROM_ADDRESS_HOURLY) return { ok: false, wait: hour - (now - from[0]) };
+    const key = (asked ? 'q:' : 'r:') + id, list = recent(key);
+    const gap = asked ? ASK_GAP : over ? OVER_GAP : REMARK_GAP;
+    const last = list.length ? list[list.length - 1] : 0;
+    if (now - last < gap) return { ok: false, wait: gap - (now - last) };
+    if (list.length >= (asked ? ASKS_HOURLY : REMARKS_HOURLY)) return { ok: false, wait: hour - (now - list[0]) };
+    gates['a:' + address] = [...from, now];
+    gates[key] = [...list, now];
+    for (const k of Object.keys(gates)) if (!gates[k].some((t) => now - t < hour)) delete gates[k];   // (the stale ones)
+    const keys = Object.keys(gates);
+    if (keys.length > 3000) for (const k of keys.slice(0, keys.length - 3000)) delete gates[k];
+    await this.ctx.storage.put('gates', gates);
+    return { ok: true };
+  }
+  // who keeps the player company at `game`, and what they know of them
+  async playMind(id, game, name) {
+    const me = await this.player(id);
+    let who = me.who;
+    if (!NAMES.includes(who)) {
+      const likes = GAME_LIKES[game] || {};
+      who = pick(NAMES.map((n) => [n, likes[n] || 0.3]));
+      me.who = who;
+      await this.keep(id, me);
+    }
+    // (what they noted about that chat name in the TV's chat, which was said in the open)
+    const noted = name ? ((await this.ctx.storage.get('notes:' + who)) || {})[String(name).toLowerCase()] : null;
+    return { who, talk: me.talk, mind: { notes: me.notes, results: me.results, public: noted ? noted.notes : [] } };
+  }
+  // the player asked for one of them by name: they take over from now on
+  async playCall(id, name) {
+    if (!NAMES.includes(name)) return;
+    const me = await this.player(id);
+    if (me.who !== name) { me.who = name; await this.keep(id, me); }
+  }
+  // what was said ({ from, who, text } each), a result to remember, a note
+  async playSaid(id, { lines, game, result, note }) {
+    const me = await this.player(id);
+    const now = Date.now();
+    for (const l of lines || []) me.talk.push({ from: l.from === 'player' ? 'player' : 'ai', who: String(l.who || '').slice(0, 16), text: String(l.text || '').slice(0, 320), game, at: now });
+    me.talk = me.talk.slice(-PLAY_TALK);
+    if (result) me.results = [...me.results, { game, text: String(result).slice(0, 160), at: now }].slice(-PLAY_RESULTS);
+    if (note) me.notes = [...me.notes.filter((n) => n !== note), String(note).slice(0, 80)].slice(-PLAY_NOTES);
+    await this.keep(id, me);
+    return me.talk.slice(-PLAY_TALK);
+  }
+  async keep(id, me) {
+    me.at = Date.now();
+    await this.ctx.storage.put('play:' + id, me);
+    const players = (await this.ctx.storage.get('players')) || [];
+    if (players[players.length - 1] === id) return;   // (already the latest)
+    const at = players.indexOf(id);
+    if (at >= 0) players.splice(at, 1);
+    players.push(id);
+    while (players.length > PLAYERS) await this.ctx.storage.delete('play:' + players.shift());
+    await this.ctx.storage.put('players', players);
   }
 
   // ---- wandering

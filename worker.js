@@ -7,9 +7,10 @@
 //    handed over as if they were the site's own files.
 // It also keeps the footer's visitor count itself, at /api/visits, and the
 // TV's chat rooms, one for each channel, at /api/chat/<channel number>,
-// with the AIs who live in the TV (characters.js, lounge.js).
+// with the AIs who live in the TV (characters.js, lounge.js), who also keep
+// a player company beside a game, at /api/play (see play below).
 import { DurableObject } from 'cloudflare:workers';
-import { NAMES, ROOMS, isCharacterName, speak } from './characters.js';
+import { NAMES, ROOMS, GAME_NAMES, isCharacterName, speak, coach } from './characters.js';
 export { Lounge } from './lounge.js';
 
 const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD' };
@@ -53,6 +54,8 @@ export default {
       return room.fetch(inner);
     }
 
+    if (url.pathname === '/api/play') return play(request, env);
+
     if (first === 'download' && parts.length === 3) {
       const name = decodeURIComponent(parts[2]);
       if (!DOWNLOADS[name]) {
@@ -95,6 +98,89 @@ export default {
     }).transform(response);
   },
 };
+
+// ---- Beside a game: one of the AIs remarks on how it's going, or answers
+// the player, in a chat only they see (characters.js: coach). The page posts
+//   { id, game, name, events: [{ event, text, at }], state, ask }
+// id: a random id the player's browser keeps (their private memory goes by
+// it); name: their chat name, if they have one; events: what just happened,
+// oldest first; state: the game as it stands; ask: what they just said ('' for
+// a remark on the play). It answers { who, text }, or { wait } (ms: too
+// soon), or { quiet: true } (nothing to say just now).
+// To keep the cost down, all checked here: a remark at most every 20 s (8 s
+// after a game ends) and 12 an hour for a player; an answer at most every 3 s
+// and 20 an hour; 24 an hour from one address, whatever ids it sends; and on
+// the whole site at most PLAY_HOURLY an hour and PLAY_DAY a day.
+const PLAY_DAY = 300, PLAY_HOURLY = 60;
+const PLAYER_ID = /^[0-9a-f]{32}$/;
+async function play(request, env) {
+  const headers = { 'Cache-Control': 'no-store' };
+  const quiet = (more) => Response.json(Object.assign({ quiet: true }, more || {}), { headers });
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+  // (only this site's own pages)
+  const origin = request.headers.get('Origin');
+  let host = '';
+  try { host = new URL(origin).host; } catch (e) {}
+  if (!host || host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 });
+  if (!env.ANTHROPIC_API_KEY) return quiet({ off: true });
+  if (+(request.headers.get('Content-Length') || 0) > 8000) return new Response('Too big', { status: 413 });
+  let body = '';
+  const reader = request.body ? request.body.getReader() : null, decoder = new TextDecoder();
+  for (let size = 0; reader;) {           // (read no more than 8000 bytes, whatever it says)
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > 8000) { reader.cancel().catch(() => {}); return new Response('Too big', { status: 413 }); }
+    body += decoder.decode(value, { stream: true });
+  }
+  body += decoder.decode();
+  let word;
+  try { word = JSON.parse(body); } catch (e) { return new Response('Bad request', { status: 400 }); }
+  const id = String(word && word.id || '');
+  const game = String(word && word.game || '');
+  if (!PLAYER_ID.test(id) || !Object.hasOwn(GAME_NAMES, game)) return new Response('Bad request', { status: 400 });
+  let name = clean(word.name);
+  if (!NAME.test(name) || isCharacterName(name)) name = '';
+  const ask = clean(word.ask).slice(0, 200).replace(BLOCKED_RE, (w) => '*'.repeat(w.length));
+  const now = Date.now();
+  const events = (Array.isArray(word.events) ? word.events : []).slice(-8).map((e) => ({
+    event: ['start', 'progress', 'over'].includes(e && e.event) ? e.event : 'progress',
+    text: clean(e && e.text).slice(0, 200),
+    at: Math.min(now, Math.max(now - 3600000, +(e && e.at) || now)),
+  })).filter((e) => e.text);
+  const state = clean(word.state).slice(0, 600);
+  if (!ask && !events.length) return new Response('Bad request', { status: 400 });
+  const over = !ask && events[events.length - 1].event === 'over';
+
+  const lounge = env.LOUNGE.get(env.LOUNGE.idFromName('lounge'));
+  const address = request.headers.get('CF-Connecting-IP') || 'unknown';
+  let who, talk, mind;
+  try {
+    const gate = await lounge.playGate(id, address, !!ask, over);
+    if (!gate.ok) return Response.json({ wait: Math.ceil(gate.wait) }, { status: 429, headers });
+    const budget = env.COUNTER.get(env.COUNTER.idFromName('play'));
+    if (!(await budget.spend(PLAY_DAY, PLAY_HOURLY))) return quiet();
+    // (asked for one of them by name: they take over)
+    if (ask) {
+      const called = NAMES.find((n) => new RegExp('(^|[^\\p{L}])' + escapeRe(n) + '($|[^\\p{L}])', 'iu').test(ask));
+      if (called) await lounge.playCall(id, called);
+    }
+    ({ who, talk, mind } = await lounge.playMind(id, game, name));
+  } catch (e) {
+    console.log('play failed:', e && e.message);
+    return quiet();
+  }
+  const line = await coach(env, { who, game, name, events, state, talk, ask, mind });
+  const lines = ask ? [{ from: 'player', text: ask }] : [];
+  if (line) lines.push({ from: 'ai', who, text: line.text });
+  try {
+    await lounge.playSaid(id, { lines, game, result: over ? events[events.length - 1].text : '', note: line && line.note });
+  } catch (e) {
+    console.log('play not kept:', e && e.message);   // (the answer still goes back)
+  }
+  if (!line) return quiet();
+  return Response.json({ who, text: line.text }, { headers });
+}
 
 // The visitor count, in Cloudflare's own storage (a Durable Object: one copy
 // of the number, so two visitors at once can't both write the same count).

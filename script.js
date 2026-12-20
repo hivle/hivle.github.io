@@ -117,6 +117,7 @@ var leftDock = (function () {
     if (!frame || frame.dataset.game !== link.href) {
       frame = loadGame(link.href, link.dataset.title);
     }
+    talkFor(link.href);
 
     var silent = card && card.dataset.sound === 'none';
     soundButton.hidden = silent;
@@ -189,7 +190,180 @@ var leftDock = (function () {
   function showGuide(on) {
     dialog.classList.toggle('show-guide', on);
     helpButton.setAttribute('aria-pressed', on);
+    if (on && !wide.matches) showTalk(false);   // (one sheet over the game at a time)
   }
+
+  // ---- The chat beside the game. One of the AIs who live in the TV keeps
+  // the player company: now and then a remark on how it's going (always when
+  // a game ends; on other moments only sometimes, and not often), and an
+  // answer whenever the player says something, advice included. Only this
+  // player sees it. The games tell the page what happens (a 'game-event'
+  // message: start, progress or over, with a line of text and the game as it
+  // stands); the AI's lines come from the server (worker.js: play), which
+  // also keeps what was said, for this player alone, by a random id kept in
+  // this browser. On a phone the chat opens over the game (the Chat button,
+  // which lights up when something new is said).
+  var TALK_GAMES = ['chess', 'plane-war', 'hurdle', 'flappy-bird'];
+  var talkBox = document.getElementById('player-talk');
+  var talkLog = document.getElementById('talk-log');
+  var talkWho = document.getElementById('talk-who');
+  var talkNote = document.getElementById('talk-note');
+  var talkForm = document.getElementById('talk-form');
+  var talkInput = document.getElementById('talk-input');
+  var talkButton = document.getElementById('player-talk-open');
+  var talkGame = null, happened = [], gameState = '', lastLine = 0, talking = false, talkOff = false, remarkTimer = null, waitUntil = 0;
+  function gameOf(address) {
+    var path = '';
+    try { path = new URL(address, location.href).pathname.toLowerCase(); } catch (e) {}
+    var m = /^\/([\w-]+)\//.exec(path);
+    return m && TALK_GAMES.indexOf(m[1]) >= 0 ? m[1] : null;
+  }
+  function playerId() {
+    var id = '';
+    try { id = localStorage.getItem('playId') || ''; } catch (e) {}
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      var bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      id = Array.prototype.map.call(bytes, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      try { localStorage.setItem('playId', id); } catch (e) {}
+    }
+    return id;
+  }
+  function talkFor(address) {
+    var game = gameOf(address);
+    dialog.classList.toggle('no-talk', !game);
+    if (game === talkGame) return;          // (the same game again: the chat carries on)
+    talkGame = game;
+    happened = [];
+    gameState = '';
+    clearTimeout(remarkTimer);
+    talkLog.textContent = '';
+    talkNote.textContent = '';
+    showTalk(false);
+  }
+  function showTalk(on) {
+    dialog.classList.toggle('show-talk', on);
+    talkButton.setAttribute('aria-pressed', on);
+    if (on) {
+      talkButton.classList.remove('news');
+      if (!wide.matches) dialog.classList.remove('show-guide'), helpButton.setAttribute('aria-pressed', false);
+      talkLog.scrollTop = talkLog.scrollHeight;
+    }
+  }
+  talkButton.addEventListener('click', function () {
+    var on = !dialog.classList.contains('show-talk');
+    showTalk(on);
+    if (on) talkInput.focus();
+    else { var frame = stage.querySelector('iframe'); if (frame) frame.focus(); }
+  });
+  function talkLine(who, text, mine) {
+    var line = document.createElement('li');
+    if (mine) line.className = 'mine';
+    var name = document.createElement('span');
+    name.className = 'who';
+    name.textContent = who;
+    line.appendChild(name);
+    line.appendChild(document.createTextNode(text));
+    talkLog.appendChild(line);
+    while (talkLog.children.length > 60) talkLog.removeChild(talkLog.firstChild);
+    talkLog.scrollTop = talkLog.scrollHeight;
+    if (!mine && !wide.matches && !dialog.classList.contains('show-talk')) talkButton.classList.add('news');
+    return line;
+  }
+  function typing(on) {
+    var old = talkLog.querySelector('.typing');
+    if (old) old.remove();
+    if (!on) return;
+    var line = document.createElement('li');
+    line.className = 'typing';
+    line.textContent = (talkWho.dataset.who || 'Someone') + ' is typing...';
+    talkLog.appendChild(line);
+    talkLog.scrollTop = talkLog.scrollHeight;
+  }
+  function myName() {
+    var name = '';
+    try { name = localStorage.getItem('chatName') || ''; } catch (e) {}
+    return name;
+  }
+  // asks the server for the AI's next line: a remark (ask '') or an answer
+  function talk(ask, line) {
+    if (!talkGame || talkOff) return;
+    talking = true;
+    var game = talkGame;
+    if (ask) typing(true);
+    fetch('/api/play', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: playerId(), game: game, name: myName(), events: happened.slice(-8), state: gameState, ask: ask || '' })
+    }).then(function (answer) {
+      return answer.json().catch(function () { return {}; });
+    }).then(function (said) {
+      talking = false;
+      typing(false);
+      if (game !== talkGame) return;        // (another game by now)
+      if (said.off) { talkOff = true; talkNote.textContent = 'The AIs are away just now.'; return; }
+      if (said.text) {
+        if (said.who) { talkWho.dataset.who = said.who; talkWho.textContent = ' with ' + said.who; }
+        talkLine(said.who || 'AI', said.text);
+        lastLine = Date.now();
+        talkNote.textContent = '';
+      } else if (ask) {
+        if (said.wait) {                    // (not sent: it goes back in the box)
+          waitUntil = Date.now() + said.wait;
+          if (line) line.remove();
+          if (!talkInput.value) talkInput.value = ask;
+        }
+        talkNote.textContent = said.wait && said.wait > 60000 ? 'They need a break: try again later.' : said.wait ? 'Slow down a little.' : 'No answer just now. Try again in a bit.';
+      }
+    }, function () {
+      talking = false;
+      typing(false);
+      if (ask) talkNote.textContent = 'Couldn\'t reach them. Try again in a bit.';
+    });
+  }
+  talkForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var text = talkInput.value.replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!text || !talkGame) return;
+    if (talkOff) { talkNote.textContent = 'The AIs are away just now.'; return; }
+    if (talking || Date.now() < waitUntil) { talkNote.textContent = 'Slow down a little.'; return; }
+    talkInput.value = '';
+    talkNote.textContent = '';
+    clearTimeout(remarkTimer);
+    talk(text, talkLine(myName() || 'You', text, true));
+  });
+  talkInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {           // back to the game, rather than closing the player
+      event.stopPropagation();
+      var frame = stage.querySelector('iframe');
+      if (frame) frame.focus();
+    }
+  });
+  // What the game in the player says happened
+  window.addEventListener('message', function (event) {
+    var frame = stage.querySelector('iframe');
+    var word = event.data;
+    if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
+    if (!word || word.type !== 'game-event' || word.game !== talkGame) return;
+    if (['start', 'progress', 'over'].indexOf(word.event) < 0) return;
+    var detail = word.detail || {};
+    var text = String(detail.text || '').slice(0, 200);
+    if (!text) return;
+    happened.push({ event: word.event, text: text, at: Date.now() });
+    happened = happened.slice(-12);
+    if (detail.state) gameState = String(detail.state).slice(0, 600);
+    if (!dialog.open || document.hidden || talking) return;      // (no remarks on a game kept out of sight)
+    var since = Date.now() - lastLine;
+    var remark = word.event === 'over' ? since > 8000
+      : word.event === 'start' ? since > 120000 && Math.random() < 0.5
+      : since > 45000 && Math.random() < 0.3;
+    if (!remark) return;
+    // (a moment later, as a person would, and with whatever follows it)
+    clearTimeout(remarkTimer);
+    remarkTimer = setTimeout(function () {
+      if (!talking && dialog.open) talk('');
+    }, 1200 + Math.random() * 2500);
+  });
   var guideWanted = true;
   try { guideWanted = localStorage.getItem('playerGuide') !== 'off'; } catch (e) {}
   helpButton.addEventListener('click', function () {
