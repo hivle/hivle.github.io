@@ -2369,12 +2369,39 @@ var leftDock = (function () {
     burst(at, 0.06, 'lowpass', 380, loud * (bright ? 1.2 : 3.5));
     if (!bright) tone('sine', 130, 130, 0.07, loud * 0.9, at);         // (the cabinet's knock under it)
   }
+  // The button itself, copied from the recording, part by part: the cap
+  // scraping in (a soft, rattly "shk", a tenth of a second long), a small
+  // tick as it meets the switch, the "CLACK" of the latch going over (the
+  // loud one: plastic ringing at a few fixed pitches, gone in a twentieth
+  // of a second), and a thin bright tick as the cap springs back.
+  function ring(at, pitch, q, seconds, loud) {      // a knock ringing at one pitch
+    var when = audio.currentTime + at, hit = noise(0.004), shape = audio.createBiquadFilter(), gain = audio.createGain();
+    shape.type = 'bandpass';
+    shape.frequency.value = pitch;
+    shape.Q.value = q;
+    gain.gain.setValueAtTime(loud, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + seconds);
+    hit.connect(shape);
+    shape.connect(gain);
+    gain.connect(audio.destination);
+    hit.start(when);
+  }
   function clunk() {
-    click(0, 0.18);
-    click(0.13, 0.4);
-    click(0.29, 0.22, true);
-    click(0.5, 1);
-    click(0.79, 0.5, true);
+    burst(0.1, 0.04, 'bandpass', 1500, 1.1);         // the scrape, in two rubs
+    burst(0.1, 0.04, 'bandpass', 400, 1.1);
+    burst(0.145, 0.06, 'bandpass', 1700, 1.8);
+    burst(0.145, 0.06, 'bandpass', 350, 1.6);
+    burst(0.31, 0.014, 'bandpass', 1450, 2);         // the tick
+    burst(0.31, 0.01, 'highpass', 4700, 1.2);
+    burst(0.51, 0.006, 'highpass', 2500, 2);         // the clack
+    burst(0.51, 0.05, 'bandpass', 1500, 5);
+    burst(0.51, 0.06, 'bandpass', 550, 6);
+    burst(0.51, 0.07, 'lowpass', 300, 4);
+    ring(0.51, 236, 12, 0.09, 40);
+    ring(0.51, 551, 14, 0.07, 40);
+    ring(0.51, 1528, 16, 0.05, 30);
+    burst(0.8, 0.02, 'bandpass', 7500, 2.6);         // the bright tick
+    burst(0.8, 0.018, 'bandpass', 4200, 1.3);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
