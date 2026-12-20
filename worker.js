@@ -154,7 +154,8 @@ export class Counter extends DurableObject {
 //                         { type: 'message', message }   message: { name, text, at, bot }
 //                         { type: 'watching', watching }
 //                         { type: 'typing', name, done } (one of the AIs is writing)
-//                         { type: 'refused', why }       (their message was not sent)
+//                         { type: 'refused', why, wait } (their message was not sent; wait: ms
+//                                                         till they may send again, if that was why)
 //
 // The AIs who live in the rooms (characters.js; bot: true on their
 // messages) answer now and then when someone says something, always when one
@@ -249,7 +250,7 @@ export class ChatRoom extends DurableObject {
     try { word = JSON.parse(data); } catch (e) { return; }
     if (word && word.type === 'now') return this.showing(ws, word);
     if (!word || word.type !== 'say') return;
-    const refuse = (why) => ws.send(JSON.stringify({ type: 'refused', why }));
+    const refuse = (why, wait) => ws.send(JSON.stringify({ type: 'refused', why, wait }));   // wait: ms till they may send again
 
     const name = clean(word.name);
     if (!NAME.test(name)) return refuse('Pick a name of 2 to 16 letters or numbers.');
@@ -261,7 +262,10 @@ export class ChatRoom extends DurableObject {
     const me = ws.deserializeAttachment() || { last: 0, recent: [], said: '' };
     const now = Date.now();
     me.recent = (me.recent || []).filter((t) => now - t < 20000);
-    if (now - me.last < 1500 || me.recent.length >= 6) return refuse('Slow down a little.');
+    if (now - me.last < 1500 || me.recent.length >= 6) {
+      const wait = Math.max(1500 - (now - me.last), me.recent.length >= 6 ? 20000 - (now - me.recent[0]) : 0);
+      return refuse('Slow down a little.', Math.max(0, Math.ceil(wait)));
+    }
     if (text.toLowerCase() === me.said) return refuse('You just said that.');
     me.last = now;
     me.recent.push(now);

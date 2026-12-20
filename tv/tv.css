@@ -97,6 +97,7 @@ html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
 @keyframes chat-typing { 50% { opacity: 0.45; } }
 #chat-note { margin: 0; min-height: 0; padding: 0 12px; font-size: 12px; color: #ff6b5e; }
 #chat-note:not(:empty) { padding: 4px 12px; }
+#chat-form.waiting button { color: #ff6b5e; border-color: #ff6b5e; min-width: 4.2em; }   /* the countdown till the next message may go */
 #chat-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--dark); }
 #chat-form input {
   min-width: 0;

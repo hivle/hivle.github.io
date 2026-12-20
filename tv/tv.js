@@ -119,6 +119,40 @@
     clearTimeout(noteTimer);
     noteTimer = setTimeout(function () { note.textContent = ''; }, 4000);
   }
+  // Too fast: the same limits as the room (worker.js: one message every 1.5
+  // seconds, 6 in 20 seconds) are kept here too, so the message stays in the
+  // box and a countdown shows till it can go.
+  var sentAt = [], lastSent = '', holdUntil = 0, holdTimer = null;
+  var sendButton = form.querySelector('button');
+  function waitLeft() {
+    var now = Date.now();
+    sentAt = sentAt.filter(function (t) { return now - t < 20000; });
+    var wait = Math.max(0, holdUntil - now);
+    if (sentAt.length) wait = Math.max(wait, 1500 - (now - sentAt[sentAt.length - 1]));
+    if (sentAt.length >= 6) wait = Math.max(wait, 20000 - (now - sentAt[0]));
+    return wait > 0 ? wait + 100 : 0;
+  }
+  function hold(ms) {
+    holdUntil = Math.max(holdUntil, Date.now() + ms);
+    clearInterval(holdTimer);
+    clearTimeout(noteTimer);
+    function tick() {
+      var left = Math.ceil((holdUntil - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(holdTimer);
+        holdUntil = 0;
+        sendButton.textContent = 'send';
+        form.classList.remove('waiting');
+        if (/^slow down/.test(note.textContent)) note.textContent = '';
+        return;
+      }
+      sendButton.textContent = left + 's';
+      form.classList.add('waiting');
+      note.textContent = 'slow down: you can send again in ' + left + 's';
+    }
+    tick();
+    holdTimer = setInterval(tick, 200);
+  }
   function count(n) { watching.textContent = n === 1 ? '1 watching' : n + ' watching'; }
 
   function leave() {
@@ -150,7 +184,10 @@
       } else if (word.type === 'message') message(word.message);
       else if (word.type === 'typing') typing(word.name, word.done);
       else if (word.type === 'watching') count(word.watching);
-      else if (word.type === 'refused') tell(word.why);
+      else if (word.type === 'refused') {
+        if (word.wait) { hold(word.wait); if (!textBox.value) textBox.value = lastSent; }   // (kept, to send when it may)
+        else tell(word.why);
+      }
     };
     s.onclose = function () {            // dropped: try again, waiting longer each time
       if (socket !== s) return;
@@ -191,7 +228,11 @@
     }
     if (!text) return;
     if (!socket || socket.readyState !== 1) { tell(room ? 'Not connected yet, one moment...' : 'Switch the TV on first.'); return; }
+    var wait = waitLeft();
+    if (wait) { hold(wait); return; }     // (the message stays in the box)
     socket.send(JSON.stringify({ type: 'say', name: name, text: text }));
+    sentAt.push(Date.now());
+    lastSent = text;
     textBox.value = '';
   });
   // typing in the chat shouldn't work the TV's keys
