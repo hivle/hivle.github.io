@@ -214,9 +214,9 @@ var leftDock = (function () {
     root.classList.toggle('tab-tools', shown === 'tools');
     if (!fromBoxes.length || !toBoxes.length) { show(); return; }
     // (so many characters at most, fewer on a small screen: they are made bigger to cover the cards all the same)
-    var most = window.innerWidth < 700 ? 420 : 1100;
+    var most = window.innerWidth < 700 ? 900 : 2600;
     var area = function (boxes) { return boxes.reduce(function (sum, b) { return sum + b.w * b.h; }, 0); };
-    var size = Math.max(13, Math.ceil(Math.sqrt(Math.max(area(fromBoxes), area(toBoxes)) / most / 1.19)));
+    var size = Math.max(10, Math.ceil(Math.sqrt(Math.max(area(fromBoxes), area(toBoxes)) / most / 1.19)));
     var from = cellsIn(fromBoxes, size), to = shuffled(cellsIn(toBoxes, size));
     var r = run = { timers: [], layer: document.createElement('canvas'), frame: 0 };
     var W = window.innerWidth, H = window.innerHeight, sharp = Math.min(window.devicePixelRatio || 1, 2);
