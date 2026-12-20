@@ -565,68 +565,142 @@ var leftDock = (function () {
     var main = document.querySelector('main');
     if (main && window.scrollY > main.offsetTop) window.scrollTo(0, 0);
   }
-  // ---- Switching, Matrix style: the cards on show are covered over by
-  // falling green code, one after another; then the other section's cards
-  // come up from under theirs, decoding one by one, the titles unscrambling.
-  // Quick, so it never holds anyone up; none of it with less motion asked for.
+  // ---- Switching: the cards on show break up into their letters, which
+  // scatter, scrambling, and fly over into the other section's cards as
+  // they form; there the words recombine out of them. Quick, so it never
+  // holds anyone up; none of it with less motion asked for. (The page is in
+  // one fixed-width font, so a scrambled word takes just the room of the
+  // real one and nothing shifts.)
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
-  function glyphs(n) { var t = ''; for (var i = 0; i < n; i++) t += GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; return t; }
-  var swapTimer = null, cleanTimer = null;
-  function cardsOf(name) { var box = document.getElementById(name); return box ? [].slice.call(box.querySelectorAll('.card')) : []; }
-  function swap() {
-    clearTimeout(swapTimer);
-    if (want === shown) {               // (picked back before the swap: uncover these again)
-      [].forEach.call(document.querySelectorAll('.card.encode'), function (c) { c.classList.remove('encode'); });
-      return;
-    }
-    var old = cardsOf(shown).filter(function (c) { return c.offsetParent !== null; });
-    if (still || !old.length) { reveal(); return; }
-    old.forEach(function (card, i) {
-      card.classList.remove('decode');
-      card.style.setProperty('--i', i);
-      card.setAttribute('data-code', glyphs(1600));
-      card.classList.add('encode');
+  var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+=<>?/';
+  function glyph() { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
+  // the words in a card (not its pictures or icons), and what they really say
+  var words = new Map();
+  function textsOf(card) {
+    var list = [], walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        return /\S/.test(n.nodeValue) && !n.parentNode.closest('svg, template, .menu, .sr-only') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
     });
-    swapTimer = setTimeout(reveal, 260 + 35 * Math.min(old.length, 6));
+    while (walk.nextNode()) { if (!words.has(walk.currentNode)) words.set(walk.currentNode, walk.currentNode.nodeValue); list.push(walk.currentNode); }
+    return list;
   }
-  function reveal() {
-    [].forEach.call(document.querySelectorAll('.card.encode'), function (c) { c.classList.remove('encode'); });
+  // the first `keep` letters as they are, the rest scrambled (or blank)
+  function mix(text, keep, blank) {
+    var out = '';
+    for (var i = 0; i < text.length; i++) out += i < keep || /\s/.test(text[i]) ? text[i] : blank ? '\u00a0' : glyph();
+    return out;
+  }
+  function restore() { words.forEach(function (text, node) { node.nodeValue = text; }); words.clear(); }
+  function cardsOf(name) { var box = document.getElementById(name); return box ? [].slice.call(box.querySelectorAll('.card')) : []; }
+  function inView(r) { return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; }
+  // spots among a card's words, for letters to leave from or land on
+  function spotsIn(cards, most) {
+    var spots = [];
+    cards.forEach(function (card, c) {
+      card.querySelectorAll('h3, .body p, .chips li, .buttons .btn, .tag').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (!inView(r)) return;
+        var size = parseFloat(getComputedStyle(el).fontSize) || 14;
+        var n = Math.max(1, Math.min(14, Math.round(el.textContent.trim().length / 6)));
+        for (var i = 0; i < n; i++) spots.push({ x: r.left + Math.random() * Math.max(1, r.width - size * 0.6), y: r.top + Math.random() * Math.max(1, r.height - size), size: size, card: c });
+      });
+    });
+    for (var j = spots.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), t = spots[j]; spots[j] = spots[k]; spots[k] = t; }
+    return spots.slice(0, most);
+  }
+  var run = null;                       // the switch under way: { timers, layer, flicker }
+  function finish() {                   // (straight to the end: another switch, say)
+    if (!run) return;
+    run.timers.forEach(clearTimeout);
+    clearInterval(run.flicker);
+    if (run.layer) run.layer.remove();
+    [].forEach.call(document.querySelectorAll('.card.breaking, .card.forming'), function (c) { c.classList.remove('breaking', 'forming'); });
+    restore();
+    run = null;
+  }
+  function swap() {
+    finish();
+    if (want === shown) return;
+    var old = cardsOf(shown).filter(function (c) { return c.offsetParent !== null; });
+    if (still || !old.length || !document.body.animate) { show(); return; }
+    // where the letters leave from, and (looked at for a moment, unseen) where they land
+    var from = spotsIn(old, 150);
+    root.classList.toggle('tab-tools', want === 'tools');
+    var fresh = cardsOf(want);
+    var to = spotsIn(fresh, 150);
+    root.classList.toggle('tab-tools', shown === 'tools');
+    if (!from.length || !to.length) { show(); return; }
+    var r = run = { timers: [], layer: document.createElement('div') };
+    r.layer.className = 'letters';
+    r.layer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(r.layer);
+    // break up: the old cards scramble and fade as their letters come away
+    var oldTexts = [];
+    old.forEach(function (card) { oldTexts = oldTexts.concat(textsOf(card)); card.classList.add('breaking'); });
+    var spans = from.map(function (f, i) {
+      var span = document.createElement('span');
+      span.textContent = glyph();
+      span.style.fontSize = f.size + 'px';
+      r.layer.appendChild(span);
+      var t = to[i % to.length];
+      var driftX = (Math.random() - 0.5) * 60, driftY = -10 - Math.random() * 40;
+      var at = 'translate(' + f.x.toFixed(1) + 'px, ' + f.y.toFixed(1) + 'px)';
+      var off = 'translate(' + (f.x + driftX).toFixed(1) + 'px, ' + (f.y + driftY).toFixed(1) + 'px) rotate(' + ((Math.random() - 0.5) * 90).toFixed(0) + 'deg)';
+      var land = 'translate(' + t.x.toFixed(1) + 'px, ' + t.y.toFixed(1) + 'px)';
+      var wait = Math.random() * 90;
+      span.animate([
+        { transform: at, opacity: 0, fontSize: f.size + 'px' },
+        { transform: at, opacity: 1, offset: 0.08 },
+        { transform: off, opacity: 1, offset: 0.32 },
+        { transform: land, opacity: 1, fontSize: t.size + 'px', offset: 0.9 },
+        { transform: land, opacity: 0, fontSize: t.size + 'px' }
+      ], { duration: 820, delay: wait, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
+      return span;
+    });
+    r.flicker = setInterval(function () {
+      spans.forEach(function (span) { if (Math.random() < 0.5) span.textContent = glyph(); });
+      oldTexts.forEach(function (node) { node.nodeValue = mix(words.get(node), 0); });
+    }, 60);
+    // the swap: the new cards form, their words blank till the letters land
+    r.timers.push(setTimeout(function () {
+      old.forEach(function (card) { card.classList.remove('breaking'); });
+      oldTexts.forEach(function (node) { node.nodeValue = words.get(node); });
+      oldTexts = [];
+      show(true);
+      var head = document.querySelector('#' + shown + ' h2');
+      if (head) { var htext = head.getAttribute('data-text') || head.textContent, hn = 0; head.setAttribute('data-text', htext);
+        var ht = setInterval(function () { hn++; head.textContent = hn >= 10 ? htext : mix(htext, Math.round(htext.length * hn / 10)); if (hn >= 10) clearInterval(ht); }, 50); }
+      var texts = [];
+      fresh.forEach(function (card, i) {
+        card.style.setProperty('--i', i);
+        card.classList.add('forming');
+        textsOf(card).forEach(function (node) { texts.push(node); node.nodeValue = mix(words.get(node), 0, true); });
+      });
+      // as the letters arrive: scrambled first, then the real words, left to right
+      var step = 0, steps = 10;
+      r.timers.push(setTimeout(function () {
+        clearInterval(r.flicker);
+        r.flicker = setInterval(function () {
+          spans.forEach(function (span) { if (Math.random() < 0.5) span.textContent = glyph(); });
+          step++;
+          texts.forEach(function (node) { var text = words.get(node); node.nodeValue = mix(text, Math.round(text.length * step / steps)); });
+          if (step >= steps) finish();
+        }, 40);
+      }, 380));
+    }, 300));
+    r.timers.push(setTimeout(finish, 1600));      // (whatever happens, all is put right)
+  }
+  function show(quietly) {              // the picked section on the screen, at once
     shown = want;
     root.classList.toggle('tab-tools', shown === 'tools');
-    if (still) return;
-    var cards = cardsOf(shown);
-    cards.forEach(function (card, i) {
-      card.style.setProperty('--i', i);
-      card.setAttribute('data-code', glyphs(1600));
-      card.classList.remove('decode');
-      void card.offsetWidth;            // (so it plays again)
-      card.classList.add('decode');
-      unscramble(card.querySelector('h3'), 120 + 80 * i);
-    });
-    unscramble(document.querySelector('#' + shown + ' h2'), 0);
-    clearTimeout(cleanTimer);
-    cleanTimer = setTimeout(function () { cards.forEach(function (c) { c.classList.remove('decode'); }); }, 700 + 80 * cards.length);
-  }
-  function unscramble(el, wait) {       // the words come out of random code, left to right
-    if (!el) return;
-    var text = el.getAttribute('data-text') || el.textContent;
-    el.setAttribute('data-text', text);
-    clearInterval(el.scrambling);
-    var step = 0, steps = 12;
-    el.textContent = text;              // (held at its real height, so the card doesn't jump)
-    el.style.height = el.offsetHeight + 'px';
-    el.style.overflow = 'hidden';
-    el.textContent = glyphs(text.length);
-    setTimeout(function () {
-      clearInterval(el.scrambling);
-      el.scrambling = setInterval(function () {
-        step++;
-        var keep = Math.round(text.length * step / steps);
-        el.textContent = step >= steps ? text : text.slice(0, keep) + glyphs(text.length - keep).replace(/./g, function (g, at) { return text[keep + at] === ' ' ? ' ' : g; });
-        if (step >= steps) { clearInterval(el.scrambling); el.style.height = el.style.overflow = ''; }
-      }, 35);
-    }, wait);
+    if (quietly || still) return;
+    var head = document.querySelector('#' + shown + ' h2');
+    if (head) {
+      var text = head.getAttribute('data-text') || head.textContent, n = 0;
+      head.setAttribute('data-text', text);
+      var t = setInterval(function () { n++; head.textContent = n >= 8 ? text : mix(text, Math.round(text.length * n / 8)); if (n >= 8) clearInterval(t); }, 40);
+    }
   }
   function choose(name, focus) {
     want = name;
@@ -639,14 +713,14 @@ var leftDock = (function () {
   tabs.forEach(function (tab, i) {
     tab.addEventListener('click', function (event) {
       event.preventDefault();          // (no jump down to the section)
-      choose(tab.getAttribute('aria-controls'));
       toTop();
+      choose(tab.getAttribute('aria-controls'));
     });
     tab.addEventListener('keydown', function (event) {
       if (event.key === ' ' || event.key === 'Spacebar') {       // Space picks the tab, as Enter does
         event.preventDefault();
-        choose(tab.getAttribute('aria-controls'), true);
         toTop();
+        choose(tab.getAttribute('aria-controls'), true);
         return;
       }
       var to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
@@ -892,7 +966,7 @@ var leftDock = (function () {
     box.classList.toggle('on', playing);
     box.classList.toggle('open', open);
     hideButton.setAttribute('aria-expanded', open);
-    hideButton.textContent = open ? '\u2039' : '\u203A';
+    hideButton.textContent = '\u203A';     // (one arrow: style.css turns it round)
     hideButton.title = open ? 'Tuck away' : 'Slide out';
     // tucked away: the keys are off-screen, so keep the keyboard off them
     [].forEach.call(device.querySelectorAll('.transport, .domes'), function (part) { part.inert = !open; });
@@ -927,7 +1001,9 @@ var leftDock = (function () {
   // way) or doesn't work, a made-up dance to a steady beat.
   var EQ = 11, bars = [], eqTimer = null, meter = null, bins = null, meterAudio = null, heard = 0;
   for (var e = 0; e < EQ; e++) bars.push(0);
-  var safariLike = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+  // (on an iPhone or iPad every browser is Safari underneath, whatever it says)
+  var safariLike = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent) ||
+    /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (!safariLike) audio.crossOrigin = 'anonymous';
   function hookMeter() {                // (on the press of Play: a browser wants one for sound)
     if (meter !== null) { if (meterAudio && meterAudio.state === 'suspended') meterAudio.resume(); return; }
@@ -1027,6 +1103,7 @@ var leftDock = (function () {
   }
 
   playButton.addEventListener('click', function () {
+    backAfterTV = false;
     if (playing) { stop(); say('press play'); } else { format = 'mp3'; start(); }
   });
   function tune(step) {
@@ -1053,9 +1130,16 @@ var leftDock = (function () {
   document.addEventListener('player-close', function () { if (wasOut !== null) { open = wasOut; wasOut = null; show(); say(song.textContent); } });
   // Locked again (see the lock button), the radio goes behind the password
   // screen with the rest of the page, so it stops.
-  document.addEventListener('locked', function () { if (playing) { stop(); say('press play'); } });
-  // the TV brought out of its corner takes over the sound
-  document.addEventListener('tv-out', function () { if (playing) { stop(); say('press play'); } });
+  document.addEventListener('locked', function () { backAfterTV = false; if (playing) { stop(); say('press play'); } });
+  // The TV brought out of its corner takes over the sound; put away again,
+  // the radio comes back on.
+  var backAfterTV = false;
+  document.addEventListener('tv-out', function () { if (playing) { backAfterTV = true; stop(); say('the TV is on'); } });
+  document.addEventListener('tv-away', function () {
+    if (!backAfterTV) return;
+    backAfterTV = false;
+    if (!playing && !document.documentElement.classList.contains('locked')) { format = 'mp3'; start(); }
+  });
   show();
 })();
 
@@ -3450,6 +3534,7 @@ var leftDock = (function () {
   var logo = document.getElementById('tv-logo');
   var room = document.getElementById('tv-room');
   var win = room && room.querySelector('.tv-window');
+  var chat = document.getElementById('chat');
   var spot = document.getElementById('tv-room-spot'), flyTimer = null, logoTimer = null;
   function place() {                    // over the spot kept for it
     if (!spot || !box.classList.contains('centered')) return;
@@ -3458,8 +3543,9 @@ var leftDock = (function () {
     // (where the spot is laid out, not where it is drawn while the window
     // glides: it is placed in the window, and the window in #tv-room, which
     // fills the browser's window)
-    box.style.left = Math.round(win.offsetLeft + win.clientLeft + spot.offsetLeft - room.scrollLeft) + 'px';
-    box.style.top = Math.round(win.offsetTop + win.clientTop + spot.offsetTop - room.scrollTop) + 'px';
+    var at = room.getBoundingClientRect();
+    box.style.left = Math.round(at.left + room.clientLeft + win.offsetLeft + win.clientLeft + spot.offsetLeft - room.scrollLeft) + 'px';
+    box.style.top = Math.round(at.top + room.clientTop + win.offsetTop + win.clientTop + spot.offsetTop - room.scrollTop) + 'px';
   }
   // glide something from where it was drawn (from: a box on the screen) to
   // where it is now; whole: keep its shape and fade in (growing out of the
@@ -3498,7 +3584,7 @@ var leftDock = (function () {
     if (mode() === to) return;
     var fresh = retired;
     var from = fresh ? (logo && logo.getBoundingClientRect()) : set.getBoundingClientRect();
-    var winFrom = fresh ? null : win.getBoundingClientRect();
+    var chatFrom = fresh ? null : chat.getBoundingClientRect();
     clearTimeout(logoTimer);
     clearTimeout(flyTimer);
     if (fresh) {
@@ -3507,7 +3593,7 @@ var leftDock = (function () {
     }
     open = true;
     root.classList.add('tv-out');
-    shut(true);
+    shut(to === 'big');                 // (small, it floats over the page, which stays usable)
     root.classList.toggle('tv-in', to === 'big');
     box.classList.add('centered');
     box.classList.toggle('room', to === 'big');
@@ -3517,8 +3603,8 @@ var leftDock = (function () {
     document.getElementById('tv-leave').textContent = to === 'big' ? '\u2039 main page' : '\u2715 close';
     place();
     fly(set, from, fresh ? 0.7 : 0.55, fresh);
-    if (fresh) fly(win, from, 0.7, true);
-    else fly(win, winFrom, 0.55);
+    if (fresh) fly(chat, from, 0.75, true);
+    else fly(chat, chatFrom, 0.55);
     show();
     if (fresh) { document.dispatchEvent(new Event('tv-out')); if (!on) power(true); }
     document.dispatchEvent(new Event('tv-room'));       // (the chat joins: see tv/tv.js)
@@ -3534,7 +3620,7 @@ var leftDock = (function () {
     document.dispatchEvent(new Event('tv-room'));
     if (!logo || box.hidden) { retire(); return; }
     var to = logo.getBoundingClientRect();
-    [set, win].forEach(function (el) {
+    [set, chat].forEach(function (el) {
       // (measured where it is laid out, not where a glide still under way
       // draws it; it carries on from where it is drawn)
       var now = getComputedStyle(el).transform;
@@ -3575,8 +3661,9 @@ var leftDock = (function () {
     if (on) power(false, true);
     box.hidden = true;
     set.style.transition = set.style.transform = set.style.opacity = '';
-    if (win) win.style.transition = win.style.transform = win.style.opacity = '';
+    if (chat) chat.style.transition = chat.style.transform = chat.style.opacity = '';
     arrangeAhead();                     // (every channel goes: see keepAhead)
+    document.dispatchEvent(new Event('tv-away'));     // (the radio comes back, if the TV stopped it)
   }
   // the address follows: /tv/ with the window filling the tab, back to
   // where it was otherwise
@@ -3596,7 +3683,8 @@ var leftDock = (function () {
     if (logo) logo.addEventListener('click', function (event) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;   // (a new tab: its own page)
       event.preventDefault();
-      goTo('small');
+      if (mode() === 'small' && !root.classList.contains('tv-leaving')) away();     // (pressed again: back it goes)
+      else goTo('small');
     });
     document.getElementById('tv-grow').addEventListener('click', function () {
       var to = mode() === 'big' ? 'small' : 'big';

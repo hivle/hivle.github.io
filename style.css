@@ -125,50 +125,48 @@ section + section { margin-top: 72px; }
 @media (forced-colors: active) {     /* high contrast: glow is gone, so underline it */
   .tabs a[aria-selected="true"] { border-width: 3px; border-color: Highlight; text-decoration: underline; }
 }
-/* computers: the tabs stand down the left of the page, like a terminal's
-   menu, staying in view as the page scrolls; phones keep them in a row on top */
-@media (min-width: 820px) {
-  .js main { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 36px; align-items: start; align-content: start; }
-  .js main > * { grid-column: 2; }
-  .js .tabs {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    position: sticky;
-    top: 24px;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-  }
-  .tabs a { padding: 12px 14px; border-left-width: 3px; }
-  .tabs a[aria-selected="true"] { transform: translateX(6px); }
-  .tabs a { transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
+/* The tabs float at the bottom of the window, in the middle, in easy reach
+   (the radio is at the bottom left, the TV's set at the bottom right) */
+.js .tabs {
+  position: fixed;
+  z-index: 35;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid var(--dark);
+  box-shadow: 0 0 18px rgba(0, 255, 65, 0.15), 0 6px 20px rgba(0, 0, 0, 0.8);
 }
-@media (min-width: 820px) and (max-width: 999px) {     /* small laptops: a narrower column, room for cards */
-  .js main { grid-template-columns: 110px minmax(0, 1fr); column-gap: 20px; }
-  .tabs a { padding: 10px 10px; font-size: 14px; letter-spacing: 0.08em; }
+.tabs a { white-space: nowrap; transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
+.tabs a[aria-selected="true"] { transform: translateY(-2px); }
+.js body { padding-bottom: 70px; }        /* (so the end of the page isn't under them) */
+@media (max-width: 480px) {
+  .tabs a { padding: 9px 11px; font-size: 13px; letter-spacing: 0.08em; }
+  .js .tabs { gap: 6px; padding: 5px; bottom: 12px; }
 }
-/* Switching tabs (script.js): the cards on show are covered by falling
-   code, top to bottom, one after another (.encode); the other section's
-   cards then come up from under theirs, one by one (.decode). The code is
-   random characters script.js puts in data-code. */
-.card.encode::after, .card.decode::after {
-  content: attr(data-code);
+/* Switching tabs (script.js): the cards break up into letters that scatter
+   and fly over into the other section's cards, which form under them, the
+   words recombining out of the letters. The flying letters: */
+.letters { position: fixed; inset: 0; z-index: 36; pointer-events: none; overflow: hidden; }
+.letters span {
   position: absolute;
-  inset: -1px;
-  z-index: 5;
-  overflow: hidden;
-  padding: 2px 4px;
-  font: 15px/1.15 var(--mono);
-  word-break: break-all;
+  left: 0;
+  top: 0;
+  font-family: var(--mono);
+  font-weight: bold;
+  line-height: 1;
   color: var(--green);
-  text-shadow: 0 0 6px rgba(0, 255, 65, 0.8);
-  background: #010a03;
-  pointer-events: none;
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.9);
+  will-change: transform, opacity;
 }
-.card.encode::after { animation: code-cover 0.26s ease-in both; animation-delay: calc(var(--i, 0) * 35ms); }
-.card.decode::after { animation: code-uncover 0.5s ease-out both; animation-delay: calc(var(--i, 0) * 80ms); }
-@keyframes code-cover { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes code-uncover { 0%, 30% { clip-path: inset(0); } 100% { clip-path: inset(100% 0 0 0); } }
+.card.breaking { opacity: 0; transition: opacity 0.25s ease-in 0.05s; }
+.card.breaking .shot img { filter: brightness(1.8) grayscale(1) sepia(1) hue-rotate(70deg) saturate(6); }
+.card.forming { animation: card-form 0.45s ease-out both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
+@keyframes card-form { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .js #tools, .js.tab-tools #games { display: none; }
 .js.tab-tools #tools { display: block; }
 .js section + section { margin-top: 0; }
@@ -537,7 +535,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #radio[hidden] { display: none; }
 /* Tucked away it sits off the left edge with only its round end showing;
    .open slides it out. */
-.mp3 { transform: translateX(calc(-100% + 34px)); transition: transform 0.35s ease-out; }
+.mp3 { transform: translateX(calc(-100% + 34px)); transition: transform 0.55s cubic-bezier(0.34, 1.25, 0.64, 1); }
 #radio.open .mp3 { transform: translateX(12px); }
 #radio:not(.open) .mp3 { cursor: pointer; }
 .mp3 { touch-action: none; user-select: none; }      /* it can be dragged up and down the edge */
@@ -669,6 +667,10 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   animation: radio-arrow-glow 2.6s ease-in-out infinite;
 }
 #radio-hide:hover, #radio-hide:focus-visible { color: #fff; animation-play-state: paused; }
+/* it turns round as the player slides (one arrow, spun, not swapped) */
+#radio-hide { transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s; }
+#radio.open #radio-hide { transform: translateY(-50%) rotate(180deg); }
+#radio-hide:active { transition-duration: 0.1s; }
 /* a phone: the player out reaches nearly across, so its arrow goes inside
    its round end, above the TV's glowing set in the corner */
 @media (max-width: 440px) {
@@ -684,10 +686,12 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   top: 50%;
   transform: translateY(-50%);
   margin-left: 2px;
+  animation: radio-label-in 0.3s ease-out 0.4s both;     /* (once the arrow has turned) */
   font: bold 12px/1 var(--mono);
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
+@keyframes radio-label-in { from { opacity: 0; transform: translate(-6px, -50%); } }
 @keyframes radio-arrow-glow { 50% { text-shadow: 0 0 2px rgba(0, 255, 65, 0.5); opacity: 0.75; } }
 
 /* ---------- TV: a 90s television on the left edge ---------- */
@@ -724,8 +728,8 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    laid there by script.js (.centered), which also glides it about. */
 #tv.centered { z-index: 60; }
 #tv.centered .tv {
-  --k: 1.2;
-  --screen: min(440px, 100vw - 400px, (100dvh - 200px) * 4 / 3);
+  --k: 1.15;
+  --screen: min(400px, 100vw - 400px, (100dvh - 220px) * 4 / 3);
   transform: none;
   transition: none;
   cursor: default;
@@ -733,7 +737,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 }
 #tv.centered.room .tv { --k: 1.9; --screen: min(900px, 100vw - 440px, (100dvh - 210px) * 4 / 3); }
 @media (max-width: 899px) {
-  #tv.centered .tv { --k: 1.1; --screen: min(440px, 100vw - 70px, (45dvh - 70px) * 4 / 3); }
+  #tv.centered .tv { --k: 1; --screen: min(420px, 100vw - 60px, (40dvh - 60px) * 4 / 3); }
   #tv.centered.room .tv { --k: 1.3; --screen: min(560px, 100vw - 50px, (52dvh - 80px) * 4 / 3); }
 }
 #tv.centered #tv-hide, #tv.centered #tv-size { display: none; }
@@ -962,46 +966,49 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.centered #tv-power, html.tv-app #tv-power { width: calc(28px * var(--k)); height: calc(28px * var(--k)); }
 
 /* ---------- TV out of its corner (main page) ----------
-   A small window in the middle of the page, the set with the channel's chat
-   beside it (while <html> has tv-out), which "bigger" makes fill the tab
-   (tv-in). The set itself is laid over the empty .tv-spot by script.js. */
+   First the set floats up out of its glowing set in the bottom right corner,
+   with the channel's chat hovering beside it (while <html> has tv-out); the
+   page stays usable round them. "bigger" makes them fill the tab (tv-in).
+   The set itself is laid over the empty .tv-spot by script.js. */
 #tv-room {
   position: fixed;
-  inset: 0;
+  right: 16px;
+  bottom: 80px;
   z-index: 55;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  overflow: auto;
-  background: rgba(0, 0, 0, 0.82);
+  pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 0.4s, visibility 0s 0.4s;
+  transition: opacity 0.3s, visibility 0s 0.3s;
 }
-html.tv-out #tv-room { visibility: visible; opacity: 1; transition: opacity 0.4s; }
-html.tv-leaving #tv-room { background: transparent; transition: background 0.5s; }
-html.tv-out { overflow: hidden; }
+html.tv-out #tv-room { visibility: visible; opacity: 1; transition: opacity 0.3s; }
+html.tv-in { overflow: hidden; }
 #tv-logo { transition: transform 0.2s ease-out, opacity 0.3s; }
-html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; pointer-events: none; }
+html.tv-in:not(.tv-leaving) #tv-logo { opacity: 0; pointer-events: none; }
+html.tv-out:not(.tv-in) #tv-logo { filter: drop-shadow(0 0 6px #00ff41) drop-shadow(0 0 18px rgba(0, 255, 65, 0.7)); }
 .tv-spot { flex: none; }
 .tv-window {
   position: relative;      /* (script.js places the set from its offsets) */
   display: grid;
-  grid-template-columns: auto 290px;
+  grid-template-columns: 290px auto;
+  grid-template-areas: "chat stage";
+  align-items: end;
   gap: 14px;
-  padding: 14px;
-  background: var(--panel);
-  border: 1px solid var(--green);
-  box-shadow: 0 0 40px rgba(0, 255, 65, 0.3);
-  transform-origin: center;
+  pointer-events: auto;
 }
-#tv-room .tv-stage { justify-content: flex-start; gap: 12px; }
-#tv-room .tv-bar { flex-wrap: wrap; justify-content: center; gap: 10px 16px; }
-/* small: the chat as tall as the set and its buttons */
-#tv-room #chat { height: auto; min-height: 0; max-height: none; box-shadow: none; }
+#tv-room .tv-stage { grid-area: stage; justify-content: flex-start; gap: 10px; }
+#tv-room #chat { grid-area: chat; align-self: stretch; height: auto; min-height: 0; max-height: none; background: #020a04; box-shadow: 0 0 24px rgba(0, 255, 65, 0.25), 0 10px 30px rgba(0, 0, 0, 0.8); }
 #tv-room #chat-log { min-height: 0; }
+#tv-room .tv-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--dark);
+}
+#tv-room .tv-back { padding: 7px 11px; font-size: 13px; }
 .tv-quiet-btn {
-  padding: 8px 12px;
+  padding: 7px 11px;
   font: 13px/1 var(--mono);
   letter-spacing: 0.1em;
   color: var(--dim);
@@ -1011,23 +1018,24 @@ html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; pointer-events: none; }
 }
 .tv-quiet-btn:hover, .tv-quiet-btn:focus-visible { color: var(--green); border-color: var(--dim); }
 /* filling the tab */
-html.tv-in #tv-room { padding: 0; place-items: stretch; background: rgba(0, 0, 0, 0.97); }
-html.tv-in .tv-window {
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 20px;
-  padding: 20px;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
+html.tv-in #tv-room {
+  inset: 0;
+  display: grid;
+  padding: 0;
+  overflow: auto;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.97);
 }
+html.tv-in .tv-window { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "stage chat"; align-items: stretch; gap: 20px; padding: 20px; }
 html.tv-in #tv-room .tv-stage { justify-content: center; }
-/* a phone or narrow window: the chat under the set */
+html.tv-in #tv-room .tv-bar { background: none; border: 0; }
+/* a phone or narrow window: the chat over the set (small), under it (big) */
 @media (max-width: 899px) {
-  #tv-room { padding: 10px; }
-  .tv-window, html.tv-in .tv-window { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 10px; }
-  .tv-window { width: min(100%, 520px); height: min(100%, 760px); }
-  html.tv-in .tv-window { width: auto; height: auto; }
-  #tv-room #chat { min-height: 160px; }
+  #tv-room { left: 8px; right: 8px; bottom: 74px; }
+  .tv-window { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chat" "stage"; gap: 8px; }
+  #tv-room #chat { height: 26dvh; min-height: 150px; }
+  html.tv-in .tv-window { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage" "chat"; gap: 10px; padding: 10px; }
+  html.tv-in #tv-room #chat { height: auto; }
 }
 
 /* ---------- Game player ---------- */
