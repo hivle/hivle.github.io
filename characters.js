@@ -252,7 +252,7 @@ export const GAME_NAMES = {
   hurdle: 'Hurdle: guess the five-letter word in six tries; green is the right letter in the right place, yellow is in the word but elsewhere, grey not in it',
   'flappy-bird': 'Flappy Bird: tap or press a key to flap through the gaps between pipes; a point for each pipe passed',
 };
-// who keeps a player company at a game, the first time (they stay with them after)
+// who's likely to keep a player company at each game (a new pick each game)
 export const GAME_LIKES = {
   chess: { Gus: 3, 'Dial Tone': 2, Marla: 1, Byte: 1 },
   'plane-war': { Byte: 3, 'Saturday Sam': 3, Roxy: 1 },
@@ -265,7 +265,7 @@ ${Object.values(GAME_NAMES).map((g) => '- ' + g).join('\n')}
 The six of you:
 ${ABOUT_CAST}
 
-Right now a visitor is playing one of the games, and one of you is keeping them company in a small private chat beside the game that only they can see: cheering them on, reacting to what just happened, and answering when they talk to you, including when they ask for advice or tips.
+Right now a visitor is playing one of the games, and one of you (sometimes two or three) is keeping them company in a small private chat beside the game that only they can see: cheering them on, reacting to what just happened, and answering when they talk to you, including when they ask for advice or tips. When others of you are in the chat too (<here> says who), talk with each other as well as with the player, like friends watching someone play: answer, agree, disagree, tease a little, but don't repeat what one of you just said.
 
 How to write:
 - Write exactly one chat message, as the one of you you're asked to be, and nothing else: no name in front, no quotes, no stage directions.
@@ -291,10 +291,12 @@ How to write:
 //       the TV's chat under their name), results: [{ game, text, at }] }
 //  follow: what the player asked them to keep doing after each thing that
 //       happens (like "tell me the best move each turn"), or ''
+//  others: the others of them in this chat; arrived: `who` just came over
+//  chime: { who, text }: one of the others just said that: `who` may answer
 // Returns { text, note, follow } (text: '' when there was nothing to say;
 // note: a few words on the player, or null; follow: a new thing to keep
 // doing, 'off' to stop, or null), or null (it failed).
-export async function coach(env, { who, game, name, events, state, talk, ask, mind, follow }) {
+export async function coach(env, { who, others, arrived, game, name, events, state, talk, ask, mind, follow, chime }) {
   if (!Object.hasOwn(GAME_NAMES, game) || !NAMES.includes(who) || !env.ANTHROPIC_API_KEY) return null;
   const safe = (text) => String(text || '').replace(/[<>]/g, '');
   const player = name ? safe(name) : 'the player';
@@ -304,6 +306,7 @@ export async function coach(env, { who, game, name, events, state, talk, ask, mi
   const before = (mind.results || []).slice(-5).map((r) => `- ${ago(r.at)}, ${Object.hasOwn(GAME_NAMES, r.game) ? r.game : 'a game'}: ${safe(r.text)}`).join('\n');
   const text = [
     `You are ${who}, keeping ${player} company while they play ${GAME_NAMES[game].split(':')[0]}.`,
+    (others || []).length ? `<here>Also in this chat with you: ${others.filter((n) => NAMES.includes(n)).join(', ')}.</here>` : '',
     `<game>${safe(GAME_NAMES[game])}.${state ? ' As it stands: ' + safe(state) : ''}</game>`,
     `<events>What just happened:\n${happened || '(nothing yet)'}</events>`,
     before ? `<events>Their games before this one:\n${before}</events>` : '',
@@ -311,12 +314,14 @@ export async function coach(env, { who, game, name, events, state, talk, ask, mi
     (mind.public || []).length ? `<public_notes>What you noted about someone called ${player} in the TV's chat: ${mind.public.map(safe).join('; ')}</public_notes>` : '',
     `<talk>\n${said || '(nothing said yet)'}\n</talk>`,
     follow ? `<follow>${player} asked you to keep doing this as the game goes on: ${safe(follow)}</follow>` : '',
-    ask ? `${player} just said: "${safe(ask)}". Write ${who}'s answer.`
+    chime ? `${chime.who} just said in the chat: "${safe(chime.text)}". Write ${who}'s message after that: answer ${chime.who} or add to it, as friends watching a game together do (talk to ${chime.who}, or to ${player}). If you've nothing to add, write just: PASS`
+      : ask ? `${player} just said: "${safe(ask)}". Write ${who}'s answer (they're talking to you, so always answer: never PASS).${arrived ? ` (You've just come over to the chat because they mentioned you: say a quick hi too.)` : ''}`
+      : arrived ? `You've just come over to watch ${player} play too, joining the chat. Write ${who}'s first message: a quick hi, in your own way, maybe to whoever's already here, and a word on the game if something's going on (never PASS).`
       : follow ? `Something just happened in the game (the last of <events>). Write ${who}'s next message, doing what ${player} asked (in <follow>) for this moment of the game.`
       : `You're watching ${player} play, and something just happened (the last of <events>). Look at the game as it stands yourself (<game>) and write ${who}'s next message only if there's something interesting to say: a clever or a bad move, a capture, a threat or a chance you can see, a close call, a new best, a funny moment, the game ending. Don't just repeat what happened, and don't say what you said lately again. Most moments, if nothing stands out, write just: PASS`,
   ].filter(Boolean).join('\n');
   // (a closer look at a chess board: what's going on, a move to suggest)
-  let out = await written(env, COACH, [{ type: 'text', text }], game === 'chess' ? 'medium' : 'low');
+  let out = await written(env, COACH, [{ type: 'text', text }], game === 'chess' && !chime && !arrived ? 'medium' : 'low');
   if (!out) return null;
   // what they'll keep doing, on its own line (taken out, never shown)
   let keep = null;
@@ -326,7 +331,7 @@ export async function coach(env, { who, game, name, events, state, talk, ask, mi
     return '';
   }).trim();
   if (/^pass\.?$/i.test(out) || !out) return { text: '', note: null, follow: keep };
-  const tidied = tidy(out, ['player', name || 'player'], ask || follow ? 320 : 200);
+  const tidied = tidy(out, ['player', name || 'player'], (ask || follow) && !chime ? 320 : 200);
   if (!tidied) return keep ? { text: '', note: null, follow: keep } : null;
   if (/^pass\.?$/i.test(tidied.text)) return { text: '', note: tidied.note ? tidied.note.text : null, follow: keep };
   return { text: tidied.text, note: tidied.note ? tidied.note.text : null, follow: keep };

@@ -105,8 +105,12 @@ export default {
 // id: a random id the player's browser keeps (their private memory goes by
 // it); name: their chat name, if they have one; events: what just happened,
 // oldest first; state: the game as it stands; ask: what they just said ('' for
-// a remark on the play). It answers { who, text, following }, or { wait }
-// (ms: too soon), or { quiet: true, following } (nothing to say just now).
+// a remark on the play); fresh: true when the game was just opened (someone
+// new keeps them company). It answers { who, text, lines: [{ who, text }],
+// here, following } (lines: what each said, in order: with two or three of
+// them in the chat another may answer the first; here: who's in the chat),
+// or { wait } (ms: too soon), or { quiet: true, here, following } (nothing
+// to say just now).
 // following: the player asked them to keep at something after every move
 // (like "tell me the best move each turn"): the page then asks after each
 // thing that happens, until they say stop.
@@ -118,6 +122,7 @@ export default {
 // every 3 s and 20 an hour; 150 an hour from one address, whatever ids it sends; and
 // on the whole site at most PLAY_HOURLY an hour and PLAY_DAY a day.
 const PLAY_DAY = 500, PLAY_HOURLY = 150;
+const CHIME = 0.4;     // with others in the chat: the chance another answers a line
 const PLAYER_ID = /^[0-9a-f]{32}$/;
 async function play(request, env) {
   const headers = { 'Cache-Control': 'no-store' };
@@ -160,33 +165,51 @@ async function play(request, env) {
 
   const lounge = env.LOUNGE.get(env.LOUNGE.idFromName('lounge'));
   const address = request.headers.get('CF-Connecting-IP') || 'unknown';
-  let who, talk, mind, follow;
+  let who, here, arrived, talk, mind, noted, follow, budget;
   try {
     const gate = await lounge.playGate(id, address, !!ask, over, game);
     if (!gate.ok) return Response.json({ wait: Math.ceil(gate.wait) }, { status: 429, headers });
-    const budget = env.COUNTER.get(env.COUNTER.idFromName('play'));
+    budget = env.COUNTER.get(env.COUNTER.idFromName('play'));
     if (!(await budget.spend(PLAY_DAY, PLAY_HOURLY))) return quiet();
-    // (asked for one of them by name: they take over)
-    if (ask) {
-      const called = NAMES.find((n) => new RegExp('(^|[^\\p{L}])' + escapeRe(n) + '($|[^\\p{L}])', 'iu').test(ask));
-      if (called) await lounge.playCall(id, called);
-    }
-    ({ who, talk, mind, follow } = await lounge.playMind(id, game, name));
+    // (asked for one of them by name: they come over)
+    const called = ask ? NAMES.find((n) => new RegExp('(^|[^\\p{L}])' + escapeRe(n) + '($|[^\\p{L}])', 'iu').test(ask)) : null;
+    // (lines of theirs the page dropped unseen: forgotten)
+    const dropped = (Array.isArray(word.dropped) ? word.dropped : []).slice(-4)
+      .map((d) => ({ who: String(d && d.who || ''), text: String(d && d.text || '').slice(0, 320) }))
+      .filter((d) => NAMES.includes(d.who) && d.text);
+    ({ who, here, arrived, talk, mind, noted, follow } = await lounge.playMind(id, game, name, { fresh: word.fresh === true, asked: !!ask, called, dropped }));
   } catch (e) {
     console.log('play failed:', e && e.message);
     return quiet();
   }
-  const line = await coach(env, { who, game, name, events, state, talk, ask, mind, follow });
+  const others = (n) => here.filter((h) => h !== n);
+  const line = await coach(env, { who, others: others(who), arrived, game, name, events, state, talk, ask, mind: { ...mind, public: noted[who] || [] }, follow });
   const lines = ask ? [{ from: 'player', text: ask }] : [];
   if (line && line.text) lines.push({ from: 'ai', who, text: line.text });
+  // with two (or three) in the chat, now and then another answers a remark
+  // on the game (not an answer to the player: that would hold it up)
+  let notes = line && line.note ? [line.note] : [];
+  const other = line && line.text && !ask ? others(who)[Math.floor(Math.random() * others(who).length)] : null;
+  if (other && Math.random() < (follow ? CHIME / 3 : CHIME)) {
+    try {
+      if (await budget.spend(PLAY_DAY, PLAY_HOURLY)) {
+        const more = await coach(env, { who: other, others: others(other), game, name, events, state, talk: [...talk, ...lines], mind: { ...mind, public: noted[other] || [] }, chime: { who, text: line.text } });
+        if (more && more.text) lines.push({ from: 'ai', who: other, text: more.text });
+        if (more && more.note) notes.push(more.note);
+      }
+    } catch (e) {
+      console.log('play chime failed:', e && e.message);
+    }
+  }
   let following = !!follow;
   try {
-    following = (await lounge.playSaid(id, { lines, game, result: over ? events[events.length - 1].text : '', note: line && line.note, follow: line && line.follow })).following;
+    following = (await lounge.playSaid(id, { lines, game, result: over ? events[events.length - 1].text : '', note: notes[notes.length - 1], follow: line && line.follow })).following;
   } catch (e) {
     console.log('play not kept:', e && e.message);   // (the answer still goes back)
   }
-  if (!line || !line.text) return quiet({ following });
-  return Response.json({ who, text: line.text, following }, { headers });
+  const said = lines.filter((l) => l.from === 'ai').map((l) => ({ who: l.who, text: l.text }));
+  if (!said.length) return quiet({ here, following });
+  return Response.json({ who: said[0].who, text: said[0].text, lines: said, here, following }, { headers });
 }
 
 // The visitor count, in Cloudflare's own storage (a Durable Object: one copy
@@ -274,15 +297,16 @@ const PER_HOUR = 30;         // at most, in a room
 const PER_DAY = 200;         // at most, on the whole site
 const SITE_HOURLY = 40;      // at most, on the whole site in an hour
 const PER_VISITOR = 4;       // answers to one visitor's messages in 10 minutes
-const QUIET = 90000;         // a room quiet this long, with someone watching: one of them speaks up
-const LONELY = 360000;       // ...or this long, once no visitor has spoken for LONELY_AFTER
+const QUIET = 40000;         // a room quiet this long, with someone watching: one of them speaks up
+const LONELY = 120000;       // ...or this long, once no visitor has spoken for LONELY_AFTER
+const COMPANY = 0.35;        // the chance another comes over to one alone (then they talk)
 const LONELY_AFTER = 1200000;
 const BANTER = [0.65, 0.4, 0.25];   // the chance of each further message in a back-and-forth
-// how long till they next think of speaking, like real regulars: often a long
-// while, sometimes soon after (to come back to something said earlier)
+// how long till they next think of speaking, like real regulars: usually a
+// minute or a few, now and then longer
 function lull() {
   const r = Math.random();
-  const minutes = r < 0.45 ? 8 + Math.random() * 14 : r < 0.8 ? 3 + Math.random() * 5 : 1.5 + Math.random() * 1.5;
+  const minutes = r < 0.5 ? 1 + Math.random() * 1.5 : r < 0.88 ? 2.5 + Math.random() * 2.5 : 5 + Math.random() * 3;
   return minutes * 60000;
 }
 
@@ -327,7 +351,10 @@ export class ChatRoom extends DurableObject {
     this.ctx.acceptWebSocket(server, [address]);
     server.serializeAttachment({ last: 0, recent: [], said: '' });
     await this.tellLounge();
-    if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 60000 + Math.random() * 120000);
+    if (this.env.ANTHROPIC_API_KEY) {      // (someone new: one of them speaks up soon)
+      const alarm = await this.ctx.storage.getAlarm(), soon = Date.now() + 20000 + Math.random() * 25000;
+      if (!alarm || alarm > soon + 30000) await this.ctx.storage.setAlarm(soon);
+    }
     const log = (await this.ctx.storage.get('log')) || [];
     // (whether the AIs are on, i.e. the key is set: never the key itself, nor who they are)
     server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), ai: !!this.env.ANTHROPIC_API_KEY, room: number }));
@@ -528,9 +555,10 @@ export class ChatRoom extends DurableObject {
       if (typing && !posted) this.everyone({ type: 'typing', name: who, done: true });
     }
   }
-  // every so often while someone is watching (see lull: irregular, often a
-  // long while): if it has gone quiet, one of them speaks up (or comes back
-  // to something said earlier), and another may talk back, and so on for a
+  // every so often while someone is watching (see lull: irregular, usually a
+  // minute or a few): if it has gone quiet, one of them speaks up (none of
+  // them here: one comes over; one alone: now and then another joins), or
+  // comes back to something said earlier, and another may talk back, and so on for a
   // few messages, unless a visitor says something meanwhile (then they answer
   // that as usual)
   async alarm() {
@@ -542,8 +570,13 @@ export class ChatRoom extends DurableObject {
       const visitor = [...log].reverse().find((m) => !m.bot);
       const lonely = !visitor || Date.now() - visitor.at >= LONELY_AFTER;
       if (last && Date.now() - last.at < (lonely ? LONELY : QUIET)) return;
-      const here = await this.aisHere();
-      if (!here.length) return;           // (none of them here just now)
+      // (none of them here: one comes over; one alone: now and then another
+      // joins them, so they can talk)
+      let here = await this.aisHere();
+      if (!here.length || (here.length === 1 && Math.random() < COMPANY)) {
+        try { here = this.ais = await this.lounge().comeOver(await this.ctx.storage.get('number')); } catch (e) {}
+      }
+      if (!here.length) return;           // (none of them about just now)
       let who = await this.nextUp(here);
       // (now and then, one comes back to something a visitor said a while ago)
       const later = visitor && Date.now() - visitor.at < 1800000 && Math.random() < 0.35;

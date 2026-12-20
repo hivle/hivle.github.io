@@ -212,7 +212,7 @@ var leftDock = (function () {
   var talkForm = document.getElementById('talk-form');
   var talkInput = document.getElementById('talk-input');
   var talkButton = document.getElementById('player-talk-open');
-  var talkGame = null, happened = [], gameState = '', lastLine = 0, talking = false, talkOff = false, remarkTimer = null, waitUntil = 0;
+  var talkGame = null, happened = [], gameState = '', lastLine = 0, talkOff = false, remarkTimer = null, waitUntil = 0;
   // Asked to keep at something after every move ("tell me the best move each
   // turn"), they are asked again after each thing that happens, by
   // themselves, till the player says stop (the server says which: following)
@@ -220,17 +220,14 @@ var leftDock = (function () {
   // (watching unasked: Plane War and Flappy Bird happen fast, so not more
   // than every few seconds there; a chess move or a Hurdle guess, each one)
   var WATCH_GAP = { 'plane-war': 8000, 'flappy-bird': 8000 }, lastLook = 0;
-  var queued = null;                        // (said while they were still answering: [text, line])
-  function next() {                         // after an answer: what was said meanwhile, or the next move
-    if (queued) { var q = queued; queued = null; followAgain = false; talk(q[0], q[1]); return true; }
-    return false;
-  }
+  var newLineup = false;                    // (a game just opened: who's in the chat is picked afresh)
+  var queued = null;                        // (said while their answer was on its way: [text, [lines]])
   function setFollowing(on) {                // (no sign of it in the chat: it's done quietly)
     following = !!on;
   }
   function followUp() {                     // a look at the game: what they say about it, if anything
     if (!dialog.open || document.hidden) return;
-    if (talking) { followAgain = true; return; }    // (once this answer is in)
+    if (looking || asking || showing.length) { followAgain = true; return; }    // (once what's on its way is in)
     talk('');
   }
   function gameOf(address) {
@@ -255,11 +252,23 @@ var leftDock = (function () {
     dialog.classList.toggle('no-talk', !game);
     if (game === talkGame) return;          // (the same game again: the chat carries on)
     talkGame = game;
+    newLineup = true;
     happened = [];
     gameState = '';
     clearTimeout(remarkTimer);
+    clearTimeout(followTimer);
+    session++;                              // (answers still on their way are for the game before)
+    looking = asking = followAgain = false;
+    showing = [];
+    dropped = [];
+    clearTimeout(showTimer);
+    typed = null;
+    typing(false);
     talkLog.textContent = '';
     talkNote.textContent = '';
+    talkWho.textContent = '';
+    delete talkWho.dataset.who;
+    delete talkWho.dataset.here;
     queued = null;
     setFollowing(false);
     showTalk(false);
@@ -293,13 +302,13 @@ var leftDock = (function () {
     if (!mine && !wide.matches && !dialog.classList.contains('show-talk')) talkButton.classList.add('news');
     return line;
   }
-  function typing(on) {
+  function typing(on, who) {
     var old = talkLog.querySelector('.typing');
     if (old) old.remove();
-    if (!on) return;
+    if (!on || !who) return;                // (not known yet who'll answer: shown once it is)
     var line = document.createElement('li');
     line.className = 'typing';
-    line.textContent = (talkWho.dataset.who || 'Someone') + ' is typing...';
+    line.textContent = who + ' is typing...';
     talkLog.appendChild(line);
     talkLog.scrollTop = talkLog.scrollHeight;
   }
@@ -308,59 +317,166 @@ var leftDock = (function () {
     try { name = localStorage.getItem('chatName') || ''; } catch (e) {}
     return name;
   }
-  // asks the server for the AI's next line: a remark (ask '') or an answer
-  function talk(ask, line) {
+  // How long a line takes to type: a moment to read and think, then about
+  // eight letters a second, as a quick chatter types ("lol nice" is quick,
+  // a long tip takes a while), and not much more than ten seconds
+  function typeTime(text) {
+    return Math.min(10000, 900 + Math.random() * 600 + String(text).length * 120);
+  }
+  // who's about to answer the player: the one they named, or whoever spoke last
+  function answerer(ask) {
+    var here = talkWho.dataset.here ? talkWho.dataset.here.split('|') : [];
+    for (var i = 0; i < here.length; i++) if (ask.toLowerCase().indexOf(here[i].toLowerCase()) >= 0) return here[i];
+    return talkWho.dataset.who || here[0] || '';
+  }
+  // The AIs' lines go out one at a time, in order, each "typed" first for as
+  // long as it would take (for an answer, the time it took to come counts).
+  // A look's lines not shown yet are dropped when the player says something,
+  // so an old remark never turns up after their question (the server is
+  // told, so they don't think they said it).
+  var showing = [], showTimer = null, typed = null, dropped = [];
+  function show(lines, since, look) {
+    lines.forEach(function (one, i) {
+      showing.push({ who: String(one.who || 'AI'), text: String(one.text || ''), since: i === 0 ? since : 0, look: look });
+    });
+    if (!typed) showNext();
+  }
+  function showNext() {
+    typed = showing[0] || null;
+    if (!typed) {                           // (all out: the player's answer, if on its way, or on with the game)
+      typing(asking, asking && askWho);
+      after();
+      return;
+    }
+    var one = typed;
+    var wait = typeTime(one.text) - (one.since ? Date.now() - one.since : 0);
+    typing(wait > 0, one.who);
+    showTimer = setTimeout(function () {
+      showing.shift();
+      typing(false);
+      talkLine(one.who, one.text);
+      talkWho.dataset.who = one.who;
+      lastLine = Date.now();
+      talkNote.textContent = '';
+      showNext();
+    }, Math.max(0, wait));
+  }
+  function dropLooks() {
+    var kept = showing.filter(function (one) { return !one.look; });
+    showing.forEach(function (one) { if (one.look) dropped.push({ who: one.who, text: one.text }); });
+    dropped = dropped.slice(-4);
+    if (kept.length === showing.length) return;
+    showing = kept;
+    clearTimeout(showTimer);
+    typed = null;
+    showNext();
+  }
+  // asks the server for the AI's next line: a look at the game (ask '') or
+  // an answer. The player's own words come first: sent at once, even while
+  // a look at the game is on its way (its lines are then dropped), and
+  // answered in the order they were said (said meanwhile: sent together,
+  // once the answer is in).
+  var looking = false, asking = false, asked = 0, session = 0, askWho = '';
+  function talk(ask, lines) {
     if (!talkGame || talkOff) return;
-    talking = true;
-    var game = talkGame;
-    if (ask) typing(true);
-    else lastLook = Date.now();
+    var game = talkGame, mine = session, sent = Date.now(), turn = asked;
+    if (ask) {
+      turn = ++asked;
+      asking = true;
+      dropLooks();
+      askWho = answerer(ask);
+      if (!typed) typing(true, askWho);
+    } else {
+      looking = true;
+      lastLook = sent;
+    }
+    var gone = dropped;                     // (lines of theirs the player never saw)
+    dropped = [];
     fetch('/api/play', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: playerId(), game: game, name: myName(), events: happened.slice(-8), state: gameState, ask: ask || '' })
+      body: JSON.stringify({ id: playerId(), game: game, name: myName(), events: happened.slice(-8), state: gameState, ask: ask || '', fresh: newLineup, dropped: gone })
     }).then(function (answer) {
       return answer.json().catch(function () { return {}; });
     }).then(function (said) {
-      talking = false;
-      typing(false);
-      if (game !== talkGame) return;        // (another game by now)
-      if (said.wait && !ask && said.wait < 15000) { clearTimeout(followTimer); followTimer = setTimeout(followUp, said.wait + 100); }
-      if (said.off) { talkOff = true; talkNote.textContent = 'The AIs are away just now.'; return; }
-      if (said.who) { talkWho.dataset.who = said.who; talkWho.textContent = ' with ' + said.who; }
-      if (typeof said.following === 'boolean') setFollowing(said.following);
-      if (!next() && followAgain) { followAgain = false; clearTimeout(followTimer); followTimer = setTimeout(followUp, 300); }
-      if (said.text) {
-        talkLine(said.who || 'AI', said.text);
-        lastLine = Date.now();
-        talkNote.textContent = '';
-      } else if (ask) {
-        if (said.wait) {                    // (not sent: it goes back in the box)
-          waitUntil = Date.now() + said.wait;
-          if (line) line.remove();
-          if (!talkInput.value) talkInput.value = ask;
-        }
-        talkNote.textContent = said.wait && said.wait > 60000 ? 'They need a break: try again later.' : said.wait ? 'Slow down a little.' : 'No answer just now. Try again in a bit.';
+      if (mine !== session) return;         // (another game by now)
+      if (ask) asking = false; else looking = false;
+      if (said.here && said.here.length) {
+        newLineup = false;
+        talkWho.textContent = ' with ' + said.here.join(' & ');
+        talkWho.dataset.here = said.here.join('|');
       }
+      if (said.off) { talkOff = true; typing(false); talkNote.textContent = 'The AIs are away just now.'; return; }
+      if (typeof said.following === 'boolean') setFollowing(said.following);
+      var lines_ = said.lines || (said.text ? [{ who: said.who, text: said.text }] : []);
+      if (ask) {
+        if (said.wait && said.wait < 15000) {        // (a moment too soon after the last: sent again then)
+          asking = true;
+          setTimeout(function () { if (mine !== session) return; asking = false; talk(ask, lines); }, said.wait + 150);
+          return;
+        }
+        if (lines_.length) show(lines_, sent, false);
+        else {
+          if (!typed) typing(false);
+          if (said.wait) giveBack(ask, lines, said.wait);
+          else talkNote.textContent = 'No answer just now. Try again in a bit.';
+        }
+      } else {
+        // (the player has said something since: this look is out of date)
+        if (turn !== asked || asking) lines_.forEach(function (one) { dropped.push({ who: one.who, text: one.text }); });
+        else if (lines_.length) show(lines_, 0, true);
+        if (said.wait && said.wait < 15000) { clearTimeout(followTimer); followTimer = setTimeout(followUp, said.wait + 100); }
+      }
+      if (!typed) after();
     }, function () {
-      talking = false;
-      typing(false);
+      if (mine !== session) return;
+      if (ask) asking = false; else looking = false;
+      if (ask) {
+        if (!typed) typing(false);
+        talkNote.textContent = 'Couldn\'t reach them. Try again in a bit.';
+      }
       followAgain = false;
-      if (queued) setTimeout(next, 1000);
-      if (ask) talkNote.textContent = 'Couldn\'t reach them. Try again in a bit.';
+      if (queued) setTimeout(function () { if (mine === session) after(); }, 1000);
     });
+  }
+  // not let through (too many lately): what they said goes back in the box,
+  // with anything said meanwhile, to send later
+  function giveBack(ask, lines, wait) {
+    waitUntil = Date.now() + wait;
+    var text = ask;
+    if (queued) { text += ' ' + queued[0]; lines = (lines || []).concat(queued[1]); queued = null; }
+    (lines || []).forEach(function (l) { l.remove(); });
+    talkInput.value = (text + (talkInput.value ? ' ' + talkInput.value : '')).slice(0, 200);
+    talkNote.textContent = wait > 60000 ? 'They need a break: try again later.' : 'Slow down a little.';
+  }
+  function after() {                        // what was said meanwhile, or the game since
+    if (asking) return;
+    if (queued) {
+      var q = queued;
+      queued = null;
+      if (Date.now() < waitUntil) { giveBack(q[0], q[1], waitUntil - Date.now()); return; }
+      talk(q[0], q[1]);
+      return;
+    }
+    if (followAgain && !typed && !looking) { followAgain = false; clearTimeout(followTimer); followTimer = setTimeout(followUp, 300); }
   }
   talkForm.addEventListener('submit', function (event) {
     event.preventDefault();
     var text = talkInput.value.replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!text || !talkGame) return;
     if (talkOff) { talkNote.textContent = 'The AIs are away just now.'; return; }
-    if (Date.now() < waitUntil || queued) { talkNote.textContent = 'Slow down a little.'; return; }
+    if (Date.now() < waitUntil) { talkNote.textContent = 'Slow down a little.'; return; }
     talkInput.value = '';
     talkNote.textContent = '';
-    if (talking) { queued = [text, talkLine(myName() || 'You', text, true)]; return; }   // (sent once they've answered)
+    var line = talkLine(myName() || 'You', text, true);
     clearTimeout(remarkTimer);
-    talk(text, talkLine(myName() || 'You', text, true));
+    if (asking) {                           // (answered next, together with anything else said meanwhile)
+      if (queued) queued = [(queued[0] + ' ' + text).slice(0, 200), queued[1].concat(line)];
+      else queued = [text, [line]];
+      dropLooks();
+      return;
+    }
+    talk(text, [line]);
   });
   // The keyboard stays in the box (letters typed there never reach the game:
   // 's' is save in chess), but keys the box has no use for while it's empty

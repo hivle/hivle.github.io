@@ -27,6 +27,7 @@ const CHANNELS = Object.keys(ROOMS).map(Number);
 const PLAY_TALK = 16, PLAY_NOTES = 6, PLAY_RESULTS = 8, PLAYERS = 500;
 const ASK_GAP = 3000, ASKS_HOURLY = 20;          // a player talking to them
 const REMARK_GAP = 4000, OVER_GAP = 2500, REMARKS_HOURLY = 90;   // watching the play, unasked
+const DUO = 0.35, JOIN = 0.03;                    // two in a game's chat; another comes over mid-game
 const FOLLOW_GAP = 2500, FOLLOWS_HOURLY = 90;     // ...asked to keep at it after every move
 const FROM_ADDRESS_HOURLY = 150;                  // all of it, from one address, whatever ids it sends
 
@@ -81,6 +82,29 @@ export class Lounge extends DurableObject {
     let soon = 180000 + Math.random() * 180000;
     if (people > before && !(await this.here(number)).length && Math.random() < 0.7) soon = 20000 + Math.random() * 40000;
     if (people > 0 && (!alarm || alarm - Date.now() > soon)) await this.ctx.storage.setAlarm(Date.now() + soon);
+    return this.here(number);
+  }
+  // a room with someone watching and it quiet: one more of them comes over
+  // (one about on a channel no one's watching, or else one comes back);
+  // answers who's there now
+  async comeOver(number) {
+    if (!ROOMS[number]) return [];
+    const where = await this.where(), watched = await this.watched();
+    const free = NAMES.filter((n) => where[n] && where[n] !== number && !watched[where[n]]);
+    const away = NAMES.filter((n) => !where[n]);
+    const pool = free.length ? free : away;
+    const likes = (n) => (LIKES[n] || {})[number] || 0.4;
+    const who = pool.length ? pick(pool.map((n) => [n, likes(n)])) : null;
+    if (who) {
+      const moves = { [who]: number };
+      // (one came back: another, about where no one's watching, goes away, so as many are about)
+      const about = NAMES.filter((n) => where[n]);
+      if (!where[who] && about.length >= AWAKE) {
+        const leave = about.filter((n) => where[n] !== number && !watched[where[n]]);
+        if (leave.length) moves[leave[Math.floor(Math.random() * leave.length)]] = 0;
+      }
+      await this.move(moves);
+    }
     return this.here(number);
   }
   // a visitor asked for one by name: if they are about, they come over
@@ -165,25 +189,52 @@ export class Lounge extends DurableObject {
     return { ok: true };
   }
   // who keeps the player company at `game`, and what they know of them
-  async playMind(id, game, name) {
+  // Who's in this player's chat at this game, and who says the next line.
+  // A new game (fresh: the player just opened it), another game or a long
+  // pause brings a new lineup: one of them, picked by what they like playing
+  // (whoever was there last time less likely), and sometimes a second.
+  // Now and then, mid-game, another one comes over to watch too (arrived);
+  // one asked for by name (called) joins. Up to three at once.
+  async playMind(id, game, name, { fresh, asked, called, dropped } = {}) {
     const me = await this.player(id);
-    let who = me.who;
-    if (!NAMES.includes(who)) {
-      const likes = GAME_LIKES[game] || {};
-      who = pick(NAMES.map((n) => [n, likes[n] || 0.3]));
-      me.who = who;
-      await this.keep(id, me);
+    const now = Date.now(), likes = GAME_LIKES[game] || {};
+    const liking = (n) => likes[n] || 0.3;
+    let seat = me.seat, changed = false, arrived = false;
+    // (lines of theirs the page never showed: the player was talking meanwhile)
+    for (const d of dropped || []) {
+      for (let i = me.talk.length - 1; i >= Math.max(0, me.talk.length - 8); i--) {
+        if (me.talk[i].from === 'ai' && me.talk[i].who === d.who && me.talk[i].text === d.text) { me.talk.splice(i, 1); changed = true; break; }
+      }
     }
-    // (what they noted about that chat name in the TV's chat, which was said in the open)
-    const noted = name ? ((await this.ctx.storage.get('notes:' + who)) || {})[String(name).toLowerCase()] : null;
+    // (fresh twice for one opening, from two requests at once: picked once)
+    if (fresh && seat && seat.game === game && now - (seat.since || 0) < 60000) fresh = false;
+    if (fresh || !seat || seat.game !== game || now - seat.at > 1200000 || !seat.who.length || !seat.who.every((n) => NAMES.includes(n))) {
+      const last = seat ? seat.who : me.who ? [me.who] : [];
+      const first = pick(NAMES.map((n) => [n, liking(n) * (last.includes(n) ? 0.2 : 1)]));
+      seat = { game, who: [first], at: now, since: now };
+      if (Math.random() < DUO) seat.who.push(pick(NAMES.filter((n) => n !== first).map((n) => [n, liking(n)])));
+      changed = true;
+    } else if (!asked && !(me.follow && me.follow.game === game) && seat.who.length < 2 && Math.random() < JOIN) {
+      seat = { ...seat, who: [...seat.who, pick(NAMES.filter((n) => !seat.who.includes(n)).map((n) => [n, liking(n)]))] };
+      arrived = changed = true;
+    }
+    if (called && NAMES.includes(called) && !seat.who.includes(called)) {
+      seat = { ...seat, who: [...seat.who.slice(-2), called] };
+      arrived = changed = true;
+    }
+    // who speaks: the newcomer; the one asked for; for an answer, whoever
+    // spoke last; otherwise any of them
+    const last = [...me.talk].reverse().find((t) => t.from === 'ai' && t.game === game && seat.who.includes(t.who));
+    const who = arrived ? seat.who[seat.who.length - 1]
+      : called && seat.who.includes(called) ? called
+      : asked && last ? last.who
+      : seat.who[Math.floor(Math.random() * seat.who.length)];
+    if (changed) { me.seat = seat; delete me.who; await this.keep(id, me); }
+    // (what each noted about that chat name in the TV's chat, which was said in the open)
+    const lower = String(name || '').toLowerCase(), noted = {};
+    if (name) for (const n of seat.who) noted[n] = (((await this.ctx.storage.get('notes:' + n)) || {})[lower] || {}).notes || [];
     const follow = me.follow && me.follow.game === game ? me.follow.text : '';
-    return { who, talk: me.talk, follow, mind: { notes: me.notes, results: me.results, public: noted ? noted.notes : [] } };
-  }
-  // the player asked for one of them by name: they take over from now on
-  async playCall(id, name) {
-    if (!NAMES.includes(name)) return;
-    const me = await this.player(id);
-    if (me.who !== name) { me.who = name; await this.keep(id, me); }
+    return { who, here: seat.who, arrived, talk: me.talk, follow, mind: { notes: me.notes, results: me.results }, noted };
   }
   // what was said ({ from, who, text } each), a result to remember, a note
   async playSaid(id, { lines, game, result, note, follow }) {
@@ -196,6 +247,7 @@ export class Lounge extends DurableObject {
     // (what they asked to be told after every move, at this game; 'off' stops it)
     if (follow === 'off') delete me.follow;
     else if (follow) me.follow = { game, text: String(follow).slice(0, 120) };
+    if (me.seat && me.seat.game === game) me.seat.at = now;   // (the lineup stays while they play)
     await this.keep(id, me);
     return { following: !!(me.follow && me.follow.game === game) };
   }
