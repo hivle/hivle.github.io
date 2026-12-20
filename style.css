@@ -882,9 +882,10 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: 86.44%; }
 #tv-frame iframe.live { opacity: 1; }
 #tv-static { opacity: 0; z-index: 1; }
-/* poor reception now and then (script.js): a little snow over the picture,
-   while the layer over it pushes its lines sideways into a zigzag */
-#tv.glitch #tv-static { opacity: 0.14; }
+/* poor reception now and then (script.js): snow in the picture, blended
+   into it, while the layer over it tears and bends its lines */
+#tv.glitch #tv-static { opacity: 1; }
+#tv.glitch:not(.snow):not(.tuning) #tv-static { mix-blend-mode: hard-light; }
 #tv.snow #tv-static { opacity: 1; }
 /* tuning in (script.js): snow over the whole glass till the picture is
    clean; then the station locks in, as on a real set: the snow breaks up,
@@ -893,6 +894,9 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    snow thins out, unsteadily, the signal wavering on the way, till only
    the picture is left */
 #tv.tuning #tv-static, #tv.tuned #tv-static { opacity: 1; }   /* (it thins out speck by speck: script.js) */
+/* locking in, the snow is noise in the picture itself, not dots over it:
+   bright specks lighten it, dark ones darken it (script.js) */
+#tv.tuned #tv-static { mix-blend-mode: hard-light; }
 #tv.tuned #tv-frame iframe.live { animation: tv-signal 1.6s ease-out both; }
 /* and while it locks in, the picture wobbles: the line hold catches and
    slips (a jerk sideways, the lines leaning), the frame jumps a little up

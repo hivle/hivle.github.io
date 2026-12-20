@@ -528,7 +528,8 @@ export class ChatRoom extends DurableObject {
       const number = await this.ctx.storage.get('number');
       const before = (await this.ctx.storage.get('log')) || [];
       const visitors = [...new Set(before.slice(-20).filter((m) => !m.bot).map((m) => m.name))];
-      const on = await this.ctx.storage.get('on');
+      // (no one watching: what was last on here is long over)
+      const on = why === 'night' || this.night ? null : await this.ctx.storage.get('on');
       let mind = null;
       try {
         if (on && on.title) await this.lounge().saw(number, on);   // (in case it came in after this began)
@@ -594,6 +595,33 @@ export class ChatRoom extends DurableObject {
       }
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + lull());
+    }
+  }
+  // With no one watching anywhere (at night, say), the Lounge has them talk
+  // among themselves here now and then, about the channel and what they've
+  // watched: whoever comes by later finds it in the chat. A few messages.
+  async afterHours(number) {
+    if (!this.env.ANTHROPIC_API_KEY || this.people() || this.night) return;
+    if (!(await this.ctx.storage.get('number'))) await this.ctx.storage.put('number', number);
+    this.night = true;
+    try {
+      let here = await this.aisHere();
+      for (let i = here.length; i < 2; i++) {
+        try { here = this.ais = await this.lounge().comeOver(number); } catch (e) {}
+      }
+      if (!here.length) return;
+      let who = await this.nextUp(here);
+      if (!(await this.said(who, 'night'))) return;
+      for (const chance of BANTER) {
+        if (Math.random() >= chance + 0.2) return;
+        await new Promise((r) => setTimeout(r, GAP + 2000 + Math.random() * 8000));
+        const others = (await this.aisHere()).filter((n) => n !== who);
+        if (!others.length || this.people()) return;   // (someone came: the usual way from here)
+        who = others[Math.floor(Math.random() * others.length)];
+        if (!(await this.said(who, 'banter'))) return;
+      }
+    } finally {
+      this.night = false;
     }
   }
   // (true if `who` got a message into the chat)

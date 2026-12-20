@@ -2811,20 +2811,40 @@ var leftDock = (function () {
       if (time - lastSnow < 15) return;          // no more than about 60 times a second
       lastSnow = time;
       var w = snow.width, h = snow.height, x = Math.random() * w | 0, y = Math.random() * (film.height - h) | 0;
-      var left = thinning(time);
+      // (bad reception alone, see glitch: no snow but what it brings)
+      var alone = !snowy(), left = alone ? 0 : thinning(time);
+      var fz = box.classList.contains('glitch') && !box.classList.contains('snow') && !box.classList.contains('tuning') ? fuzz : 0;
       if (left >= 1) {
         pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
         if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
         return;
       }
       if (!sheet || sheet.width !== w) sheet = pen.createImageData(w, h);
-      var out = sheet.data, cut = left * 256, o = 0;
+      // The snow is noise added to the picture's own signal (the canvas is
+      // blended into the picture then: style.css), not white and black
+      // dots laid over it: bright specks lighten what's under them, dark
+      // ones darken it, with a little stray colour, as a weak colour signal
+      // has. As the station locks in the noise gets fainter as well as
+      // sparser, so the picture comes up through it. Bad reception brings
+      // its own: a light snow all over, thick along the tear, and a few
+      // lines lost to it altogether.
+      var out = sheet.data, cut = (0.3 + 0.7 * left) * 256, o = 0;
+      var strength = 255 * Math.pow(left, 0.6), tint = 0.5 * Math.max(left, fz);
       for (var yy = 0; yy < h; yy++) {
-        var row = (y + yy) * w;
+        var row = (y + yy) * w, rowCut = 0, rowA = 0;
+        if (fz) {
+          var d = (yy / h - fuzzBand) / 0.06, band = Math.exp(-d * d / 2);
+          if (Math.random() < 0.012 * fz) band = 1.4;
+          rowA = 255 * Math.min(1, fz * (0.3 + 1.2 * band));
+          rowCut = 256 * Math.min(1, fz * 0.45 + band * 0.7);
+        }
         for (var xx = 0; xx < w; xx++, o += 4) {
           var i = row + (xx + x < w ? xx + x : xx + x - w);
-          out[o] = out[o + 1] = out[o + 2] = grey[i];
-          out[o + 3] = rank[i] < cut ? 255 : 0;
+          var g = grey[i], c = (rank[i] - 128) * tint;
+          out[o] = g + c;
+          out[o + 1] = g - c * 0.5;
+          out[o + 2] = g - c;
+          out[o + 3] = Math.max(rank[i] < cut ? strength : 0, rank[i] < rowCut ? rowA : 0);
         }
       }
       pen.putImageData(sheet, 0, 0);
@@ -2895,60 +2915,95 @@ var leftDock = (function () {
     if (Date.now() > warmUntil) glitch(0.35 + Math.random() * 0.4, 0.55 + Math.random() * 0.45);
   }
 
-  // ---- Poor reception, now and then: for a moment every line of the
-  // picture is pushed sideways by its own amount, so straight edges go
-  // zigzag, with a little snow and hiss. A browser only lets a page bend a
-  // video from another site from a layer laid over it (a "backdrop"
-  // filter), so that is how it's done; a browser that can't (Safari) gets
-  // the snow and hiss alone. A set of patterns is drawn once: a wave of
-  // pushes that crawls down the picture, a band torn further across, and
-  // every line jittering a little. Played one after another they move like
-  // the real thing.
+  // ---- Poor reception, now and then, as a weak signal looked on a real
+  // set: the line hold slips, so a band of the picture tears, slanting
+  // sideways, and drifts down it, with the top bent over; a fainter second
+  // picture beside the first; the colour washing out and coming off the
+  // outlines; snow in the picture, thickest along the tear; hiss; and, a
+  // bad one, the dark bar between frames rolling through. A browser only
+  // lets a page bend a video from another site from a layer laid over it
+  // (a "backdrop" filter), so that is how it's done; a browser that can't
+  // (Safari) gets the snow and hiss alone. A set of patterns is drawn once
+  // and played one after another.
   var glitchLayer = document.getElementById('tv-glitch'), zigzags = 0, glitchRun = 0;
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function makeZigzags() {
     var defs = document.getElementById('tv-barrel').parentNode, svg = 'http://www.w3.org/2000/svg';
-    var lines = 240, waves = 3 + Math.random() * 3, count = 12;
+    var lines = 240, count = 24, phase = Math.random();
+    function make(name, attrs) {
+      var el = document.createElementNS(svg, name);
+      attrs.forEach(function (a) { el.setAttribute(a[0], a[1]); });
+      return el;
+    }
     for (var n = 0; n < count; n++) {
-      var map = document.createElement('canvas'), ink, dots, tear = (n / count + 0.15) % 1;
+      var map = document.createElement('canvas'), ink, dots;
+      // the tear drifts down the picture, from above the top to below the bottom
+      var tear = (n / count) * 1.3 - 0.15, half = 0.05 + 0.03 * Math.sin(n * 1.7 + phase * 6);
+      var flag = 0.45 + 0.35 * Math.sin((n / count + phase) * Math.PI * 4);
       map.width = 1;
       map.height = lines;
       ink = map.getContext('2d');
       dots = ink.createImageData(1, lines);
       for (var y = 0; y < lines; y++) {
-        var at = y / lines;
-        var push = 0.55 * Math.sin((at * waves + n / count) * Math.PI * 2)       // the crawling wave
-          + 0.3 * (Math.random() * 2 - 1)                                       // each line's own jitter
-          + (Math.abs(at - tear) < 0.05 ? 0.7 : 0);                             // the torn band
+        var at = y / lines, d = at - tear, push, lift = 0;
+        push = flag * Math.exp(-at / 0.05)                                       // the top bends over
+          + 0.1 * Math.sin((at * 1.3 + n / count + phase) * Math.PI * 2);        // a slow sway
+        if (Math.abs(d) < half) {                                               // the tear: slanting further and further across
+          var in_ = (d + half) / (2 * half);
+          push += 0.95 * in_ + 0.22 * (Math.random() * 2 - 1);
+          lift = 0.5 * Math.sin(in_ * Math.PI);
+        } else if (d >= half) {
+          push += 0.3 * Math.exp(-(d - half) / 0.08);                           // and settling back under it
+        }
+        push += 0.05 * (Math.random() * 2 - 1);                                  // each line's own jitter (slight)
         dots.data[y * 4] = 128 + 127 * Math.max(-1, Math.min(1, push));
-        dots.data[y * 4 + 1] = 128;                                             // (no push up or down)
+        dots.data[y * 4 + 1] = 128 + 127 * lift;
         dots.data[y * 4 + 3] = 255;
       }
       ink.putImageData(dots, 0, 0);
-      var filter = document.createElementNS(svg, 'filter'), image = document.createElementNS(svg, 'feImage'), shift = document.createElementNS(svg, 'feDisplacementMap');
-      filter.id = 'tv-zig' + n;
-      [['x', 0], ['y', 0], ['width', 1], ['height', 1], ['primitiveUnits', 'objectBoundingBox'], ['color-interpolation-filters', 'sRGB']].forEach(function (a) { filter.setAttribute(a[0], a[1]); });
-      [['x', 0], ['y', 0], ['width', 1], ['height', 1], ['preserveAspectRatio', 'none'], ['result', 'map'], ['href', map.toDataURL()]].forEach(function (a) { image.setAttribute(a[0], a[1]); });
-      [['in', 'SourceGraphic'], ['in2', 'map'], ['scale', 0], ['xChannelSelector', 'R'], ['yChannelSelector', 'G']].forEach(function (a) { shift.setAttribute(a[0], a[1]); });
-      filter.appendChild(image);
+      var filter = make('filter', [['id', 'tv-zig' + n], ['x', 0], ['y', 0], ['width', 1], ['height', 1], ['primitiveUnits', 'objectBoundingBox'], ['color-interpolation-filters', 'sRGB']]);
+      var shift = make('feDisplacementMap', [['in', 'SourceGraphic'], ['in2', 'map'], ['scale', 0], ['xChannelSelector', 'R'], ['yChannelSelector', 'G'], ['result', 'torn']]);
+      var ghost = make('feOffset', [['in', 'torn'], ['dx', 0], ['dy', 0], ['result', 'ghost']]);
+      var both = make('feComposite', [['in', 'torn'], ['in2', 'ghost'], ['operator', 'arithmetic'], ['k1', 0], ['k2', 1], ['k3', 0], ['k4', 0], ['result', 'both']]);
+      var red = make('feOffset', [['in', 'red'], ['dx', 0], ['dy', 0], ['result', 'bled']]);
+      filter.appendChild(make('feImage', [['x', 0], ['y', 0], ['width', 1], ['height', 1], ['preserveAspectRatio', 'none'], ['result', 'map'], ['href', map.toDataURL()]]));
       filter.appendChild(shift);
+      filter.appendChild(ghost);
+      filter.appendChild(both);
+      filter.appendChild(make('feColorMatrix', [['in', 'both'], ['type', 'matrix'], ['values', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'], ['result', 'red']]));
+      filter.appendChild(red);
+      filter.appendChild(make('feColorMatrix', [['in', 'both'], ['type', 'matrix'], ['values', '0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0'], ['result', 'rest']]));
+      filter.appendChild(make('feComposite', [['in', 'bled'], ['in2', 'rest'], ['operator', 'arithmetic'], ['k1', 0], ['k2', 1], ['k3', 1], ['k4', 0]]));
       defs.appendChild(filter);
+      zigs.push({ shift: shift, ghost: ghost, both: both, red: red, tear: tear });
     }
     zigzags = count;
   }
   // seconds: how long; strength: 0-1, how badly
+  var zigs = [], fuzz = 0, fuzzBand = 0, rollBar = null;
   function glitch(seconds, strength) {
     if (calm || !on) return;
     if (!zigzags) makeZigzags();
     cancelAnimationFrame(glitchRun);
     var start = performance.now(), last = 0, n = Math.random() * zigzags | 0, way = Math.random() < 0.5 ? 1 : -1;
-    box.classList.add('glitch');          // a little snow over it (see the styles)
+    var level = 1, holdTill = 0;
+    // a bad one, sometimes: the frame hold slips too, and the dark bar
+    // between two frames rolls through the picture
+    var roll = strength > 0.5 && Math.random() < 0.4, rollFrom = Math.random() * 0.5;
+    if (!rollBar) {
+      rollBar = document.createElement('div');
+      rollBar.style.cssText = 'position:absolute;left:0;right:0;height:8%;display:none;background:linear-gradient(transparent,rgba(0,0,0,.8) 35%,rgba(0,0,0,.8) 60%,rgba(255,255,255,.1) 72%,transparent)';
+      glitchLayer.appendChild(rollBar);
+    }
+    box.classList.add('glitch');          // snow in the picture with it (see the styles, and grain)
     grain(true);
     swell(seconds, 0.05 * strength);
     (function run(now) {
       var k = (now - start) / (seconds * 1000);
       if (k >= 1) {
         glitchLayer.style.backdropFilter = '';
+        rollBar.style.display = 'none';
+        fuzz = 0;
         box.classList.remove('glitch');
         if (!snowy()) grain(false);
         return;
@@ -2957,11 +3012,30 @@ var leftDock = (function () {
       if (now - last < 30) return;        // about 30 changes a second
       last = now;
       n = (n + 1) % zigzags;
-      // quickly in, dying away, and flickering as it goes
-      var strong = strength * (k < 0.1 ? k / 0.1 : Math.pow(1 - (k - 0.1) / 0.9, 1.5)) * (0.65 + Math.random() * 0.35);
+      // It comes in at once and dies away, in fits: the signal holds at one
+      // level for a moment, then another, now and then nearly clean.
+      if (now >= holdTill) {
+        level = Math.random() < 0.15 ? 0.15 : 0.45 + Math.random() * 0.55;
+        holdTill = now + 50 + Math.random() * 140;
+      }
+      var strong = strength * (k < 0.08 ? k / 0.08 : Math.pow(1 - (k - 0.08) / 0.92, 1.2)) * level;
+      var z = zigs[n];
+      fuzz = strong;
+      fuzzBand = z.tear;
+      rollBar.style.display = roll ? '' : 'none';
+      if (roll) rollBar.style.top = (((rollFrom + k * 1.4) % 1.1) * 100 - 9) + '%';
       if (safari) return;
-      document.getElementById('tv-zig' + n).lastChild.setAttribute('scale', (way * strong * 0.12).toFixed(4));
-      glitchLayer.style.backdropFilter = 'url(#tv-zig' + n + ')';
+      z.shift.setAttribute('scale', (way * strong * 0.2).toFixed(4));
+      // a fainter second picture a little to the side (the signal arriving
+      // twice), and the colour drifting off the outlines
+      var faint = 0.3 * strong;
+      z.ghost.setAttribute('dx', (0.012 + 0.03 * strong).toFixed(4));
+      z.both.setAttribute('k2', (1 - faint).toFixed(3));
+      z.both.setAttribute('k3', faint.toFixed(3));
+      z.red.setAttribute('dx', (way * 0.012 * strong).toFixed(4));
+      // weak, the colour goes first; the picture washes out and flutters
+      glitchLayer.style.backdropFilter = 'url(#tv-zig' + n + ') saturate(' + (1 - 0.8 * strong).toFixed(2) +
+        ') contrast(' + (1 - 0.3 * strong).toFixed(2) + ') brightness(' + (1 + strong * (Math.random() * 0.35 - 0.08)).toFixed(2) + ')';
     })(start);
   }
   // and out of nowhere, every few minutes, a moment of it while watching
@@ -2970,7 +3044,7 @@ var leftDock = (function () {
     clearTimeout(strayTimer);
     if (!on) return;
     strayTimer = setTimeout(function () {
-      if (on && !document.hidden && onAir && onAir.classList.contains('live')) glitch(0.25 + Math.random() * 0.35, 0.3 + Math.random() * 0.4);
+      if (on && !document.hidden && onAir && onAir.classList.contains('live')) glitch(0.4 + Math.random() * 1.1, 0.35 + Math.random() * 0.5);
       strays();
     }, (120 + Math.random() * 300) * 1000);
   }
@@ -3079,7 +3153,8 @@ var leftDock = (function () {
   // The next video takes over this many seconds before the one on ends: the
   // moment it takes to go back to its start and be seen playing from there
   // (the one ending plays on meanwhile: see swapIn).
-  var TAKE_OVER = 1.2;
+  var TAKE_OVER = 3;
+  var CLEAR = 2;             // seconds it plays on from its start, out of sight, before its picture comes (see swapIn)
   var rewinding = null;      // { frame, old, next, timer }: a next video just taken over, not yet seen at its start (see swapIn)
   function rewound() {                  // it is: up comes its picture and sound, and the one before goes
     if (!rewinding) return;
@@ -3485,7 +3560,7 @@ var leftDock = (function () {
       // volume, which even a player that is stuck answers)
       var clock = data.info.currentTime;
       if (state === 1 || typeof clock === 'number') aliveAt = heardAt;
-      if (rewinding && rewinding.frame === frame && lastState === 1 && typeof clock === 'number' && clock >= 0.15 && clock < 1.5) rewound();   // (playing on from there, not still loading)
+      if (rewinding && rewinding.frame === frame && lastState === 1 && typeof clock === 'number' && clock >= CLEAR && clock < CLEAR + 1.5) rewound();   // (playing on from there, not still loading)
       if (typeof clock === 'number') {
         // (moving on as a playing video does, not jumping: a jump is a seek)
         if (clock > liveT && clock - liveT < 3) {

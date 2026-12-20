@@ -21,6 +21,7 @@ const AWAKE = 3;
 const SEEN = 25, MEMORIES = 40, NOTES = 5, NOTED = 60;   // (each)
 const WANDER = 0.3;          // the chance each one about moves, every few minutes
 const SWAP = 0.15;           // the chance one goes away and another comes back
+const NIGHT_GAP = [2700000, 7200000];   // with no one about: 45 minutes to 2 hours between their talks
 const ACTIVE = 1800000;      // it keeps wandering this long after anyone last watched
 const CHANNELS = Object.keys(ROOMS).map(Number);
 // beside the games (see play below)
@@ -268,7 +269,20 @@ export class Lounge extends DurableObject {
   // ---- wandering
   async alarm() {
     const active = (await this.ctx.storage.get('active')) || 0;
-    if (Date.now() - active > ACTIVE) return;   // (no one about: they stay put till someone comes)
+    if (Date.now() - active > ACTIVE) {
+      // No one about (at night, say): they stay put, but every hour or two
+      // some of them talk among themselves on one of the channels (see
+      // ChatRoom.afterHours), so the chats aren't dead when someone comes.
+      try {
+        const where = await this.where();
+        const withThem = CHANNELS.filter((c) => NAMES.some((n) => where[n] === c));
+        const pool = withThem.length && Math.random() < 0.7 ? withThem : CHANNELS;
+        const c = pool[Math.floor(Math.random() * pool.length)];
+        await this.env.CHAT.get(this.env.CHAT.idFromName('channel-' + c)).afterHours(c);
+      } catch (e) {}
+      await this.ctx.storage.setAlarm(Date.now() + NIGHT_GAP[0] + Math.random() * (NIGHT_GAP[1] - NIGHT_GAP[0]));
+      return;
+    }
     // (rooms with people in them say so every so often: see ChatRoom.alarm)
     const where = await this.where();
     const watched = await this.watched();

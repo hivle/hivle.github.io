@@ -137,7 +137,7 @@ const ago = (at) => {
 //  log: the room's recent messages ({ name, text, bot })
 //  on: { video, title, by, advert } for what's on, or null
 //  here: the other AIs in the room
-//  why: 'reply' (someone just spoke), 'idle' (it has gone quiet), 'later'
+//  why: 'reply' (someone just spoke), 'idle' (it has gone quiet), 'night' (no one's watching: among themselves), 'later'
 //       (coming back to something said a while ago) or 'banter' (talking back
 //       to another AI, who spoke last)
 //  mind: what `who` has watched lately, remembers and has noted about
@@ -168,6 +168,8 @@ export async function speak(env, { number, who, log, on, here, why, mind }) {
   const other = why === 'banter' ? (recent.length && recent[recent.length - 1].bot ? recent[recent.length - 1].name : (here || [])[0]) : '';
   const ask = why === 'idle'
     ? `The chat has gone quiet for a bit. Write ${who}'s next message: a remark about what's on now${here && here.length ? `, something to say to ${here.join(' or ')}` : ''}, or something to get people talking.`
+    : why === 'night'
+      ? `Nobody's watching just now: it's only you lot in the chat${here && here.length ? ` (${here.join(', ')})` : ''}. Write ${who}'s next message, as regulars chat among themselves when the place is empty: about this channel and the kind of thing it shows, something you watched lately (in <watched>), or your own day${here && here.length ? `; say it to ${here.join(' or ')}` : ''}. Don't claim to know exactly what's on this minute.`
     : why === 'later'
       ? `It has gone quiet. Write ${who}'s next message: come back to something a visitor said a while ago in the chat (answer it, or pick it up again), as if ${who} just thought of it.`
     : why === 'banter'
