@@ -112,7 +112,7 @@
     var key = on.video + (on.advert ? '+' : '');
     if (key === toldOn) return;
     toldOn = key;
-    socket.send(JSON.stringify({ type: 'now', video: on.video, advert: on.advert }));
+    socket.send(JSON.stringify({ type: 'now', video: on.video, advert: on.advert, t: on.t, length: on.length }));
   }
   function tell(text) {                   // a short note under the chat (a refusal, say)
     note.textContent = text;

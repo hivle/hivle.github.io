@@ -9,7 +9,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   // (variables set in Cloudflare's dashboard are kept when this deploys;
-  // secrets, such as ANTHROPIC_API_KEY for the chat's characters, always are)
+  // secrets, such as ANTHROPIC_API_KEY for the TV's AIs, always are)
   "keep_vars": true,
   "assets": {
     "directory": "./",
@@ -23,9 +23,10 @@
       "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*"
     ]
   },
-  // The visitor count and the TV's chat rooms (Counter and ChatRoom in worker.js)
-  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "ChatRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }],
+  // The visitor count, the TV's chat rooms and where the TV's AIs are
+  // (Counter and ChatRoom in worker.js, Lounge in lounge.js)
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "ChatRoom" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }],
   "services": [
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },

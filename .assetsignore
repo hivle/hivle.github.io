@@ -12,5 +12,6 @@ worker.js
 package.json
 package-lock.json
 characters.js
+lounge.js
 .dev.vars
 .gitignore

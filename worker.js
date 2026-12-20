@@ -7,9 +7,10 @@
 //    handed over as if they were the site's own files.
 // It also keeps the footer's visitor count itself, at /api/visits, and the
 // TV's chat rooms, one for each channel, at /api/chat/<channel number>,
-// with their made-up regulars (characters.js).
+// with the AIs who live in the TV (characters.js, lounge.js).
 import { DurableObject } from 'cloudflare:workers';
-import { ROOMS, isCharacterName, speak } from './characters.js';
+import { NAMES, ROOMS, isCharacterName, speak } from './characters.js';
+export { Lounge } from './lounge.js';
 
 const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD' };
 const PATHS = { chess: 'chess', 'plane-war': 'plane-war', hurdle: 'hurdle', 'flappy-bird': 'Flappy-Bird' };   // (as the page links them)
@@ -44,7 +45,7 @@ export default {
     const chat = url.pathname.match(/^\/api\/chat\/(\d{1,2})$/);
     if (chat) {
       const number = +chat[1];
-      if (number < 1 || number > 40) return new Response('No such channel', { status: 404 });
+      if (!ROOMS[number]) return new Response('No such channel', { status: 404 });   // (the TV's channels only)
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426, headers: { 'X-Characters': env.ANTHROPIC_API_KEY ? 'on' : 'off' } });   // (whether the key is set: never the key itself)
       const room = env.CHAT.get(env.CHAT.idFromName('channel-' + number));
       const inner = new Request(request);
@@ -149,7 +150,8 @@ export class Counter extends DurableObject {
 // sees the recent chat. It also tells everyone how many are watching.
 //
 // What a visitor sends:   { type: 'say', name, text }
-//                         { type: 'now', video, advert } (what the TV is showing)
+//                         { type: 'now', video, advert, t, length } (what the TV is showing,
+//                                                         t seconds into its length)
 // What they are sent:     { type: 'hello', log: [message...], watching, ai, room }
 //                         { type: 'message', message }   message: { name, text, at, bot }
 //                         { type: 'watching', watching }
@@ -183,6 +185,13 @@ const QUIET = 90000;         // a room quiet this long, with someone watching: o
 const LONELY = 360000;       // ...or this long, once no visitor has spoken for LONELY_AFTER
 const LONELY_AFTER = 1200000;
 const BANTER = [0.65, 0.4, 0.25];   // the chance of each further message in a back-and-forth
+// how long till they next think of speaking, like real regulars: often a long
+// while, sometimes soon after (to come back to something said earlier)
+function lull() {
+  const r = Math.random();
+  const minutes = r < 0.45 ? 8 + Math.random() * 14 : r < 0.8 ? 3 + Math.random() * 5 : 1.5 + Math.random() * 1.5;
+  return minutes * 60000;
+}
 
 // What a video is called, from YouTube's public oEmbed address: { title, by }
 async function titleOf(video) {
@@ -224,7 +233,8 @@ export class ChatRoom extends DurableObject {
     if (number && (await this.ctx.storage.get('number')) !== number) await this.ctx.storage.put('number', number);
     this.ctx.acceptWebSocket(server, [address]);
     server.serializeAttachment({ last: 0, recent: [], said: '' });
-    if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 60000);
+    await this.tellLounge();
+    if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 60000 + Math.random() * 120000);
     const log = (await this.ctx.storage.get('log')) || [];
     // (whether the AIs are on, i.e. the key is set: never the key itself, nor who they are)
     server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), ai: !!this.env.ANTHROPIC_API_KEY, room: number }));
@@ -232,8 +242,41 @@ export class ChatRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  watching(leaving) {
+  // those watching: the visitors connected, and the AIs here (this.ais)
+  people(leaving) {
     return this.ctx.getWebSockets().filter((ws) => ws !== leaving && ws.readyState === 1).length;
+  }
+  watching(leaving) {
+    return this.people(leaving) + (this.ais || []).length;
+  }
+  lounge() {
+    return this.env.LOUNGE.get(this.env.LOUNGE.idFromName('lounge'));
+  }
+  // tells the Lounge how many visitors are here, and hears which AIs are
+  async tellLounge(leaving) {
+    const number = await this.ctx.storage.get('number');
+    if (!number || !this.env.ANTHROPIC_API_KEY) { this.ais = []; return; }
+    try {
+      this.ais = await this.lounge().report(number, this.people(leaving));
+      await this.ctx.storage.put('ais', this.ais);
+    } catch (e) {
+      this.ais = (await this.ctx.storage.get('ais')) || [];
+    }
+  }
+  // the Lounge says who of the AIs is here now (some came or went)
+  async present(number, ais) {
+    if (!(await this.ctx.storage.get('number'))) await this.ctx.storage.put('number', number);
+    const before = this.ais || (await this.ctx.storage.get('ais')) || [];
+    this.ais = Array.isArray(ais) ? ais.filter((n) => NAMES.includes(n)) : [];
+    await this.ctx.storage.put('ais', this.ais);
+    this.everyone({ type: 'watching', watching: this.watching() });
+    // (those who just came in see what's on: told once the Lounge is done moving them)
+    const on = await this.ctx.storage.get('on');
+    if (on && on.title && this.ais.some((n) => !before.includes(n))) this.ctx.waitUntil(this.lounge().saw(number, on).catch(() => {}));
+  }
+  async aisHere() {
+    if (!this.ais) this.ais = (await this.ctx.storage.get('ais')) || [];
+    return this.ais;
   }
 
   everyone(message, leaving) {
@@ -307,32 +350,42 @@ export class ChatRoom extends DurableObject {
         await this.ctx.storage.put('titles', titles);
       } else title = { title: '', by: '' };
     }
-    await this.ctx.storage.put('on', { video, advert: !!word.advert, title: title.title, by: title.by });
+    const playing = { video, advert: !!word.advert, title: title.title, by: title.by };
+    // (when it began, if they said how far in it is: for which still of it the AIs see)
+    const t = +word.t, length = +word.length;
+    if (t >= 0 && length > 0 && t <= length && length < 86400) { playing.began = Date.now() - t * 1000; playing.length = length; }
+    await this.ctx.storage.put('on', playing);
+    if (this.env.ANTHROPIC_API_KEY && (await this.aisHere()).length) {
+      try { await this.lounge().saw(await this.ctx.storage.get('number'), playing); } catch (e) {}
+    }
   }
 
   // ---- The AIs who live here
-  async regulars() {
-    const room = ROOMS[(await this.ctx.storage.get('number')) || 0];
-    return room ? room.regulars : [];
-  }
-  // someone said something: one of them may answer (always, if named)
+  // someone said something: one of those here may answer (always, if named;
+  // one named who is about elsewhere comes over)
   async answer(text, address, asked) {
     if (!this.env.ANTHROPIC_API_KEY) return;
-    const regulars = await this.regulars();
-    const named = regulars.find((n) => new RegExp('(^|[^\\p{L}\\p{N}])' + escapeRe(n) + '($|[^\\p{L}\\p{N}])', 'iu').test(text));
-    if (!named && Math.random() > ANSWER) return;
-    const tried = await this.character(named || (await this.nextUp(regulars)), 'reply');
+    let named = NAMES.find((n) => new RegExp('(^|[^\\p{L}\\p{N}])' + escapeRe(n) + '($|[^\\p{L}\\p{N}])', 'iu').test(text));
+    if (named && !(await this.aisHere()).includes(named)) {
+      let came = false;
+      try { came = await this.lounge().call(named, await this.ctx.storage.get('number')); } catch (e) {}
+      if (!came) named = null;
+      else if (!this.ais.includes(named)) this.ais = [...this.ais, named];   // (in case its word from the Lounge is still on the way)
+    }
+    const here = await this.aisHere();
+    if (!here.length || (!named && Math.random() > ANSWER)) return;
+    const tried = await this.character(named || (await this.nextUp(here)), 'reply');
     if (tried) {
       asked.push(Date.now());
       await this.ctx.storage.put('asked:' + address, asked);
     }
   }
-  // the one of them who didn't speak last
-  async nextUp(regulars) {
+  // one of those here, not the one who spoke last if there's a choice
+  async nextUp(here) {
     const log = (await this.ctx.storage.get('log')) || [];
     const last = [...log].reverse().find((m) => m.bot);
-    const others = regulars.filter((n) => !last || n !== last.name);
-    return others[Math.floor(Math.random() * others.length)] || regulars[0];
+    const others = here.filter((n) => !last || n !== last.name);
+    return others[Math.floor(Math.random() * others.length)] || here[0];
   }
   // (true if it went to Claude, whether or not anything came of it)
   async character(who, why) {
@@ -354,46 +407,67 @@ export class ChatRoom extends DurableObject {
       typing = true;
       const number = await this.ctx.storage.get('number');
       const before = (await this.ctx.storage.get('log')) || [];
-      const text = await speak(this.env, number, who, before, await this.ctx.storage.get('on'), why);
-      if (!text) return true;
-      const message = { name: who, text: text.replace(BLOCKED_RE, (w) => '*'.repeat(w.length)), at: Date.now(), bot: true };
+      const visitors = [...new Set(before.slice(-20).filter((m) => !m.bot).map((m) => m.name))];
+      const on = await this.ctx.storage.get('on');
+      let mind = null;
+      try {
+        if (on && on.title) await this.lounge().saw(number, on);   // (in case it came in after this began)
+        mind = await this.lounge().mind(who, visitors);
+      } catch (e) {}
+      const here = (await this.aisHere()).filter((n) => n !== who);
+      const out = await speak(this.env, { number, who, log: before, on, here, why, mind });
+      if (!out) return true;
+      const message = { name: who, text: out.text.replace(BLOCKED_RE, (w) => '*'.repeat(w.length)), at: Date.now(), bot: true };
       const log = (await this.ctx.storage.get('log')) || [];
       log.push(message);
       await this.ctx.storage.put('log', log.slice(-KEEP));
       this.everyone({ type: 'message', message });
       posted = true;
+      // (remembered: the talk with the visitor it answered, and any note on them)
+      const asker = [...before].reverse().find((m) => !m.bot);
+      try {
+        if (why === 'reply' && asker) await this.lounge().remember(who, { with: asker.name, room: number, said: asker.text, reply: message.text });
+        if (out.note) await this.lounge().note(who, out.note.about, out.note.text);
+      } catch (e) {}
       return true;
     } finally {
       this.busy = false;
       if (typing && !posted) this.everyone({ type: 'typing', name: who, done: true });
     }
   }
-  // every two minutes or so while someone is watching: if it has gone quiet,
-  // one of them speaks up, and the other may talk back, and so on for a few
-  // messages, unless a visitor says something meanwhile (then they answer
+  // every so often while someone is watching (see lull: irregular, often a
+  // long while): if it has gone quiet, one of them speaks up (or comes back
+  // to something said earlier), and another may talk back, and so on for a
+  // few messages, unless a visitor says something meanwhile (then they answer
   // that as usual)
   async alarm() {
-    if (!this.env.ANTHROPIC_API_KEY || !this.watching()) return;   // (no one: it waits for the next to join)
+    if (!this.env.ANTHROPIC_API_KEY || !this.people()) return;   // (no one: it waits for the next to join)
     try {
+      await this.tellLounge();          // (still here: keeps the AIs wandering, and this room's count fresh)
       const log = (await this.ctx.storage.get('log')) || [];
       const last = log[log.length - 1];
       const visitor = [...log].reverse().find((m) => !m.bot);
       const lonely = !visitor || Date.now() - visitor.at >= LONELY_AFTER;
       if (last && Date.now() - last.at < (lonely ? LONELY : QUIET)) return;
-      const regulars = await this.regulars();
-      let who = await this.nextUp(regulars);
-      if (!(await this.said(who, 'idle'))) return;
+      const here = await this.aisHere();
+      if (!here.length) return;           // (none of them here just now)
+      let who = await this.nextUp(here);
+      // (now and then, one comes back to something a visitor said a while ago)
+      const later = visitor && Date.now() - visitor.at < 1800000 && Math.random() < 0.35;
+      if (!(await this.said(who, later ? 'later' : 'idle'))) return;
       for (const chance of BANTER) {
-        if (Math.random() >= chance || !this.watching()) return;
+        if (Math.random() >= chance || !this.people()) return;
         await new Promise((r) => setTimeout(r, GAP + 2000 + Math.random() * 10000));
         const before = (await this.ctx.storage.get('log')) || [];
         const latest = before[before.length - 1];
         if (!latest || !latest.bot || latest.name !== who) return;   // (a visitor spoke: that comes first)
-        who = regulars.find((n) => n !== who);
+        const others = (await this.aisHere()).filter((n) => n !== who);
+        if (!others.length) return;       // (the other wandered off)
+        who = others[Math.floor(Math.random() * others.length)];
         if (!(await this.said(who, 'banter'))) return;
       }
     } finally {
-      await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 90000);
+      await this.ctx.storage.setAlarm(Date.now() + lull());
     }
   }
   // (true if `who` got a message into the chat)
@@ -406,10 +480,12 @@ export class ChatRoom extends DurableObject {
 
   async webSocketClose(ws, code) {
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {}
+    await this.tellLounge(ws);
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }
 
   async webSocketError(ws) {
+    await this.tellLounge(ws);
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }
 }

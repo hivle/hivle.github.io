@@ -3336,8 +3336,9 @@ var leftDock = (function () {
   var ADVERTS = KIDS_ADS.concat(TEEN_ADS);
   window.tvWhatsOn = function () {
     if (!on || !CHANNELS.length || !CHANNELS[channel][1].length) return null;
-    var link = CHANNELS[channel][1][onNow().i];
-    return { video: videoId(link), advert: ADVERTS.indexOf(link) >= 0 };
+    var now = onNow(), link = CHANNELS[channel][1][now.i];
+    // (t: how far in it is, of length seconds: for which still of it to show them)
+    return { video: videoId(link), advert: ADVERTS.indexOf(link) >= 0, t: Math.round(now.t), length: lengthOf(link) };
   };
   var backTimer = null;
   document.addEventListener('visibilitychange', function () {
