@@ -3258,7 +3258,7 @@ var leftDock = (function () {
     if (typeof info.playerState === 'number') {
       spot.state = info.playerState;
       if (spot.state === 1 && !spot.readyAt) spot.readyAt = Date.now();
-      if (spot.state !== 1) spot.readyAt = 0;
+      if (spot.state !== 1) spot.readyAt = 0, spot.unsettled = false;   // (it starts afresh, out of sight, as usual)
     }
     if (typeof info.currentTime === 'number') {   // (when it was last seen moving on: see bringOn)
       if (spot.state === 1 && info.currentTime > spot.lastT && info.currentTime - spot.lastT < 3) {
@@ -3289,6 +3289,7 @@ var leftDock = (function () {
     spot.i = to.i;
     spot.changedAt = Date.now();
     spot.readyAt = 0;
+    spot.unsettled = false;
     fit(spot.frame, links[to.i]);
     post(spot.frame, { event: 'command', func: 'loadVideoById', args: [videoId(links[to.i]), to.t + 0.5] });
   }
@@ -3305,6 +3306,7 @@ var leftDock = (function () {
       // (sent back to its start, it goes on afresh: YouTube's button may
       // come up over it again for a moment, so it counts from now)
       spot.readyAt = next.state === 1 ? Date.now() : 0;
+      spot.unsettled = false;
       spot.silent = next.silent;
       spot.early = next.early;
       spot.lastT = -Infinity;
@@ -3314,6 +3316,7 @@ var leftDock = (function () {
     } else {                            // none: the next, in the same player
       spot.i = following(c, spot.i);
       spot.readyAt = 0;
+      spot.unsettled = false;
       spot.lastT = -Infinity;
       fit(spot.frame, links[spot.i]);
       post(spot.frame, links.length === 1 ? { event: 'command', func: 'seekTo', args: [0, true] }
@@ -3349,7 +3352,12 @@ var leftDock = (function () {
     // bringOn). One asked to go on again and not yet seen moving (see the
     // return to the page, below) isn't known to be playing at all.
     var since = mustMove ? 0 : playingSince || Date.now();
-    ahead[from] = { frame: frame, i: item, state: 1, readyAt: since, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
+    // Left before its picture was even up (flipped on from while the snow
+    // still hid YouTube's button over it): its time out of sight isn't
+    // counted on for that button to clear, so if it is come back to, the
+    // snow covers it again for the full wait, counted from then.
+    var unsettled = !frame.classList.contains('live');
+    ahead[from] = { frame: frame, i: item, state: 1, readyAt: since, unsettled: unsettled, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
   }
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;
   // recheck: the set is being switched on after a while (see below)
@@ -3378,13 +3386,15 @@ var leftDock = (function () {
     // then (see lightUp). (See watch() for one that doesn't.)
     liveT = spot.lastT === undefined ? -Infinity : spot.lastT;
     liveMovedAt = spot.movedAt || 0;
-    liveSince = spot.state === 1 && spot.readyAt || 0;
+    // (one left before its picture was up, come back to soon: see stepAside)
+    if (spot.unsettled && spot.readyAt && Date.now() - spot.readyAt > 15000) spot.unsettled = false;
+    liveSince = spot.state === 1 && (spot.unsettled ? Date.now() : spot.readyAt) || 0;
     mustMove = spot.state === 1 && (!!recheck || Date.now() - liveMovedAt > 1500);
     running = spot.state === 1 && !mustMove;
     // (one still starting shows once it plays, as usual; one only just
     // started, once YouTube's button over it has cleared: see SETTLE)
-    var ready = running && spot.readyAt && Date.now() - spot.readyAt > settle();
-    playingSince = ready ? Date.now() - 2 * SETTLE : running ? spot.readyAt : 0;
+    var ready = running && spot.readyAt && !spot.unsettled && Date.now() - spot.readyAt > settle();
+    playingSince = ready ? Date.now() - 2 * SETTLE : running ? (spot.unsettled ? Date.now() : spot.readyAt) : 0;
     tuning = !ready;
     onAir.className = ready ? 'live' : '';
     if (ready) lightUp();
