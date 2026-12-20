@@ -224,7 +224,9 @@ export class Lounge extends DurableObject {
     }
     // who speaks: the newcomer; the one asked for; for an answer, whoever
     // spoke last; otherwise any of them
-    const last = [...me.talk].reverse().find((t) => t.from === 'ai' && t.game === game && seat.who.includes(t.who));
+    // (the chat as the player sees it: this game's, since this lineup came)
+    const talk = me.talk.filter((t) => t.game === game && t.at >= (seat.since || 0));
+    const last = [...talk].reverse().find((t) => t.from === 'ai' && seat.who.includes(t.who));
     const who = arrived ? seat.who[seat.who.length - 1]
       : called && seat.who.includes(called) ? called
       : asked && last ? last.who
@@ -234,7 +236,7 @@ export class Lounge extends DurableObject {
     const lower = String(name || '').toLowerCase(), noted = {};
     if (name) for (const n of seat.who) noted[n] = (((await this.ctx.storage.get('notes:' + n)) || {})[lower] || {}).notes || [];
     const follow = me.follow && me.follow.game === game ? me.follow.text : '';
-    return { who, here: seat.who, arrived, talk: me.talk, follow, mind: { notes: me.notes, results: me.results }, noted };
+    return { who, here: seat.who, arrived, talk, follow, mind: { notes: me.notes, results: me.results }, noted };
   }
   // what was said ({ from, who, text } each), a result to remember, a note
   async playSaid(id, { lines, game, result, note, follow }) {
