@@ -838,6 +838,9 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.on #tv-osd { opacity: 0; }
 #tv.on.lit #tv-osd { opacity: 1; animation: tv-warm-osd var(--warm, 2.8s) linear both; }
 #tv.closing .tv-picture { opacity: var(--off-from, 1); animation: tv-off 0.38s ease-in forwards; }
+/* (the channel number is drawn by the same tube: it goes with the picture, not after it) */
+#tv.closing #tv-osd { animation: tv-osd-off 0.2s ease-in forwards; }
+@keyframes tv-osd-off { to { opacity: 0; } }
 @keyframes tv-warm {
   0%   { opacity: 0; transform: scale(1.035); }
   10%  { opacity: 0.28; }

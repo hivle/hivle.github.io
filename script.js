@@ -2364,9 +2364,10 @@ var leftDock = (function () {
   // going in, a knock, a tick, the loud "clack" of the latch, and a last
   // bright tick as it comes back out.
   function click(at, loud, bright) {
-    burst(at, 0.004, 'highpass', 3000, loud * (bright ? 0.9 : 0.4));
-    burst(at, 0.022, 'bandpass', bright ? 2400 : 900, loud * 1.6);
-    burst(at, 0.035, 'lowpass', 380, loud * (bright ? 0.4 : 1));
+    burst(at, 0.005, 'highpass', 3000, loud * (bright ? 3 : 1.5));
+    burst(at, 0.035, 'bandpass', bright ? 2400 : 900, loud * 6);       // (loud: a click is over so soon it has to be)
+    burst(at, 0.06, 'lowpass', 380, loud * (bright ? 1.2 : 3.5));
+    if (!bright) tone('sine', 130, 130, 0.07, loud * 0.9, at);         // (the cabinet's knock under it)
   }
   function clunk() {
     click(0, 0.18);
@@ -2414,12 +2415,12 @@ var leftDock = (function () {
     var now = audio.currentTime + DEGAUSS_AT, end = now + 0.68;
     var gain = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.34 * strength, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.2 * strength, now + 0.09);
-    gain.gain.setValueAtTime(0.2 * strength, end - 0.07);
+    gain.gain.exponentialRampToValueAtTime(0.75 * strength, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.5 * strength, now + 0.09);
+    gain.gain.setValueAtTime(0.5 * strength, end - 0.07);
     gain.gain.exponentialRampToValueAtTime(0.0001, end);
     rattle.frequency.value = 17;                    // (not quite steady: the cabinet buzzing with it)
-    shake.gain.value = 0.03 * strength;
+    shake.gain.value = 0.08 * strength;
     rattle.connect(shake);
     shake.connect(gain.gain);
     // each overtone: its pitch, and how loud beside the loudest
@@ -2437,9 +2438,9 @@ var leftDock = (function () {
     rattle.stop(end + 0.05);
     click(DEGAUSS_AT - 0.012, 0.8 * strength);      // (the relay)
     click(DEGAUSS_AT + 1.48, 0.5 * strength, true); // the high voltage
-    burst(DEGAUSS_AT + 1.48, 0.3, 'highpass', 4500, 0.07 * strength);
+    burst(DEGAUSS_AT + 1.48, 0.3, 'highpass', 4500, 0.25 * strength);
     click(DEGAUSS_AT + 2.77, 0.3 * strength, true);
-    burst(DEGAUSS_AT + 2.77, 0.12, 'highpass', 4500, 0.03 * strength);
+    burst(DEGAUSS_AT + 2.77, 0.12, 'highpass', 4500, 0.1 * strength);
   }
   // heat: how warm the tube still is (1: just switched off); away: seconds it was off
   // The whistle can be turned off (on the TV page: see tv/tv.js), and is remembered.
