@@ -110,10 +110,12 @@ export default {
 // following: the player asked them to keep at something after every move
 // (like "tell me the best move each turn"): the page then asks after each
 // thing that happens, until they say stop.
-// To keep the cost down, all checked here: a remark at most every 20 s (8 s
-// after a game ends) and 12 an hour for a player, or, asked to keep at it
-// after every move, every 2.5 s and 90 an hour; an answer at most every 3 s
-// and 20 an hour; 110 an hour from one address, whatever ids it sends; and
+// The page asks after each move (every few seconds at most in the fast
+// games); a remark is '' (PASS) when there's nothing interesting to say.
+// To keep the cost down, all checked here: a look at the play at most every
+// 4 s (2.5 s after a game ends) and 90 an hour for a player, or, asked to
+// keep at it after every move, every 2.5 s and 90 an hour; an answer at most
+// every 3 s and 20 an hour; 150 an hour from one address, whatever ids it sends; and
 // on the whole site at most PLAY_HOURLY an hour and PLAY_DAY a day.
 const PLAY_DAY = 500, PLAY_HOURLY = 150;
 const PLAYER_ID = /^[0-9a-f]{32}$/;

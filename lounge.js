@@ -26,9 +26,9 @@ const CHANNELS = Object.keys(ROOMS).map(Number);
 // beside the games (see play below)
 const PLAY_TALK = 16, PLAY_NOTES = 6, PLAY_RESULTS = 8, PLAYERS = 500;
 const ASK_GAP = 3000, ASKS_HOURLY = 20;          // a player talking to them
-const REMARK_GAP = 20000, OVER_GAP = 8000, REMARKS_HOURLY = 12;   // remarks on the play, unasked
+const REMARK_GAP = 4000, OVER_GAP = 2500, REMARKS_HOURLY = 90;   // watching the play, unasked
 const FOLLOW_GAP = 2500, FOLLOWS_HOURLY = 90;     // ...asked to keep at it after every move
-const FROM_ADDRESS_HOURLY = 110;                  // all of it, from one address, whatever ids it sends
+const FROM_ADDRESS_HOURLY = 150;                  // all of it, from one address, whatever ids it sends
 
 const pick = (weights) => {
   const total = weights.reduce((t, [, w]) => t + w, 0);

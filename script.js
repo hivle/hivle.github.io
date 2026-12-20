@@ -194,9 +194,10 @@ var leftDock = (function () {
   }
 
   // ---- The chat beside the game. One of the AIs who live in the TV keeps
-  // the player company: now and then a remark on how it's going (always when
-  // a game ends; on other moments only sometimes, and not often), and an
-  // answer whenever the player says something, advice included. Only this
+  // the player company: it watches the game all along, is asked after each
+  // move or thing that happens whether there's anything to say (and says it
+  // only when there's something interesting: the server's 'PASS' is no line),
+  // and answers whenever the player says something, advice included. Only this
   // player sees it. The games tell the page what happens (a 'game-event'
   // message: start, progress or over, with a line of text and the game as it
   // stands); the AI's lines come from the server (worker.js: play), which
@@ -216,6 +217,9 @@ var leftDock = (function () {
   // turn"), they are asked again after each thing that happens, by
   // themselves, till the player says stop (the server says which: following)
   var following = false, followAgain = false, followTimer = null;
+  // (watching unasked: Plane War and Flappy Bird happen fast, so not more
+  // than every few seconds there; a chess move or a Hurdle guess, each one)
+  var WATCH_GAP = { 'plane-war': 8000, 'flappy-bird': 8000 }, lastLook = 0;
   var queued = null;                        // (said while they were still answering: [text, line])
   function next() {                         // after an answer: what was said meanwhile, or the next move
     if (queued) { var q = queued; queued = null; followAgain = false; talk(q[0], q[1]); return true; }
@@ -226,10 +230,9 @@ var leftDock = (function () {
     following = !!on;
     followLine.hidden = !following;
     followLine.firstChild.textContent = (talkWho.dataset.who || 'They') + ' is on it after every move.';
-    if (!following) { clearTimeout(followTimer); followAgain = false; }
   }
-  function followUp() {
-    if (!following || !dialog.open) return;
+  function followUp() {                     // a look at the game: what they say about it, if anything
+    if (!dialog.open || document.hidden) return;
     if (talking) { followAgain = true; return; }    // (once this answer is in)
     talk('');
   }
@@ -320,6 +323,7 @@ var leftDock = (function () {
     talking = true;
     var game = talkGame;
     if (ask) typing(true);
+    else lastLook = Date.now();
     fetch('/api/play', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -330,7 +334,7 @@ var leftDock = (function () {
       talking = false;
       typing(false);
       if (game !== talkGame) return;        // (another game by now)
-      if (said.wait && !ask && following && said.wait < 15000) { clearTimeout(followTimer); followTimer = setTimeout(followUp, said.wait + 100); }
+      if (said.wait && !ask && said.wait < 15000) { clearTimeout(followTimer); followTimer = setTimeout(followUp, said.wait + 100); }
       if (said.off) { talkOff = true; talkNote.textContent = 'The AIs are away just now.'; return; }
       if (said.who) { talkWho.dataset.who = said.who; talkWho.textContent = ' with ' + said.who; }
       if (typeof said.following === 'boolean') setFollowing(said.following);
@@ -407,23 +411,13 @@ var leftDock = (function () {
     happened = happened.slice(-12);
     if (detail.state) gameState = String(detail.state).slice(0, 600);
     if (!dialog.open || document.hidden) return;      // (no remarks on a game kept out of sight)
-    if (following) {                        // after every move: a moment later, with whatever follows it
-      clearTimeout(remarkTimer);
-      clearTimeout(followTimer);
-      followTimer = setTimeout(followUp, talkGame === 'chess' ? 1600 : 900);   // (chess: the computer's reply too)
-      return;
-    }
-    if (talking) return;
-    var since = Date.now() - lastLine;
-    var remark = word.event === 'over' ? since > 8000
-      : word.event === 'start' ? since > 120000 && Math.random() < 0.5
-      : since > 45000 && Math.random() < 0.3;
-    if (!remark) return;
-    // (a moment later, as a person would, and with whatever follows it)
+    // a moment later, as a person would, and with whatever follows it (chess:
+    // the computer's reply too); asked to keep at something, after every move
     clearTimeout(remarkTimer);
-    remarkTimer = setTimeout(function () {
-      if (!talking && dialog.open) talk('');
-    }, 1200 + Math.random() * 2500);
+    clearTimeout(followTimer);
+    var delay = talkGame === 'chess' ? 1600 : 900;
+    if (!following && word.event !== 'over') delay = Math.max(delay, lastLook + (WATCH_GAP[talkGame] || 0) - Date.now());
+    followTimer = setTimeout(followUp, delay);
   });
   var guideWanted = true;
   try { guideWanted = localStorage.getItem('playerGuide') !== 'off'; } catch (e) {}
