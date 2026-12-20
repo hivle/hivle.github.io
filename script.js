@@ -177,12 +177,12 @@ var leftDock = (function () {
   // those boxes as a grid of places for characters, `size` px each; `late`
   // (0 to 1) is how far down its card a place is, for a sweep
   function cellsIn(boxes, size) {
-    var cells = [], cw = size * 0.72;
+    var cells = [], cw = size * 0.95, ch = size * 1.25;     // (set apart, like the falling code behind the page)
     boxes.forEach(function (b) {
-      var cols = Math.max(1, Math.floor(b.w / cw)), rows = Math.max(1, Math.floor(b.h / size));
-      var px = (b.w - cols * cw) / 2, py = (b.h - rows * size) / 2;
+      var cols = Math.max(1, Math.floor(b.w / cw)), rows = Math.max(1, Math.floor(b.h / ch));
+      var px = (b.w - cols * cw) / 2, py = (b.h - rows * ch) / 2;
       for (var row = 0; row < rows; row++) for (var col = 0; col < cols; col++)
-        cells.push({ x: b.x + px + col * cw, y: b.y + py + row * size, late: rows > 1 ? row / (rows - 1) : 0 });
+        cells.push({ x: b.x + px + col * cw, y: b.y + py + row * ch, late: rows > 1 ? row / (rows - 1) : 0 });
     });
     return cells;
   }
@@ -216,7 +216,7 @@ var leftDock = (function () {
     // (so many characters at most, fewer on a small screen: they are made bigger to cover the cards all the same)
     var most = window.innerWidth < 700 ? 420 : 1100;
     var area = function (boxes) { return boxes.reduce(function (sum, b) { return sum + b.w * b.h; }, 0); };
-    var size = Math.max(14, Math.ceil(Math.sqrt(Math.max(area(fromBoxes), area(toBoxes)) / most / 0.72)));
+    var size = Math.max(13, Math.ceil(Math.sqrt(Math.max(area(fromBoxes), area(toBoxes)) / most / 1.19)));
     var from = cellsIn(fromBoxes, size), to = shuffled(cellsIn(toBoxes, size));
     var r = run = { timers: [], layer: document.createElement('canvas'), frame: 0 };
     var W = window.innerWidth, H = window.innerHeight, sharp = Math.min(window.devicePixelRatio || 1, 2);
@@ -227,7 +227,7 @@ var leftDock = (function () {
     document.body.appendChild(r.layer);
     var pen = r.layer.getContext('2d');
     pen.scale(sharp, sharp);
-    pen.font = 'bold ' + size + 'px monospace';
+    pen.font = size + 'px monospace';
     pen.textBaseline = 'top';
     // Each character: comes up in its place over the old card (top of the
     // card first), leaves on a curve of its own, settles in a place in a new
@@ -241,7 +241,8 @@ var leftDock = (function () {
         go: 230 + Math.random() * 130,                              // when it leaves
         bend: (Math.random() - 0.5) * 160,                          // how far its path swings out
         out: 660 + t.late * 150 + Math.random() * 60,              // when it goes out
-        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.08
+        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.05,
+        dim: 0.3 + 0.7 * Math.pow(Math.random(), 1.6)             // (some faint, a few strong: depth)
       });
     }
     var began = performance.now();
@@ -257,8 +258,8 @@ var leftDock = (function () {
         p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         var swing = Math.sin(p * Math.PI) * b.bend;
         var x = b.fx + (b.tx - b.fx) * p + swing * 0.4, y = b.fy + (b.ty - b.fy) * p - Math.abs(swing) * 0.5;
-        pen.globalAlpha = Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
-        pen.fillStyle = b.bright || (p > 0 && p < 1 && i % 7 === 0) ? '#d0ffd8' : '#00ff41';
+        pen.globalAlpha = (b.bright ? 1 : b.dim) * Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
+        pen.fillStyle = b.bright ? '#d0ffd8' : '#00ff41';
         pen.fillText(b.glyph, x, y);
       }
       r.frame = requestAnimationFrame(draw);
