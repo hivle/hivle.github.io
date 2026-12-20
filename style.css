@@ -1048,7 +1048,7 @@ html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; transform: scale(1.8); point
 #tv-room #chat { grid-area: chat; align-self: stretch; height: auto; min-height: 0; max-height: none; background: #020a04; box-shadow: 0 0 24px rgba(0, 255, 65, 0.25), 0 10px 30px rgba(0, 0, 0, 0.8); }
 /* (its messages never make it grow: it is as tall as the set, or a little
    taller where the set is small, and scrolls inside) */
-#tv-room #chat { contain: size; min-height: min(360px, 100dvh - 140px); }
+#tv-room #chat { contain: size; min-height: min(450px, 100dvh - 140px); }
 #tv-room #chat-log { min-height: 0; }
 #tv-room .tv-bar {
   flex-wrap: wrap;

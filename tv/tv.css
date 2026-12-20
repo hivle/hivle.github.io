@@ -76,24 +76,24 @@ html.tv-app #tv-hide, html.tv-app #tv-size { display: none; }
   overflow-wrap: anywhere;
 }
 #chat-log li + li { margin-top: 4px; }
+/* a thin green scrollbar, like the rest of the screen */
+#chat-log { scrollbar-width: thin; scrollbar-color: #0a7a2a #010703; }
+#chat-log::-webkit-scrollbar { width: 8px; }
+#chat-log::-webkit-scrollbar-track { background: #010703; }
+#chat-log::-webkit-scrollbar-thumb { background: #0a7a2a; border-radius: 4px; box-shadow: 0 0 6px rgba(0, 255, 65, 0.5); }
+#chat-log::-webkit-scrollbar-thumb:hover { background: var(--green); }
 #chat-log .who { color: var(--green); }
 #chat-log .who::after { content: ": "; color: var(--dim); }
 #chat-log .mine .who { color: #b6ff3b; }
 #chat-log .quiet { color: var(--dim); font-style: italic; }
-#chat-log .bot-tag {                      /* on the AIs' messages */
-  display: inline-block;
-  margin: 0 6px 0 0;
-  padding: 0 4px;
-  font-size: 10px;
-  line-height: 15px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: 1px;
-  color: #000;
-  background: var(--dim);
-  border-radius: 2px;
+#chat .chat-ais {                        /* the only sign of the AIs: no badge on their names */
+  margin: 0;
+  padding: 2px 12px 3px;
+  font-size: 11px;
+  color: var(--dim);
+  opacity: 0.7;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.08);
 }
-#chat-log .bot .who { color: #7dffb0; }
 #chat-log .typing { animation: chat-typing 1.2s ease-in-out infinite; }
 @keyframes chat-typing { 50% { opacity: 0.45; } }
 #chat-note { margin: 0; min-height: 0; padding: 0 12px; font-size: 12px; color: #ff6b5e; }

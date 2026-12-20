@@ -80,13 +80,8 @@
     who.className = 'who';
     who.textContent = m.name;
     line.appendChild(who);
-    if (m.bot) {                          // one of the AIs who live in the channel (worker.js)
-      var tag = document.createElement('span');
-      tag.className = 'bot-tag';
-      tag.textContent = 'AI';
-      tag.title = 'An AI who lives in this TV';
-      line.insertBefore(tag, who);        // ([AI] Gus: ...)
-      line.classList.add('bot');
+    if (m.bot) {                          // one of the AIs who live in the channel (worker.js);
+      line.classList.add('bot');          // no badge: the line under the header says some are AIs
       typing(m.name, true);
     }
     line.appendChild(document.createTextNode(m.text));
