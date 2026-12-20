@@ -183,7 +183,8 @@ async function play(request, env) {
     return quiet();
   }
   const others = (n) => here.filter((h) => h !== n);
-  const line = await coach(env, { who, others: others(who), arrived, game, name, events, state, talk, ask, mind: { ...mind, public: noted[who] || [] }, follow });
+  const zone = request.cf && typeof request.cf.timezone === 'string' ? request.cf.timezone : '';
+  const line = await coach(env, { who, others: others(who), arrived, game, name, events, state, talk, ask, mind: { ...mind, public: noted[who] || [] }, follow, zone });
   const lines = ask ? [{ from: 'player', text: ask }] : [];
   if (line && line.text) lines.push({ from: 'ai', who, text: line.text });
   // with two (or three) in the chat, now and then another answers a remark
@@ -193,7 +194,7 @@ async function play(request, env) {
   if (other && Math.random() < (follow ? CHIME / 3 : CHIME)) {
     try {
       if (await budget.spend(PLAY_DAY, PLAY_HOURLY)) {
-        const more = await coach(env, { who: other, others: others(other), game, name, events, state, talk: [...talk, ...lines], mind: { ...mind, public: noted[other] || [] }, chime: { who, text: line.text } });
+        const more = await coach(env, { who: other, others: others(other), game, name, events, state, talk: [...talk, ...lines], mind: { ...mind, public: noted[other] || [] }, chime: { who, text: line.text }, zone });
         if (more && more.text) lines.push({ from: 'ai', who: other, text: more.text });
         if (more && more.note) notes.push(more.note);
       }
@@ -347,6 +348,9 @@ export class ChatRoom extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     const number = +request.headers.get('X-Channel') || 0;
+    // (their time zone, as the network gives it: the AIs keep the visitors' clock. Nothing else of theirs.)
+    const zone = request.cf && typeof request.cf.timezone === 'string' ? request.cf.timezone : '';
+    if (zone && zone !== (await this.ctx.storage.get('zone'))) await this.ctx.storage.put('zone', zone);
     if (number && (await this.ctx.storage.get('number')) !== number) await this.ctx.storage.put('number', number);
     this.ctx.acceptWebSocket(server, [address]);
     server.serializeAttachment({ last: 0, recent: [], said: '' });
@@ -377,7 +381,7 @@ export class ChatRoom extends DurableObject {
     const number = await this.ctx.storage.get('number');
     if (!number || !this.env.ANTHROPIC_API_KEY) { this.ais = []; return; }
     try {
-      this.ais = await this.lounge().report(number, this.people(leaving));
+      this.ais = await this.lounge().report(number, this.people(leaving), await this.ctx.storage.get('zone'));
       await this.ctx.storage.put('ais', this.ais);
     } catch (e) {
       this.ais = (await this.ctx.storage.get('ais')) || [];
@@ -508,16 +512,17 @@ export class ChatRoom extends DurableObject {
   // one named who is about elsewhere comes over)
   async answer(text, address, asked) {
     if (!this.env.ANTHROPIC_API_KEY) return;
+    let absent = null;
     let named = NAMES.find((n) => new RegExp('(^|[^\\p{L}\\p{N}])' + escapeRe(n) + '($|[^\\p{L}\\p{N}])', 'iu').test(text));
     if (named && !(await this.aisHere()).includes(named)) {
       let came = false;
       try { came = await this.lounge().call(named, await this.ctx.storage.get('number')); } catch (e) {}
-      if (!came) named = null;
+      if (!came) { absent = named; named = null; }
       else if (!this.ais.includes(named)) this.ais = [...this.ais, named];   // (in case its word from the Lounge is still on the way)
     }
     const here = await this.aisHere();
-    if (!here.length || (!named && Math.random() > ANSWER)) return;
-    const tried = await this.character(named || (await this.nextUp(here)), 'reply');
+    if (!here.length || (!named && !absent && Math.random() > ANSWER)) return;
+    const tried = await this.character(named || (await this.nextUp(here)), 'reply', absent);
     if (tried) {
       const all = await this.askedLately(Date.now());
       all[address] = [...(all[address] || []), Date.now()];
@@ -532,7 +537,7 @@ export class ChatRoom extends DurableObject {
     return others[Math.floor(Math.random() * others.length)] || here[0];
   }
   // (true if it went to Claude, whether or not anything came of it)
-  async character(who, why) {
+  async character(who, why, absent) {
     if (!who || this.busy) return false;
     const now = Date.now();
     if (now - (this.lastSpoke || 0) < GAP) return false;
@@ -557,11 +562,15 @@ export class ChatRoom extends DurableObject {
       let mind = null;
       try {
         if (on && on.title) await this.lounge().saw(number, on);   // (in case it came in after this began)
-        mind = await this.lounge().mind(who, visitors);
+        mind = await this.lounge().mind(who, visitors, await this.aisHere());
       } catch (e) {}
       const here = (await this.aisHere()).filter((n) => n !== who);
-      const out = await speak(this.env, { number, who, log: before, on, here, why, mind });
+      const began = Date.now();
+      const out = await speak(this.env, { number, who, log: before, on, here, why, mind, zone: await this.ctx.storage.get('zone'), absent });
       if (!out) return true;
+      // (nobody types a line the instant they think of it: the longer it is, the longer it takes)
+      const typed = Math.min(7000, 700 + out.text.length * 55 + Math.random() * 600) - (Date.now() - began);
+      if (typed > 0) await new Promise((r) => setTimeout(r, typed));
       const message = { name: who, text: out.text.replace(BLOCKED_RE, (w) => '*'.repeat(w.length)), at: Date.now(), bot: true };
       const log = (await this.ctx.storage.get('log')) || [];
       log.push(message);
@@ -571,6 +580,9 @@ export class ChatRoom extends DurableObject {
       // (remembered: the talk with the visitor it answered, and any note on them)
       const asker = [...before].reverse().find((m) => !m.bot);
       try {
+        // (two of them talking: each remembers it, to pick up another day)
+        const prior = before[before.length - 1];
+        if (why === 'banter' && prior && prior.bot && prior.name !== who) await this.lounge().talked(prior.name, who, prior.text, message.text);
         if (why === 'reply' && asker) await this.lounge().remember(who, { with: asker.name, room: number, said: asker.text, reply: message.text });
         if (out.note) await this.lounge().note(who, out.note.about, out.note.text);
       } catch (e) {}

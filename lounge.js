@@ -15,9 +15,11 @@
 // talked with (their tastes and humour, by chat name: never personal
 // details). Nothing here costs anything from Claude; only speaking does.
 import { DurableObject } from 'cloudflare:workers';
-import { NAMES, LIKES, ROOMS, GAME_LIKES } from './characters.js';
+import { NAMES, LIKES, ROOMS, GAME_LIKES, asleep } from './characters.js';
 
 const AWAKE = 3;
+const DROWSY = 0.12;         // how much less likely one is to come over in the hours it sleeps (see LIFE in characters.js)
+const BETWEEN = 4;           // talks each pair of them remembers having
 const SEEN = 25, MEMORIES = 40, NOTES = 5, NOTED = 60;   // (each)
 const WANDER = 0.3;          // the chance each one about moves, every few minutes
 const SWAP = 0.15;           // the chance one goes away and another comes back
@@ -71,8 +73,10 @@ export class Lounge extends DurableObject {
     return NAMES.filter((n) => where[n] === number);
   }
   // a room says how many visitors are watching it now
-  async report(number, people) {
+  async report(number, people, zone) {
     if (!ROOMS[number]) return [];
+    // (the visitors' clock is theirs too: see dayOf in characters.js)
+    if (people > 0 && typeof zone === 'string' && /^[\w+\-\/]{3,40}$/.test(zone) && zone !== (await this.ctx.storage.get('zone'))) await this.ctx.storage.put('zone', zone);
     const seen = (await this.ctx.storage.get('watched')) || {};
     const before = seen[number] ? seen[number].n : 0;
     seen[number] = { n: people, at: Date.now() };
@@ -85,6 +89,15 @@ export class Lounge extends DurableObject {
     if (people > 0 && (!alarm || alarm - Date.now() > soon)) await this.ctx.storage.setAlarm(Date.now() + soon);
     return this.here(number);
   }
+  async zone() { return (await this.ctx.storage.get('zone')) || 'America/New_York'; }
+  // `a` and `b` (two of them) just talked in a room: each remembers it
+  async talked(a, b, said, reply) {
+    if (!NAMES.includes(a) || !NAMES.includes(b) || a === b) return;
+    const key = 'between:' + [a, b].sort().join('|');
+    const talks = (await this.ctx.storage.get(key)) || [];
+    talks.push({ from: a, to: b, said: String(said).slice(0, 120), reply: String(reply).slice(0, 120), at: Date.now() });
+    await this.ctx.storage.put(key, talks.slice(-BETWEEN));
+  }
   // a room with someone watching and it quiet: one more of them comes over
   // (one about on a channel no one's watching, or else one comes back);
   // answers who's there now
@@ -95,7 +108,8 @@ export class Lounge extends DurableObject {
     const away = NAMES.filter((n) => !where[n]);
     const pool = free.length ? free : away;
     const likes = (n) => (LIKES[n] || {})[number] || 0.4;
-    const who = pool.length ? pick(pool.map((n) => [n, likes(n)])) : null;
+    const now = Date.now(), zone = await this.zone();
+    const who = pool.length ? pick(pool.map((n) => [n, likes(n) * (asleep(n, now, zone) ? DROWSY : 1)])) : null;
     if (who) {
       const moves = { [who]: number };
       // (one came back: another, about where no one's watching, goes away, so as many are about)
@@ -127,7 +141,7 @@ export class Lounge extends DurableObject {
     }
   }
   // what `name` has watched, remembers, and has noted about these visitors
-  async mind(name, visitors) {
+  async mind(name, visitors, here) {
     const lower = (visitors || []).map((v) => String(v).toLowerCase());
     const memories = (await this.ctx.storage.get('mem:' + name)) || [];
     const withThem = memories.filter((m) => lower.includes(String(m.with).toLowerCase())).slice(-4);
@@ -135,7 +149,12 @@ export class Lounge extends DurableObject {
     const noted = (await this.ctx.storage.get('notes:' + name)) || {};
     const notes = {};
     for (const v of lower) if (noted[v]) notes[noted[v].name] = noted[v].notes;
-    return { seen: (await this.ctx.storage.get('seen:' + name)) || [], memories: [...others, ...withThem], notes };
+    const between = {};
+    for (const other of (here || []).filter((n) => NAMES.includes(n) && n !== name)) {
+      const talks = await this.ctx.storage.get('between:' + [name, other].sort().join('|'));
+      if (talks && talks.length) between[other] = talks;
+    }
+    return { seen: (await this.ctx.storage.get('seen:' + name)) || [], memories: [...others, ...withThem], notes, between };
   }
   // `name` talked with visitor `with`: { with, room, said, reply }
   async remember(name, talk) {
@@ -296,12 +315,16 @@ export class Lounge extends DurableObject {
       if (who) moves[who] = c;
     }
     for (const name of about) if (!(name in moves) && Math.random() < WANDER) moves[name] = this.choose(name, watched, where[name]);
-    if (Math.random() < SWAP && about.length) {
-      const leaving = about.filter((n) => !(n in moves) && !watched[where[n]]);
+    // (they keep hours: one up past its bedtime, where no one's watching,
+    // is the likeliest to go, and one who's up to come back)
+    const now = Date.now(), zone = await this.zone();
+    const sleepy = about.filter((n) => !(n in moves) && !watched[where[n]] && asleep(n, now, zone));
+    if ((Math.random() < SWAP || (sleepy.length && Math.random() < 0.5)) && about.length) {
+      const leaving = sleepy.length ? sleepy : about.filter((n) => !(n in moves) && !watched[where[n]]);
       const away = NAMES.filter((n) => !where[n]);
       if (leaving.length && away.length) {
         const gone = leaving[Math.floor(Math.random() * leaving.length)];
-        const back = away[Math.floor(Math.random() * away.length)];
+        const back = pick(away.map((n) => [n, asleep(n, now, zone) ? DROWSY : 1]));
         moves[gone] = 0;
         moves[back] = this.choose(back, watched);
       }
