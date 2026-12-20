@@ -241,8 +241,8 @@ var leftDock = (function () {
         go: 230 + Math.random() * 130,                              // when it leaves
         bend: (Math.random() - 0.5) * 160,                          // how far its path swings out
         out: 660 + t.late * 150 + Math.random() * 60,              // when it goes out
-        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.05,
-        dim: 0.3 + 0.7 * Math.pow(Math.random(), 1.6)             // (some faint, a few strong: depth)
+        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.02,
+        dim: 0.22 + 0.5 * Math.pow(Math.random(), 1.8)             // (some faint, a few strong: depth)
       });
     }
     var began = performance.now();
@@ -258,8 +258,8 @@ var leftDock = (function () {
         p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         var swing = Math.sin(p * Math.PI) * b.bend;
         var x = b.fx + (b.tx - b.fx) * p + swing * 0.4, y = b.fy + (b.ty - b.fy) * p - Math.abs(swing) * 0.5;
-        pen.globalAlpha = (b.bright ? 1 : b.dim) * Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
-        pen.fillStyle = b.bright ? '#d0ffd8' : '#00ff41';
+        pen.globalAlpha = (b.bright ? 0.85 : b.dim) * Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
+        pen.fillStyle = b.bright ? '#9dffb0' : '#00d936';       // (a softer green than the page's own, so the swarm doesn't glare)
         pen.fillText(b.glyph, x, y);
       }
       r.frame = requestAnimationFrame(draw);
