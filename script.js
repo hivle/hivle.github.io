@@ -2373,7 +2373,7 @@ var leftDock = (function () {
         ring.type = 'bandpass';
         ring.frequency.value = r[0];
         ring.Q.value = r[1];
-        gain.gain.setValueAtTime(loud * r[3], when);
+        gain.gain.setValueAtTime(loud * r[3] * 5, when);   // (a narrow ring lets little of the noise through)
         gain.gain.exponentialRampToValueAtTime(0.0001, when + r[2]);
         click.connect(ring);
         ring.connect(gain);
@@ -2382,7 +2382,10 @@ var leftDock = (function () {
       });
     }
     knock(0, 0.35);
+    burst(0, 0.012, 'lowpass', 3500, 0.35);
     knock(0.07, 1);
+    burst(0.07, 0.03, 'lowpass', 3500, 1);           // (the body of it, loud)
+    burst(0.07, 0.07, 'lowpass', 500, 0.9);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
@@ -2417,7 +2420,7 @@ var leftDock = (function () {
   // enough to feel in headphones, buzzy enough to come through little
   // laptop and phone speakers too.
   function degauss(strength) {
-    var now = audio.currentTime + 0.08, end = now + 1.6;
+    var now = audio.currentTime + 0.32, end = now + 1.6;   // (after the switch's clack, not with it)
     var hum = audio.createOscillator(), over = audio.createOscillator(), overGain = audio.createGain(), shape = audio.createBiquadFilter();
     var body = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain(), gain = audio.createGain();
     hum.type = 'sawtooth';                          // the mains hum and its overtones, sagging a little as it dies
@@ -2447,7 +2450,7 @@ var leftDock = (function () {
     body.connect(gain);
     gain.connect(audio.destination);
     [hum, over, rattle].forEach(function (o) { o.start(now); o.stop(end + 0.05); });
-    tone('sine', 110, 38, 0.35, 0.5 * strength, 0.08);   // (the thump as it starts)
+    tone('sine', 110, 38, 0.35, 0.5 * strength, 0.32);   // (the thump as it starts)
     twang(strength);
   }
   // The "boing" with it: the metal mask just behind the glass hangs on
@@ -2455,7 +2458,7 @@ var leftDock = (function () {
   // once, that sag a little in pitch and wobble, the wobble slowing as the
   // bounce dies away over a second or so.
   function twang(strength) {
-    var now = audio.currentTime + 0.08, end = now + 1.6;
+    var now = audio.currentTime + 0.32, end = now + 1.6;   // (after the switch's clack, not with it)
     var base = 150 + Math.random() * 30;            // (no two sets ring quite alike)
     var bounce = audio.createOscillator(), out = audio.createGain(), shake = audio.createGain();
     bounce.frequency.setValueAtTime(11, now);
@@ -2516,6 +2519,7 @@ var leftDock = (function () {
       return;
     }
     whined = true;
+    now += 0.3;                                     // (after the switch's clack)
     whine.frequency.setValueAtTime(15625, now);     // (the same pitch from the start, as the real thing: only its loudness settles)
     whineGain.gain.setValueAtTime(0.0001, now);
     whineGain.gain.exponentialRampToValueAtTime(0.012, now + 0.06);
