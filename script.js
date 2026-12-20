@@ -2410,7 +2410,7 @@ var leftDock = (function () {
   // loudest at 120, 240, 300 and 360), a little louder as it starts,
   // steady, then cut off. Then the high voltage coming up: a click with a
   // breath of hiss after it, and a softer one later.
-  var DEGAUSS_AT = 1.3;
+  var DEGAUSS_AT = 1.05;
   function degauss(strength) {
     var now = audio.currentTime + DEGAUSS_AT, end = now + 0.68;
     var gain = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain();
@@ -2436,7 +2436,9 @@ var leftDock = (function () {
     gain.connect(audio.destination);
     rattle.start(now);
     rattle.stop(end + 0.05);
-    click(DEGAUSS_AT - 0.012, 0.8 * strength);      // (the relay)
+    click(DEGAUSS_AT - 0.012, 1.3 * strength);      // the relay: a hard "chunk" as the coil is thrown on
+    tone('sine', 85, 85, 0.14, 1.1 * strength, DEGAUSS_AT - 0.012);
+    burst(DEGAUSS_AT - 0.012, 0.09, 'lowpass', 700, 4 * strength);
     click(DEGAUSS_AT + 1.48, 0.5 * strength, true); // the high voltage
     burst(DEGAUSS_AT + 1.48, 0.3, 'highpass', 4500, 0.25 * strength);
     click(DEGAUSS_AT + 2.77, 0.3 * strength, true);
@@ -2494,7 +2496,7 @@ var leftDock = (function () {
       // A set that has been off a while hums as it clears its tube; that part
       // has to cool down first, so straight off and on again it stays quiet.
       var cold = 1 - Math.exp(-away / 90);
-      if (cold > 0.05) degauss(cold);
+      degauss(Math.max(0.75, cold));                // (every time: quieter only straight after switching off)
       // then the static as the tube charges, while the picture starts to glow
       crackle(DEGAUSS_AT + 0.8, 2, Math.round(2 + 6 * cold), 0.08);
       // The thin whistle old sets make: one steady pitch from the moment it is
