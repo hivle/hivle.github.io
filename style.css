@@ -168,25 +168,15 @@ section + section { margin-top: 72px; }
   .tabs a[aria-selected="true"] { transform: translateX(4px); }
   .js body { padding-bottom: 150px; }     /* (so the end of the page isn't under them and the radio) */
 }
-/* Switching tabs (script.js): the cards break up into letters that scatter
-   and fly over into the other section's cards, which form under them, the
-   words recombining out of the letters. The flying letters: */
-.letters { position: fixed; inset: 0; z-index: 36; pointer-events: none; overflow: hidden; }
-.letters span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  font-family: var(--mono);
-  font-weight: bold;
-  line-height: 1;
-  color: var(--green);
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.9);
-  will-change: transform, opacity;
-}
-.card.breaking { opacity: 0; transition: opacity 0.25s ease-in 0.05s; }
+/* Switching tabs (script.js): each card turns into a block of Matrix
+   characters, which swarm across and settle as the other section's cards;
+   those show through as the characters go. The characters are drawn on
+   this, laid over the page: */
+.letters { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 36; pointer-events: none; }
+.card.breaking { opacity: 0; transition: opacity 0.2s ease-in 0.06s; }
 .card.breaking .shot img { filter: brightness(1.8) grayscale(1) sepia(1) hue-rotate(70deg) saturate(6); }
-.card.forming { animation: card-form 0.45s ease-out both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
-@keyframes card-form { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.card.forming { animation: card-form 0.32s ease-out both; animation-delay: 400ms; }
+@keyframes card-form { from { opacity: 0; } to { opacity: 1; } }
 .js #tools, .js.tab-tools #games { display: none; }
 .js.tab-tools #tools { display: block; }
 .js section + section { margin-top: 0; }

@@ -135,12 +135,13 @@ var leftDock = (function () {
     var main = document.querySelector('main');
     if (main && window.scrollY > main.offsetTop) window.scrollTo(0, 0);
   }
-  // ---- Switching: the cards on show break up into their letters, which
-  // scatter, scrambling, and fly over into the other section's cards as
-  // they form; there the words recombine out of them. Quick, so it never
-  // holds anyone up; none of it with less motion asked for. (The page is in
-  // one fixed-width font, so a scrambled word takes just the room of the
-  // real one and nothing shifts.)
+  // ---- Switching: each card on show turns into a block of Matrix
+  // characters, which come away, swarm across and settle into the shapes of
+  // the other section's cards; those then show through as the characters
+  // go, their words unscrambling. Under a second, so it never holds anyone
+  // up (another click cuts it short); fewer characters on a phone; none of
+  // it with less motion asked for. (The page is in one fixed-width font, so
+  // a scrambled word takes just the room of the real one and nothing shifts.)
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+=<>?/';
   function glyph() { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
@@ -164,26 +165,37 @@ var leftDock = (function () {
   function restore() { words.forEach(function (text, node) { node.nodeValue = text; }); words.clear(); }
   function cardsOf(name) { var box = document.getElementById(name); return box ? [].slice.call(box.querySelectorAll('.card')) : []; }
   function inView(r) { return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; }
-  // spots among a card's words, for letters to leave from or land on
-  function spotsIn(cards, most) {
-    var spots = [];
-    cards.forEach(function (card, c) {
-      card.querySelectorAll('h3, .body p, .chips li, .buttons .btn, .tag').forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (!inView(r)) return;
-        var size = parseFloat(getComputedStyle(el).fontSize) || 14;
-        var n = Math.max(1, Math.min(14, Math.round(el.textContent.trim().length / 6)));
-        for (var i = 0; i < n; i++) spots.push({ x: r.left + Math.random() * Math.max(1, r.width - size * 0.6), y: r.top + Math.random() * Math.max(1, r.height - size), size: size, card: c });
-      });
+  var CODE = '\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b3\u30b5\u30b7\u30b9\u30bb\u30bd\u30bf\u30c1\u30c4\u30c6\u30c8\u30ca\u30cb\u30cc\u30cd\u30ce\u30cf\u30d2\u30d5\u30d8\u30db\u30de\u30df\u30e0\u30e1\u30e2\u30e4\u30e6\u30e8\u30e9\u30ea\u30eb\u30ec\u30ed\u30ef\u30f30123456789';
+  function code() { return CODE[Math.floor(Math.random() * CODE.length)]; }
+  // the part of each card that is on the screen
+  function boxesOf(cards) {
+    return cards.map(function (card) { return card.getBoundingClientRect(); }).filter(inView).map(function (r) {
+      var top = Math.max(r.top, 0), bottom = Math.min(r.bottom, window.innerHeight);
+      return { x: r.left, y: top, w: r.width, h: bottom - top };
     });
-    for (var j = spots.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), t = spots[j]; spots[j] = spots[k]; spots[k] = t; }
-    return spots.slice(0, most);
   }
-  var run = null;                       // the switch under way: { timers, layer, flicker }
+  // those boxes as a grid of places for characters, `size` px each; `late`
+  // (0 to 1) is how far down its card a place is, for a sweep
+  function cellsIn(boxes, size) {
+    var cells = [], cw = size * 0.72;
+    boxes.forEach(function (b) {
+      var cols = Math.max(1, Math.floor(b.w / cw)), rows = Math.max(1, Math.floor(b.h / size));
+      var px = (b.w - cols * cw) / 2, py = (b.h - rows * size) / 2;
+      for (var row = 0; row < rows; row++) for (var col = 0; col < cols; col++)
+        cells.push({ x: b.x + px + col * cw, y: b.y + py + row * size, late: rows > 1 ? row / (rows - 1) : 0 });
+    });
+    return cells;
+  }
+  function shuffled(list) {
+    for (var j = list.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), t = list[j]; list[j] = list[k]; list[k] = t; }
+    return list;
+  }
+  var run = null;                       // the switch under way: { timers, layer, flicker, frame }
   function finish() {                   // (straight to the end: another switch, say)
     if (!run) return;
     run.timers.forEach(clearTimeout);
     clearInterval(run.flicker);
+    cancelAnimationFrame(run.frame);
     if (run.layer) run.layer.remove();
     [].forEach.call(document.querySelectorAll('.card.breaking, .card.forming'), function (c) { c.classList.remove('breaking', 'forming'); });
     restore();
@@ -194,45 +206,71 @@ var leftDock = (function () {
     if (want === shown) return;
     var old = cardsOf(shown).filter(function (c) { return c.offsetParent !== null; });
     if (still || !old.length || !document.body.animate) { show(); return; }
-    // where the letters leave from, and (looked at for a moment, unseen) where they land
-    var from = spotsIn(old, 150);
+    // where the characters leave from, and (looked at for a moment, unseen) where they settle
+    var fromBoxes = boxesOf(old);
     root.classList.toggle('tab-tools', want === 'tools');
     var fresh = cardsOf(want);
-    var to = spotsIn(fresh, 150);
+    var toBoxes = boxesOf(fresh);
     root.classList.toggle('tab-tools', shown === 'tools');
-    if (!from.length || !to.length) { show(); return; }
-    var r = run = { timers: [], layer: document.createElement('div') };
+    if (!fromBoxes.length || !toBoxes.length) { show(); return; }
+    // (so many characters at most, fewer on a small screen: they are made bigger to cover the cards all the same)
+    var most = window.innerWidth < 700 ? 420 : 1100;
+    var area = function (boxes) { return boxes.reduce(function (sum, b) { return sum + b.w * b.h; }, 0); };
+    var size = Math.max(14, Math.ceil(Math.sqrt(Math.max(area(fromBoxes), area(toBoxes)) / most / 0.72)));
+    var from = cellsIn(fromBoxes, size), to = shuffled(cellsIn(toBoxes, size));
+    var r = run = { timers: [], layer: document.createElement('canvas'), frame: 0 };
+    var W = window.innerWidth, H = window.innerHeight, sharp = Math.min(window.devicePixelRatio || 1, 2);
     r.layer.className = 'letters';
     r.layer.setAttribute('aria-hidden', 'true');
+    r.layer.width = Math.round(W * sharp);
+    r.layer.height = Math.round(H * sharp);
     document.body.appendChild(r.layer);
-    // break up: the old cards scramble and fade as their letters come away
+    var pen = r.layer.getContext('2d');
+    pen.scale(sharp, sharp);
+    pen.font = 'bold ' + size + 'px monospace';
+    pen.textBaseline = 'top';
+    // Each character: comes up in its place over the old card (top of the
+    // card first), leaves on a curve of its own, settles in a place in a new
+    // card, and goes out there (top first again) as the card shows through.
+    var bits = [], count = Math.max(from.length, to.length);
+    for (var n = 0; n < count; n++) {
+      var f = from[n % from.length], t = to[n % to.length], extra = n >= from.length;
+      bits.push({
+        fx: f.x, fy: f.y, tx: t.x, ty: t.y,
+        up: (extra ? 180 : f.late * 130) + Math.random() * 70,     // when it comes up
+        go: 230 + Math.random() * 130,                              // when it leaves
+        bend: (Math.random() - 0.5) * 160,                          // how far its path swings out
+        out: 660 + t.late * 150 + Math.random() * 60,              // when it goes out
+        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.08
+      });
+    }
+    var began = performance.now();
+    (function draw() {
+      if (run !== r) return;
+      var now = performance.now() - began;
+      pen.clearRect(0, 0, W, H);
+      for (var i = 0; i < bits.length; i++) {
+        var b = bits[i];
+        if (now < b.up || now > b.out + 90) continue;
+        if (now > b.next) { b.glyph = code(); b.next = now + 50 + Math.random() * 110; }
+        var p = Math.min(1, Math.max(0, (now - b.go) / 360));
+        p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        var swing = Math.sin(p * Math.PI) * b.bend;
+        var x = b.fx + (b.tx - b.fx) * p + swing * 0.4, y = b.fy + (b.ty - b.fy) * p - Math.abs(swing) * 0.5;
+        pen.globalAlpha = Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
+        pen.fillStyle = b.bright || (p > 0 && p < 1 && i % 7 === 0) ? '#d0ffd8' : '#00ff41';
+        pen.fillText(b.glyph, x, y);
+      }
+      r.frame = requestAnimationFrame(draw);
+    })();
+    // the old cards scramble and go as the characters come up over them
     var oldTexts = [];
     old.forEach(function (card) { oldTexts = oldTexts.concat(textsOf(card)); card.classList.add('breaking'); });
-    var spans = from.map(function (f, i) {
-      var span = document.createElement('span');
-      span.textContent = glyph();
-      span.style.fontSize = f.size + 'px';
-      r.layer.appendChild(span);
-      var t = to[i % to.length];
-      var driftX = (Math.random() - 0.5) * 60, driftY = -10 - Math.random() * 40;
-      var at = 'translate(' + f.x.toFixed(1) + 'px, ' + f.y.toFixed(1) + 'px)';
-      var off = 'translate(' + (f.x + driftX).toFixed(1) + 'px, ' + (f.y + driftY).toFixed(1) + 'px) rotate(' + ((Math.random() - 0.5) * 90).toFixed(0) + 'deg)';
-      var land = 'translate(' + t.x.toFixed(1) + 'px, ' + t.y.toFixed(1) + 'px)';
-      var wait = Math.random() * 90;
-      span.animate([
-        { transform: at, opacity: 0, fontSize: f.size + 'px' },
-        { transform: at, opacity: 1, offset: 0.08 },
-        { transform: off, opacity: 1, offset: 0.32 },
-        { transform: land, opacity: 1, fontSize: t.size + 'px', offset: 0.9 },
-        { transform: land, opacity: 0, fontSize: t.size + 'px' }
-      ], { duration: 820, delay: wait, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
-      return span;
-    });
     r.flicker = setInterval(function () {
-      spans.forEach(function (span) { if (Math.random() < 0.5) span.textContent = glyph(); });
       oldTexts.forEach(function (node) { node.nodeValue = mix(words.get(node), 0); });
     }, 60);
-    // the swap: the new cards form, their words blank till the letters land
+    // the swap, out of sight under the characters in the air: the new cards
+    // are there, unseen and their words blank, till the characters settle
     r.timers.push(setTimeout(function () {
       old.forEach(function (card) { card.classList.remove('breaking'); });
       oldTexts.forEach(function (node) { node.nodeValue = words.get(node); });
@@ -243,23 +281,21 @@ var leftDock = (function () {
         var ht = setInterval(function () { hn++; head.textContent = hn >= 10 ? htext : mix(htext, Math.round(htext.length * hn / 10)); if (hn >= 10) clearInterval(ht); }, 50); }
       var texts = [];
       fresh.forEach(function (card, i) {
-        card.style.setProperty('--i', i);
         card.classList.add('forming');
         textsOf(card).forEach(function (node) { texts.push(node); node.nodeValue = mix(words.get(node), 0, true); });
       });
-      // as the letters arrive: scrambled first, then the real words, left to right
+      // as the characters go out: scrambled first, then the real words, left to right
       var step = 0, steps = 10;
       r.timers.push(setTimeout(function () {
         clearInterval(r.flicker);
         r.flicker = setInterval(function () {
-          spans.forEach(function (span) { if (Math.random() < 0.5) span.textContent = glyph(); });
           step++;
           texts.forEach(function (node) { var text = words.get(node); node.nodeValue = mix(text, Math.round(text.length * step / steps)); });
-          if (step >= steps) finish();
+          if (step >= steps) { clearInterval(r.flicker); restore(); }
         }, 40);
-      }, 380));
-    }, 300));
-    r.timers.push(setTimeout(finish, 1600));      // (whatever happens, all is put right)
+      }, 400));
+    }, 280));
+    r.timers.push(setTimeout(finish, 1100));      // (whatever happens, all is put right)
   }
   function show(quietly) {              // the picked section on the screen, at once
     shown = want;
