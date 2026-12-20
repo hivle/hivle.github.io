@@ -45,7 +45,7 @@ export default {
     if (chat) {
       const number = +chat[1];
       if (number < 1 || number > 40) return new Response('No such channel', { status: 404 });
-      if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426, headers: { 'X-Characters': env.ANTHROPIC_API_KEY ? 'on' : 'off' } });   // (whether the key is set: never the key itself)
       const room = env.CHAT.get(env.CHAT.idFromName('channel-' + number));
       const inner = new Request(request);
       inner.headers.set('X-Channel', String(number));   // (which room it is: set here, never by the visitor)
