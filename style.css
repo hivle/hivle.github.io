@@ -125,28 +125,48 @@ section + section { margin-top: 72px; }
 @media (forced-colors: active) {     /* high contrast: glow is gone, so underline it */
   .tabs a[aria-selected="true"] { border-width: 3px; border-color: Highlight; text-decoration: underline; }
 }
-/* The tabs float low on the left of the window, side by side, in easy
-   reach of a thumb or the mouse (the radio sits under them, at the bottom
-   left; the TV's set is at the bottom right). */
-.js .tabs {
-  position: fixed;
-  z-index: 35;
-  left: 16px;
-  bottom: 76px;
-  flex-wrap: nowrap;
-  gap: 8px;
-  margin: 0;
-  padding: 6px;
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid var(--dark);
-  box-shadow: 0 0 18px rgba(0, 255, 65, 0.15), 0 6px 20px rgba(0, 0, 0, 0.8);
+/* Computers: the tabs stand one above the other down the left of the page,
+   like a terminal's menu, low in the window (in easy reach, above the radio)
+   and staying there as the page scrolls. */
+@media (min-width: 820px) {
+  .js main { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 36px; align-items: start; align-content: start; }
+  .js main > * { grid-column: 2; }
+  .js .tabs {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: max(24px, calc(100vh - 210px));   /* (pushed down to near the bottom of the window) */
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    z-index: 5;
+  }
+  .tabs a { padding: 12px 14px; border-left-width: 3px; white-space: nowrap; transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
+  .tabs a[aria-selected="true"] { transform: translateX(6px); }
 }
-.tabs a { white-space: nowrap; transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
-.tabs a[aria-selected="true"] { transform: translateY(-2px); }
-.js body { padding-bottom: 130px; }       /* (so the end of the page isn't under them and the radio) */
-@media (max-width: 480px) {
-  .tabs a { padding: 9px 11px; font-size: 13px; letter-spacing: 0.08em; }
-  .js .tabs { gap: 6px; padding: 5px; left: 10px; bottom: 72px; }
+@media (min-width: 820px) and (max-width: 999px) {     /* small laptops: a narrower column, room for cards */
+  .js main { grid-template-columns: 110px minmax(0, 1fr); column-gap: 20px; }
+  .tabs a { padding: 10px 10px; font-size: 14px; letter-spacing: 0.08em; }
+}
+/* Phones and small windows: the same column, floating low on the left,
+   above the radio */
+@media (max-width: 819px) {
+  .js .tabs {
+    position: fixed;
+    z-index: 35;
+    left: 10px;
+    bottom: 72px;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 5px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid var(--dark);
+    box-shadow: 0 0 18px rgba(0, 255, 65, 0.15), 0 6px 20px rgba(0, 0, 0, 0.8);
+  }
+  .tabs a { padding: 9px 12px; font-size: 13px; letter-spacing: 0.08em; border-left-width: 3px; white-space: nowrap; transition: color 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.15s ease-out; }
+  .tabs a[aria-selected="true"] { transform: translateX(4px); }
+  .js body { padding-bottom: 150px; }     /* (so the end of the page isn't under them and the radio) */
 }
 /* Switching tabs (script.js): the cards break up into letters that scatter
    and fly over into the other section's cards, which form under them, the

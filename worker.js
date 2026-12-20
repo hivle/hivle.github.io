@@ -150,7 +150,7 @@ export class Counter extends DurableObject {
 //
 // What a visitor sends:   { type: 'say', name, text }
 //                         { type: 'now', video, advert } (what the TV is showing)
-// What they are sent:     { type: 'hello', log: [message...], watching }
+// What they are sent:     { type: 'hello', log: [message...], watching, regulars }
 //                         { type: 'message', message }   message: { name, text, at, bot }
 //                         { type: 'watching', watching }
 //                         { type: 'typing', name, done } (a character is writing)
@@ -221,7 +221,9 @@ export class ChatRoom extends DurableObject {
     server.serializeAttachment({ last: 0, recent: [], said: '' });
     if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 60000);
     const log = (await this.ctx.storage.get('log')) || [];
-    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching() }));
+    // (who the room's characters are, while they are on: see characters.js)
+    const regulars = this.env.ANTHROPIC_API_KEY ? await this.regulars() : [];
+    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), regulars }));
     this.everyone({ type: 'watching', watching: this.watching() });
     return new Response(null, { status: 101, webSocket: client });
   }

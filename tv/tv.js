@@ -133,6 +133,7 @@
       if (word.type === 'hello') {
         retry = 0;
         log.textContent = '';
+        if (word.regulars && word.regulars.length) say('Hanging out here: ' + word.regulars.join(' & ') + ' (AI characters). Say hi!');
         word.log.forEach(message);
         if (!word.log.length) say('No one has said anything on this channel yet.');
         count(word.watching);
