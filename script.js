@@ -3723,8 +3723,8 @@ var leftDock = (function () {
 (function () {
   var gate = document.getElementById('gate');
   var root = document.documentElement;
-  if (!gate || !root.classList.contains('gated')) return;
-  var done = false, leaveTimer = null;
+  if (!gate) return;
+  var done = !root.classList.contains('gated'), leaveTimer = null;   // (shown only while locked)
   function enter(withSound) {
     if (done) return;
     done = true;
@@ -3747,7 +3747,7 @@ var leftDock = (function () {
     if (!locked()) enter(true);
     else if (event.target !== pass) pass.focus();   // (on a phone, brings up the keyboard)
   });
-  document.addEventListener('keydown', onKey);
+  if (!done) document.addEventListener('keydown', onKey);
 
   // The lock. The page holds only the password's code, never the password.
   var lock = root.getAttribute('data-lock') || '';

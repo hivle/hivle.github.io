@@ -10,7 +10,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/style.css?v=36">
+  <link rel="stylesheet" href="/style.css?v=37">
   <link rel="stylesheet" href="/tv/tv.css?v=2">
   <!-- Lets the styles know scripts are on, so the enter screen shows at once.
        data-lock (on <html> above) is the password lock of this page: empty,
@@ -26,17 +26,14 @@
       // flashes up the other first
       var tab = location.hash === '#tools' || location.hash === '#games' ? location.hash.slice(1) : null;
       try { if (!tab) tab = localStorage.getItem('siteTab'); } catch (e) {}
-      root.className = 'js gated' + (lock && kept !== lock ? ' locked' : '') + (tab === 'tools' ? ' tab-tools' : '');
+      root.className = 'js' + (lock && kept !== lock ? ' gated locked' : '') + (tab === 'tools' ? ' tab-tools' : '');
     })(document.documentElement);
   </script>
 </head>
 <body>
-  <!-- Enter screen: the first thing a visitor sees. Pressing a key or
-       clicking lets the browser play sound, so the radio can start as the
-       site appears. Without scripts it never shows. While the page is locked
-       (see data-lock above) it asks for the password instead. -->
+  <!-- Password screen: shows only while the page is locked (see data-lock
+       above). Without scripts it never shows. -->
   <div id="gate" role="dialog" aria-label="Enter">
-    <p id="gate-line"><span class="with-keys">press any key to jack in</span><span class="with-touch">tap to jack in</span><span class="cursor" aria-hidden="true"></span></p>
     <form id="gate-lock">
       <label id="gate-ask" for="gate-pass" aria-live="polite">password</label>
       <input id="gate-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -610,7 +607,7 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/script.js?v=43"></script>
+  <script src="/script.js?v=44"></script>
   <script src="/tv/tv.js?v=2"></script>
 </body>
 </html>
