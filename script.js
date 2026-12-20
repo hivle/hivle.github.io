@@ -2359,33 +2359,21 @@ var leftDock = (function () {
     gain.connect(audio.destination);
     click.start(when);
   }
-  // The power switch of an old set: one loud, hard "CLACK" as the latch
-  // snaps over (a sharp crack, the knock of the plastic, the cabinet
-  // thumping back), and a smaller click just after as the relay closes.
+  // The power button of a big late set, as recorded from a real one: not
+  // one bang but a little run of clicks over most of a second: the button
+  // going in, a knock, a tick, the loud "clack" of the latch, and a last
+  // bright tick as it comes back out.
+  function click(at, loud, bright) {
+    burst(at, 0.004, 'highpass', 3000, loud * (bright ? 0.9 : 0.4));
+    burst(at, 0.022, 'bandpass', bright ? 2400 : 900, loud * 1.6);
+    burst(at, 0.035, 'lowpass', 380, loud * (bright ? 0.4 : 1));
+  }
   function clunk() {
-    // No sliding notes (those sound like a drum or a spring): just short
-    // knocks of noise ringing at the fixed pitches of the switch and the
-    // plastic round it, dry, over in a few hundredths of a second. The
-    // button going in, then the latch snapping over, much the louder.
-    function knock(at, loud) {
-      [[340, 5, 0.05, 1.6], [1150, 4, 0.03, 1.3], [2700, 3, 0.018, 0.9], [5200, 2, 0.008, 0.6]].forEach(function (r) {
-        var when = audio.currentTime + at, click = noise(r[2] + 0.01), ring = audio.createBiquadFilter(), gain = audio.createGain();
-        ring.type = 'bandpass';
-        ring.frequency.value = r[0];
-        ring.Q.value = r[1];
-        gain.gain.setValueAtTime(loud * r[3] * 5, when);   // (a narrow ring lets little of the noise through)
-        gain.gain.exponentialRampToValueAtTime(0.0001, when + r[2]);
-        click.connect(ring);
-        ring.connect(gain);
-        gain.connect(audio.destination);
-        click.start(when);
-      });
-    }
-    knock(0, 0.35);
-    burst(0, 0.012, 'lowpass', 3500, 0.35);
-    knock(0.07, 1);
-    burst(0.07, 0.03, 'lowpass', 3500, 1);           // (the body of it, loud)
-    burst(0.07, 0.07, 'lowpass', 500, 0.9);
+    click(0, 0.18);
+    click(0.13, 0.4);
+    click(0.29, 0.22, true);
+    click(0.5, 1);
+    click(0.79, 0.5, true);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
@@ -2414,81 +2402,44 @@ var leftDock = (function () {
       click.start(now + c[0]);
     });
   }
-  // A cold set clearing its tube ("degaussing"): the coil round it gets a big
-  // jolt of mains that dies away over a second or so. It starts with a thump
-  // and a loud buzzing "BWOMMM", the metal inside rattling with it: low
-  // enough to feel in headphones, buzzy enough to come through little
-  // laptop and phone speakers too.
+  // A cold set clearing its tube ("degaussing"), a second or so after the
+  // button, as on the real thing: a relay snaps, and the coil round the
+  // tube buzzes on the mains for two thirds of a second, a flat, hard
+  // "BZZZT" (the mains hum's overtones, as measured from a real set:
+  // loudest at 120, 240, 300 and 360), a little louder as it starts,
+  // steady, then cut off. Then the high voltage coming up: a click with a
+  // breath of hiss after it, and a softer one later.
+  var DEGAUSS_AT = 1.3;
   function degauss(strength) {
-    var now = audio.currentTime + 0.32, end = now + 1.6;   // (after the switch's clack, not with it)
-    var hum = audio.createOscillator(), over = audio.createOscillator(), overGain = audio.createGain(), shape = audio.createBiquadFilter();
-    var body = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain(), gain = audio.createGain();
-    hum.type = 'sawtooth';                          // the mains hum and its overtones, sagging a little as it dies
-    hum.frequency.setValueAtTime(62, now);
-    hum.frequency.exponentialRampToValueAtTime(57, end);
-    over.type = 'square';
-    over.frequency.setValueAtTime(124, now);
-    over.frequency.exponentialRampToValueAtTime(114, end);
-    overGain.gain.value = 0.35;
-    shape.type = 'lowpass';                         // bright at first, dull as it fades
-    shape.Q.value = 2;
-    shape.frequency.setValueAtTime(2200, now);
-    shape.frequency.exponentialRampToValueAtTime(260, end);
-    rattle.frequency.value = 13;                    // the rattle: the loudness shaken about a dozen times a second
-    shake.gain.value = 0.35;
-    body.gain.value = 1;
-    rattle.connect(shake);
-    shake.connect(body.gain);
+    var now = audio.currentTime + DEGAUSS_AT, end = now + 0.68;
+    var gain = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.18 * strength, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.05 * strength, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.34 * strength, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.2 * strength, now + 0.09);
+    gain.gain.setValueAtTime(0.2 * strength, end - 0.07);
     gain.gain.exponentialRampToValueAtTime(0.0001, end);
-    hum.connect(shape);
-    over.connect(overGain);
-    overGain.connect(shape);
-    shape.connect(body);
-    body.connect(gain);
-    gain.connect(audio.destination);
-    [hum, over, rattle].forEach(function (o) { o.start(now); o.stop(end + 0.05); });
-    tone('sine', 110, 38, 0.35, 0.5 * strength, 0.32);   // (the thump as it starts)
-    twang(strength);
-  }
-  // The "boing" with it: the metal mask just behind the glass hangs on
-  // springs, and the jolt sets it bouncing. A few metal notes, struck at
-  // once, that sag a little in pitch and wobble, the wobble slowing as the
-  // bounce dies away over a second or so.
-  function twang(strength) {
-    var now = audio.currentTime + 0.32, end = now + 1.6;   // (after the switch's clack, not with it)
-    var base = 150 + Math.random() * 30;            // (no two sets ring quite alike)
-    var bounce = audio.createOscillator(), out = audio.createGain(), shake = audio.createGain();
-    bounce.frequency.setValueAtTime(11, now);
-    bounce.frequency.linearRampToValueAtTime(6, end);
-    out.gain.value = 0.1 * strength;            // (faint: under the hum, not the main sound)
-    shake.gain.setValueAtTime(0.1 * strength, now);    // (the loudness bouncing with it, less and less)
-    shake.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
-    bounce.connect(shake);
-    shake.connect(out.gain);
-    out.connect(audio.destination);
-    // each note: how high (times the lowest), how loud, how long it rings
-    [[1, 1, 1.6], [2.76, 0.5, 0.9], [5.4, 0.22, 0.45]].forEach(function (note) {
-      var osc = audio.createOscillator(), wobble = audio.createGain(), gain = audio.createGain(), pitch = base * note[0];
-      osc.type = note[0] === 1 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(pitch * 1.08, now);
-      osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.15);
-      wobble.gain.setValueAtTime(pitch * 0.04, now);
-      wobble.gain.exponentialRampToValueAtTime(pitch * 0.002, now + 1);
-      bounce.connect(wobble);
-      wobble.connect(osc.frequency);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(note[1], now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note[2]);
-      osc.connect(gain);
-      gain.connect(out);
+    rattle.frequency.value = 17;                    // (not quite steady: the cabinet buzzing with it)
+    shake.gain.value = 0.03 * strength;
+    rattle.connect(shake);
+    shake.connect(gain.gain);
+    // each overtone: its pitch, and how loud beside the loudest
+    [[60, 0.16], [120, 0.7], [180, 0.15], [240, 1], [300, 0.7], [360, 0.63], [420, 0.32], [540, 0.12], [660, 0.4], [720, 0.16], [1320, 0.06]].forEach(function (part) {
+      var osc = audio.createOscillator(), level = audio.createGain();
+      osc.frequency.value = part[0];
+      level.gain.value = part[1] * 0.4;
+      osc.connect(level);
+      level.connect(gain);
       osc.start(now);
-      osc.stop(now + note[2] + 0.05);
+      osc.stop(end + 0.05);
     });
-    bounce.start(now);
-    bounce.stop(end + 0.05);
+    gain.connect(audio.destination);
+    rattle.start(now);
+    rattle.stop(end + 0.05);
+    click(DEGAUSS_AT - 0.012, 0.8 * strength);      // (the relay)
+    click(DEGAUSS_AT + 1.48, 0.5 * strength, true); // the high voltage
+    burst(DEGAUSS_AT + 1.48, 0.3, 'highpass', 4500, 0.07 * strength);
+    click(DEGAUSS_AT + 2.77, 0.3 * strength, true);
+    burst(DEGAUSS_AT + 2.77, 0.12, 'highpass', 4500, 0.03 * strength);
   }
   // heat: how warm the tube still is (1: just switched off); away: seconds it was off
   // The whistle can be turned off (on the TV page: see tv/tv.js), and is remembered.
@@ -2519,7 +2470,7 @@ var leftDock = (function () {
       return;
     }
     whined = true;
-    now += 0.3;                                     // (after the switch's clack)
+    now += 0.55;                                    // (once the switch has gone over)
     whine.frequency.setValueAtTime(15625, now);     // (the same pitch from the start, as the real thing: only its loudness settles)
     whineGain.gain.setValueAtTime(0.0001, now);
     whineGain.gain.exponentialRampToValueAtTime(0.012, now + 0.06);
@@ -2544,7 +2495,7 @@ var leftDock = (function () {
       var cold = 1 - Math.exp(-away / 90);
       if (cold > 0.05) degauss(cold);
       // then the static as the tube charges, while the picture starts to glow
-      crackle(0.5, 1.8, Math.round(3 + 11 * cold), 0.14);
+      crackle(DEGAUSS_AT + 0.8, 2, Math.round(2 + 6 * cold), 0.08);
       // The thin whistle old sets make: one steady pitch from the moment it is
       // going (quickly if it is still warm), then stays, very faint.
       // (still warm it climbs faster, but never too fast to be heard)
