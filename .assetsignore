@@ -15,3 +15,4 @@ characters.js
 lounge.js
 .dev.vars
 .gitignore
+tests

@@ -6,8 +6,18 @@ serves the files as they are.
 - `index.html`: the page, in a Games and a Tools section. Each item is one `<article class="card">`; a
   commented-out template card shows how to add another.
 - `style.css`: the look (green-on-black terminal).
-- `script.js`: makes "Play" open the game in a pop-up, loading it only on click,
-  and draws the falling-code background.
+- The page's JavaScript, one file per part:
+  - `script.js`: the falling-code background, the tabs, the visitor count and other small things.
+  - `games.js`: "Play" opens a game in a pop-up, loading it only on click.
+  - `game-chat.js`: the AI chat beside a game.
+  - `radio.js`: the radio.
+  - `tv/set.js`: the TV itself (channels, picture, sound).
+  - `tv/chat.js`: the chat of the channel the TV is on.
+  - `lock.js`: the enter screen and the password lock.
+- `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
+  and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
+  every deploy (`?v=...`), so nobody is left with an old copy.
+- `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
 - `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from
   Simple Icons (CC0).
 

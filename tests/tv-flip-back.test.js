@@ -1,0 +1,43 @@
+// A channel left while its snow was still up gets the full wait again when
+// flipped back to (so YouTube's button is never seen).
+const { chromium } = require('playwright');
+const { STUB } = require('./lib/youtube-stub');
+const { BASE } = require('./lib/common');
+(async () => {
+  const b = await chromium.launch({ args: ['--site-per-process'] });
+  let fails = 0;
+  for (let rep = 0; rep < 3; rep++) {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
+    await ctx.route(/nightride|abacus/, (r) => r.abort());
+    await ctx.route('https://www.youtube-nocookie.com/**', async (r) => {
+      await new Promise((z) => setTimeout(z, 300 + Math.random() * 800));
+      r.fulfill({ status: 200, contentType: 'text/html', body: STUB() });
+    });
+    const pg = await ctx.newPage();
+    await pg.goto(BASE + '/tv/');
+    await pg.click('#tv-power');
+    await pg.waitForSelector('#tv-frame iframe.live', { timeout: 30000 });
+    const liveId = () => pg.evaluate(() => { const f = document.querySelector('#tv-frame iframe.live'); return f ? f.src.split('/embed/')[1].slice(0, 11) : null; });
+    // flip up: wait for snow (the channel not ready yet), then up again and back down during it
+    let snowy = false;
+    for (let k = 0; k < 4 && !snowy; k++) {
+      await pg.click('#tv-ch-up', { force: true });
+      await pg.waitForTimeout(250);
+      snowy = await pg.evaluate(() => /tuning/.test(document.getElementById('tv').className) && !document.querySelector('#tv-frame iframe.live'));
+    }
+    if (!snowy) { console.log('rep', rep, '(no snow seen: skipped)'); await ctx.close(); continue; }
+    await pg.waitForTimeout(800);
+    await pg.click('#tv-ch-up', { force: true });
+    await pg.waitForTimeout(1000);
+    const back = Date.now();
+    await pg.click('#tv-ch-down', { force: true });
+    await pg.waitForSelector('#tv-frame iframe.live', { timeout: 20000 });
+    const took = Date.now() - back;
+    const ok = took >= 3700;
+    if (!ok) fails++;
+    console.log((ok ? 'ok   ' : 'FAIL ') + 'rep ' + rep + ': back to the channel left in its snow: picture after ' + took + ' ms');
+    await ctx.close();
+  }
+  console.log(fails ? fails + ' failed' : 'done');
+  await b.close();
+})();

@@ -1,7 +1,7 @@
 // The TV room: the settings and the chat of the channel the set is on, on
 // the TV's own page (tv/index.html, where the first click or key switches it
 // on) and in the TV's window on the main page (#tv-room, open while <html>
-// has tv-out). The set itself is run by script.js, which says which channel
+// has tv-out). The set itself is run by tv/set.js, which says which channel
 // it is on with a 'tv-channel' event (and window.tvNow), and 'tv-room' when
 // that window opens or closes.
 (function () {
@@ -34,7 +34,7 @@
     window.addEventListener('keydown', onKey, true);
   }
 
-  // ---- Settings: the tube's high whine, on or off (remembered by script.js)
+  // ---- Settings: the tube's high whine, on or off (remembered by tv/set.js)
   var whine = document.getElementById('tv-whine-on');
   try { whine.checked = localStorage.getItem('tvWhine') !== 'off'; } catch (e) { whine.checked = true; }
   whine.addEventListener('change', function () {

@@ -42,6 +42,10 @@ const pick = (weights) => {
 };
 
 export class Lounge extends DurableObject {
+  // (for the tests only, see tests/run.js: with TEST_SPEED set, "no one for
+  // half an hour" and the hours between their night talks pass that many
+  // times faster. Never set on the real site.)
+  speed() { return Math.max(1, +this.env.TEST_SPEED || 1); }
   async where() {
     let where = await this.ctx.storage.get('where');
     if (!where) {                       // (the first time: some of them turn up)
@@ -62,7 +66,7 @@ export class Lounge extends DurableObject {
     const seen = (await this.ctx.storage.get('watched')) || {};   // channel: { n, at }
     const out = {};
     // (a count not heard of again for half an hour is out of date: those gone)
-    for (const [c, w] of Object.entries(seen)) if (ROOMS[c] && now - w.at < ACTIVE && (w.n > 0 || now - w.at < 120000)) out[c] = w.n;
+    for (const [c, w] of Object.entries(seen)) if (ROOMS[c] && now - w.at < ACTIVE / this.speed() && (w.n > 0 || now - w.at < 120000)) out[c] = w.n;
     return out;
   }
 
@@ -84,7 +88,7 @@ export class Lounge extends DurableObject {
     if (people > 0) await this.ctx.storage.put('active', Date.now());
     const alarm = await this.ctx.storage.getAlarm();
     // someone new on a channel none of them is on: one may come over soon
-    let soon = 180000 + Math.random() * 180000;
+    let soon = (180000 + Math.random() * 180000) / Math.min(this.speed(), 8);
     if (people > before && !(await this.here(number)).length && Math.random() < 0.7) soon = 20000 + Math.random() * 40000;
     if (people > 0 && (!alarm || alarm - Date.now() > soon)) await this.ctx.storage.setAlarm(Date.now() + soon);
     return this.here(number);
@@ -288,7 +292,7 @@ export class Lounge extends DurableObject {
   // ---- wandering
   async alarm() {
     const active = (await this.ctx.storage.get('active')) || 0;
-    if (Date.now() - active > ACTIVE) {
+    if (Date.now() - active > ACTIVE / this.speed()) {
       // No one about (at night, say): they stay put, but every hour or two
       // some of them talk among themselves on one of the channels (see
       // ChatRoom.afterHours), so the chats aren't dead when someone comes.
@@ -299,7 +303,7 @@ export class Lounge extends DurableObject {
         const c = pool[Math.floor(Math.random() * pool.length)];
         await this.env.CHAT.get(this.env.CHAT.idFromName('channel-' + c)).afterHours(c);
       } catch (e) {}
-      await this.ctx.storage.setAlarm(Date.now() + NIGHT_GAP[0] + Math.random() * (NIGHT_GAP[1] - NIGHT_GAP[0]));
+      await this.ctx.storage.setAlarm(Date.now() + (NIGHT_GAP[0] + Math.random() * (NIGHT_GAP[1] - NIGHT_GAP[0])) / this.speed());
       return;
     }
     // (rooms with people in them say so every so often: see ChatRoom.alarm)
@@ -330,7 +334,7 @@ export class Lounge extends DurableObject {
       }
     }
     await this.move(moves);
-    await this.ctx.storage.setAlarm(Date.now() + 180000 + Math.random() * 180000);
+    await this.ctx.storage.setAlarm(Date.now() + (180000 + Math.random() * 180000) / Math.min(this.speed(), 8));
   }
   async move(moves) {
     const where = await this.where();

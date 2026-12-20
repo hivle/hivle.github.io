@@ -470,7 +470,7 @@ footer .ico { width: 28px; height: 28px; display: block; }
   cursor: pointer;
 }
 /* Let in, the screen goes out like an old TV: it squeezes into a bright line
-   across the middle, the line into a dot, and it is gone (script.js, enter);
+   across the middle, the line into a dot, and it is gone (lock.js, enter);
    locked again, it comes on the other way, a line opening out (.arriving). */
 .js.gated #gate::after {
   content: "";
@@ -763,7 +763,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv.on .tv { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 65, 0.35); }
 /* Out of its corner on the main page the set stands over an empty spot
    kept for it in #tv-peek or #tv-room (see "TV out of its corner" below),
-   laid there by script.js (.centered), which also glides it about. */
+   laid there by tv/set.js (.centered), which also glides it about. */
 #tv.centered { z-index: 60; }
 #tv.centered .tv {
   --k: 1.15;
@@ -806,7 +806,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 .tv-bezel, .tv-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .tv-edge { z-index: 2; }
 /* The picture is a little bigger than the glass, so its bent edges fall
-   outside. --crt is set by script.js: the punchy colours of an old tube
+   outside. --crt is set by tv/set.js: the punchy colours of an old tube
    (the snow also gets a fish-eye bend, where the browser can do it). */
 /* the glass: dark grey-green when the set is off */
 .tv-glass {
@@ -818,18 +818,18 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 }
 /* Tucked away the glass is off the screen, and a browser doesn't draw
    another site's frames there, any more than in something hidden (see
-   .tv-picture). So once the set has slid away (.away, from script.js) its
+   .tv-picture). So once the set has slid away (.away, from tv/set.js) its
    glass, with the players behind it, is kept on the page: see-through, and
    not in the way, till it is slid out again. */
 #tv.away .tv-glass { transform: translateX(calc(100% + 120px)); opacity: 0; pointer-events: none; }
 /* With the set off the picture is see-through, not hidden: a browser stops
    drawing another site's frame inside anything hidden, so the players kept
-   going out of sight (see ahead in script.js) would come on with whatever
+   going out of sight (see ahead in tv/set.js) would come on with whatever
    YouTube last had over them, its button and all, still to clear. */
 .tv-picture { position: absolute; inset: -9%; filter: var(--crt, none); opacity: 0; }
 /* Switching on: the tube has to warm up, so the glass stays dark a moment,
    then the picture comes up dim (and a little too big), and slowly
-   brightens to full. It starts when script.js says the tube is warm and
+   brightens to full. It starts when tv/set.js says the tube is warm and
    has a picture to show (.lit): a few seconds from cold, longer if the
    channel is still starting up, almost at once if the set was only just
    switched off. The channel number, drawn by the same tube, comes up with
@@ -862,13 +862,13 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    (as on a real set): a 16:9 video is cut to its middle 4:3, which for an
    old programme is exactly the part between its black side bars, a video
    made in the old 4:3 shape (data-shape) fits as it is, and one with black
-   bars of its own is blown up past them. script.js puts each one in place
+   bars of its own is blown up past them. tv/set.js puts each one in place
    (see fitOf there); these are just where the first two go.
-   It is invisible until script.js says it is really playing (.live), so
+   It is invisible until tv/set.js says it is really playing (.live), so
    its loading spinner and play button are never seen; the next video of a
    channel gets ready the same way, out of sight.
    YouTube sends as much detail as the player's size calls for, so the
-   player is really smaller than this and blown up to it (by script.js): it
+   player is really smaller than this and blown up to it (by tv/set.js): it
    gets the least YouTube sends, which on this small, soft picture looks no
    different, for much less to download. */
 #tv-frame iframe {
@@ -885,20 +885,20 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv-frame iframe[data-shape="4:3"] { left: 6.78%; width: 86.44%; }
 #tv-frame iframe.live { opacity: 1; }
 #tv-static { opacity: 0; z-index: 1; }
-/* poor reception now and then (script.js): snow in the picture, blended
+/* poor reception now and then (tv/set.js): snow in the picture, blended
    into it, while the layer over it tears and bends its lines */
 #tv.glitch #tv-static { opacity: 1; }
 #tv.glitch:not(.snow):not(.tuning) #tv-static { mix-blend-mode: hard-light; }
 #tv.snow #tv-static { opacity: 1; }
-/* tuning in (script.js): snow over the whole glass till the picture is
+/* tuning in (tv/set.js): snow over the whole glass till the picture is
    clean; then the station locks in, as on a real set: the snow breaks up,
-   fewer and fewer specks left (script.js), and the picture shows through
+   fewer and fewer specks left (tv/set.js), and the picture shows through
    the gaps, weak at first (washed out, grey, faint) and stronger as the
    snow thins out, unsteadily, the signal wavering on the way, till only
    the picture is left */
-#tv.tuning #tv-static, #tv.tuned #tv-static { opacity: 1; }   /* (it thins out speck by speck: script.js) */
+#tv.tuning #tv-static, #tv.tuned #tv-static { opacity: 1; }   /* (it thins out speck by speck: tv/set.js) */
 /* locking in, the snow is noise in the picture itself, not dots over it:
-   bright specks lighten it, dark ones darken it (script.js) */
+   bright specks lighten it, dark ones darken it (tv/set.js) */
 #tv.tuned #tv-static { mix-blend-mode: hard-light; }
 #tv.tuned #tv-frame iframe.live { animation: tv-signal 1.4s ease-out both; }
 /* and while it locks in, the picture wobbles: the line hold catches and
@@ -930,7 +930,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 #tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* over the picture: scan lines and the red-green-blue stripes of the tube
    (::before), and a shine on the glass and dark corners (::after), with a
-   slight flicker. The lines and stripes are sized by script.js in whole
+   slight flicker. The lines and stripes are sized by tv/set.js in whole
    pixels of the screen (see lines() there); these are the sizes they have
    on most screens. They are only seen with the picture lit, coming up with
    it as the set warms: switched off (or still dark), the glass is plain
@@ -1027,7 +1027,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    First the set floats up out of its glowing set in the bottom right corner,
    with the channel's chat hovering beside it (while <html> has tv-out); the
    page stays usable round them. "bigger" makes them fill the tab (tv-in).
-   The set itself is laid over the empty .tv-spot by script.js. */
+   The set itself is laid over the empty .tv-spot by tv/set.js. */
 #tv-room {
   position: fixed;
   right: 16px;
@@ -1041,7 +1041,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 html.tv-out #tv-room { visibility: visible; opacity: 1; transition: opacity 0.3s; }
 html.tv-in { overflow: hidden; }
 #tv-logo { transition: transform 0.2s ease-out, opacity 0.3s; }
-/* the little set turns into the TV (script.js, morph), and is back when it is put away */
+/* the little set turns into the TV (tv/set.js, morph), and is back when it is put away */
 html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; transform: scale(1.8); pointer-events: none; animation: none; transition: transform 0.45s ease-out, opacity 0.3s ease-out; }
 .tv-logo-ghost {
   position: fixed;
@@ -1056,7 +1056,7 @@ html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; transform: scale(1.8); point
 .tv-logo-ghost svg { display: block; width: 100%; height: 100%; }
 .tv-spot { flex: none; }
 .tv-window {
-  position: relative;      /* (script.js places the set from its offsets) */
+  position: relative;      /* (tv/set.js places the set from its offsets) */
   display: grid;
   grid-template-columns: 290px auto;
   grid-template-areas: "chat stage";
@@ -1112,7 +1112,7 @@ html.tv-in #tv-room .tv-bar { background: none; border: 0; }
 
 /* ---------- Game player ---------- */
 dialog {
-  /* --w / --h are set by script.js to the game's size, --scale by the size
+  /* --w / --h are set by games.js to the game's size, --scale by the size
      buttons. The game is made as big as asked but never bigger than the
      window allows, so nothing in the player ever needs scrolling.
      --side is the room kept beside the game for the controls panel,
@@ -1182,7 +1182,7 @@ dialog[open]::before { content: ""; position: fixed; inset: 0; z-index: -1; back
 }
 #player-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 /* A game that is an ordinary web page is laid out at its own size and then
-   zoomed to fit (script.js sets the numbers), instead of being squeezed into
+   zoomed to fit (games.js sets the numbers), instead of being squeezed into
    a small frame where it would need scrolling. */
 #player-stage.page iframe {
   inset: 0 auto auto 0;
@@ -1276,7 +1276,7 @@ dialog.no-guide .player-guide, dialog.no-guide #player-help { display: none; }
 .player-guide dt .ico { width: 28px; height: 28px; color: var(--green); }   /* mouse picture, no box */
 .player-guide dd { margin: 0; }
 
-/* The chat beside the game (script.js): like the guide, a sheet over the
+/* The chat beside the game (game-chat.js): like the guide, a sheet over the
    game on a small screen (the Chat button), a panel beside it on a big one */
 .player-talk {
   grid-area: stage;
@@ -1424,7 +1424,7 @@ dialog.no-talk .player-talk, dialog.no-talk #player-talk-open { display: none; }
   50% { filter: drop-shadow(0 0 2px rgba(0, 255, 65, 0.6)) drop-shadow(0 0 5px rgba(0, 255, 65, 0.25)); opacity: 0.8; }
 }
 .js.locked #tv-logo { visibility: hidden; }
-/* the TV landing in it, as the page is let in (see toLogo in script.js) */
+/* the TV landing in it, as the page is let in (see toLogo in tv/set.js) */
 #tv-logo.catch { animation: tv-logo-catch 0.9s ease-out; }
 @keyframes tv-logo-catch {
   0% { transform: scale(1.35); filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 24px var(--green)); }

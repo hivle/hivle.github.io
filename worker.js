@@ -26,6 +26,8 @@ const DOWNLOADS = {
   'YtDownloader-linux-x64.tar.gz': 'yt-downloader/releases/latest/download/YtDownloader-rust-linux-x64.tar.gz',
 };
 
+let stamp = '';         // this version of the site, for its pages' scripts and stylesheets (see the end of fetch)
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -37,7 +39,7 @@ export default {
     if (url.pathname === '/api/visits') {
       if (request.method !== 'GET' && request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
       const counter = env.COUNTER.get(env.COUNTER.idFromName('visitors'));
-      const value = request.method === 'POST' ? await counter.hit() : await counter.read();
+      const value = request.method === 'POST' ? await counter.hit(request.headers.get('CF-Connecting-IP') || '') : await counter.read();
       if (value === null) return Response.json({ error: 'not ready' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       return Response.json({ value }, { headers: { 'Cache-Control': 'no-store' } });
     }
@@ -88,14 +90,27 @@ export default {
     // The site's own files. On a page, the download buttons are pointed at
     // this site's own /download/ addresses (the page itself still has the
     // releases' own, for wherever else it is served).
+    // And each page's own scripts and stylesheets are given the number of
+    // this version of the site (?v=...), a new one with every deploy, so a
+    // browser never goes on using a copy it kept from before. (The numbers
+    // written in the pages themselves are only what they'd have without
+    // this Worker.)
     const response = await env.ASSETS.fetch(request);
     if (!(response.headers.get('Content-Type') || '').includes('text/html')) return response;
+    if (!stamp) stamp = String(env.VERSION && env.VERSION.id || '').replace(/[^\w]/g, '').slice(0, 10) || Date.now().toString(36);
+    const versioned = (attribute) => ({
+      element(el) {
+        const at = el.getAttribute(attribute) || '';
+        const own = /^(?!\/\/)(?![a-z][a-z0-9+.-]*:)([^?#]+\.(?:js|css))(?:\?[^#]*)?$/i.exec(at);   // (a file of this site's own)
+        if (own) el.setAttribute(attribute, own[1] + '?v=' + stamp);
+      },
+    });
     return new HTMLRewriter().on('a[href^="' + RELEASES + '"]', {
       element(a) {
         const href = a.getAttribute('href').slice(RELEASES.length);
         for (const name in DOWNLOADS) if (DOWNLOADS[name] === href) { a.setAttribute('href', '/download/' + name); return; }
       },
-    }).transform(response);
+    }).on('script[src]', versioned('src')).on('link[rel="stylesheet"][href]', versioned('href')).transform(response);
   },
 };
 
@@ -239,9 +254,22 @@ export class Counter extends DurableObject {
   async read() {
     return this.start();
   }
-  async hit() {
+  // One visit a day from an address, however often it posts. (No address is
+  // kept for that: only a scrambled form of each of today's, which can't be
+  // turned back into it, and all of them are dropped when the day is over.)
+  async hit(address) {
     const value = await this.start();
     if (value === null) return null;
+    if (address) {
+      const day = new Date().toISOString().slice(0, 10);
+      let today = await this.ctx.storage.get('today');
+      if (!today || today.day !== day) today = { day, salt: crypto.randomUUID(), seen: {} };
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(today.salt + address));
+      const key = [...new Uint8Array(hash).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (today.seen[key]) return value;
+      if (Object.keys(today.seen).length < 5000) today.seen[key] = 1;   // (a very busy day: past that, every post counts)
+      await this.ctx.storage.put('today', today);
+    }
     await this.ctx.storage.put('visits', value + 1);
     return value + 1;
   }
@@ -668,13 +696,20 @@ export class ChatRoom extends DurableObject {
     return !!(last && last.bot && last.name === who);
   }
 
+  // (the last one gone: what was on is no longer known. Kept, the AIs would
+  // "watch" a video from hours ago when they next wander in.)
+  async emptied(leaving) {
+    if (!this.people(leaving)) await this.ctx.storage.delete('on');
+  }
   async webSocketClose(ws, code) {
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {}
+    await this.emptied(ws);
     await this.tellLounge(ws);
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }
 
   async webSocketError(ws) {
+    await this.emptied(ws);
     await this.tellLounge(ws);
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }

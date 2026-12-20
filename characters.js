@@ -37,7 +37,7 @@ export function isCharacterName(name) {
   return NAMES.some((n) => n.toLowerCase() === lower);
 }
 
-// The channels, numbered as on the TV (script.js, CHANNELS: keep these in
+// The channels, numbered as on the TV (tv/set.js, CHANNELS: keep these in
 // the same order), each with what it shows.
 export const ROOMS = {
   1: { name: 'Liminal', about: 'liminal-space videos: empty malls, pools and hallways, dreamy and eerie' },
