@@ -106,7 +106,7 @@ function report(ok, text) { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(900); await pg.keyboard.press('Escape'); await pg.waitForTimeout(1300);
   report(await pg.evaluate(() => document.getElementById('tv').hidden && !document.querySelector('main').inert && location.pathname === '/'), 'Esc, Esc: back on the page, page reachable again');
   // tab back quickly
-  await pg.click('#tab-tools'); await pg.waitForTimeout(80); await pg.click('#tab-games'); await pg.waitForTimeout(900);
+  await pg.click('#tab-tools'); await pg.waitForTimeout(80); await pg.click('#tab-games'); await pg.waitForTimeout(2800);
   await pg.waitForTimeout(1000);
   report(await pg.evaluate(() => document.querySelectorAll('.card.breaking, .card.forming, .letters').length === 0 && getComputedStyle(document.getElementById('games')).display === 'block' && [...document.querySelectorAll('#games h3')].map(h => h.textContent).join('|') === 'Chess|Plane War|Flappy Bird|Hurdle'), 'tab picked back at once: games shown, words right');
   report(pg.errors.length === 0, 'edge cases: no errors ' + pg.errors.join(' / '));

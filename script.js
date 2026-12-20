@@ -135,13 +135,14 @@ var leftDock = (function () {
     var main = document.querySelector('main');
     if (main && window.scrollY > main.offsetTop) window.scrollTo(0, 0);
   }
-  // ---- Switching: each card on show turns into a block of Matrix
-  // characters, which come away, swarm across and settle into the shapes of
-  // the other section's cards; those then show through as the characters
-  // go, their words unscrambling. Under a second, so it never holds anyone
-  // up (another click cuts it short); fewer characters on a phone; none of
-  // it with less motion asked for. (The page is in one fixed-width font, so
-  // a scrambled word takes just the room of the real one and nothing shifts.)
+  // ---- Switching: the cards on show crumble into Matrix characters, bit
+  // by bit from the top right corner, and the characters fall to the bottom
+  // of the screen into a pile; the pile then rises and rearranges into the
+  // shapes of the other section's cards, which show through as the
+  // characters go, their words unscrambling. Under two seconds (another
+  // click cuts it short); fewer characters on a phone; none of it with less
+  // motion asked for. (The page is in one fixed-width font, so a scrambled
+  // word takes just the room of the real one and nothing shifts.)
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+=<>?/';
   function glyph() { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
@@ -197,7 +198,7 @@ var leftDock = (function () {
     clearInterval(run.flicker);
     cancelAnimationFrame(run.frame);
     if (run.layer) run.layer.remove();
-    [].forEach.call(document.querySelectorAll('.card.breaking, .card.forming'), function (c) { c.classList.remove('breaking', 'forming'); });
+    [].forEach.call(document.querySelectorAll('.card'), function (c) { c.classList.remove('breaking', 'forming'); c.style.clipPath = ''; c.style.animationDelay = ''; });
     restore();
     run = null;
   }
@@ -229,74 +230,138 @@ var leftDock = (function () {
     pen.scale(sharp, sharp);
     pen.font = size + 'px monospace';
     pen.textBaseline = 'top';
-    // Each character: comes up in its place over the old card (top of the
-    // card first), leaves on a curve of its own, settles in a place in a new
-    // card, and goes out there (top first again) as the card shows through.
+    // The crumbling goes across the old cards as a slanting edge, from
+    // their top right corner to the bottom left one: `far` is how far from
+    // that corner a spot is, and the edge is at ERODE's share of the way.
+    var ERODE = 520, GRAVITY = 3000 / 1e6;     // (ms for the edge to cross; px per ms squared)
+    var right = Math.max.apply(null, fromBoxes.map(function (b) { return b.x + b.w; }));
+    var left = Math.min.apply(null, fromBoxes.map(function (b) { return b.x; }));
+    var top = Math.min.apply(null, fromBoxes.map(function (b) { return b.y; }));
+    var bottom = Math.max.apply(null, fromBoxes.map(function (b) { return b.y + b.h; }));
+    var reach = (right - left) + (bottom - top) || 1;
+    function far(x, y) { return (right - x) + (y - top); }
+    // Each character: comes away from its place as the edge gets to it,
+    // falls onto the pile, lies there, then rises to a place in a new card
+    // and goes out there (top of the card first) as the card shows through.
     var bits = [], count = Math.max(from.length, to.length);
     for (var n = 0; n < count; n++) {
-      var f = from[n % from.length], t = to[n % to.length], extra = n >= from.length;
+      var f = from[n % from.length], t = to[n % to.length];
       bits.push({
-        fx: f.x, fy: f.y, tx: t.x, ty: t.y,
-        up: (extra ? 180 : f.late * 130) + Math.random() * 70,     // when it comes up
-        go: 230 + Math.random() * 130,                              // when it leaves
-        bend: (Math.random() - 0.5) * 160,                          // how far its path swings out
-        out: 660 + t.late * 150 + Math.random() * 60,              // when it goes out
-        glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.02,
+        fx: f.x, fy: f.y, tx: t.x, ty: t.y, late: t.late,
+        up: ERODE * Math.min(1, Math.max(0, far(f.x + size / 2, f.y + size / 2) / reach)) + Math.random() * 40 + (n >= from.length ? 30 : 0),
+        bend: (Math.random() - 0.5) * 120,
+        glyph: code(), next: 0, bright: Math.random() < 0.02,
         dim: 0.22 + 0.5 * Math.pow(Math.random(), 1.8)             // (some faint, a few strong: depth)
       });
     }
-    var began = performance.now();
+    // The pile, built in the order they land: each drops about under where
+    // it came from (drawn in towards the middle, so it heaps), and rolls
+    // down to a lower spot beside it if there is one, as sand does.
+    var colW = size * 0.8, rowH = size * 0.6, cols = Math.max(1, Math.ceil(W / colW)), heap = [];
+    for (var c = 0; c < cols; c++) heap.push(0);
+    var middle = (left + right) / 2;
+    bits.forEach(function (b) { b.land = b.up + Math.sqrt(2 * Math.max(1, H - b.fy) / GRAVITY); });
+    bits.slice().sort(function (a, b) { return a.land - b.land; }).forEach(function (b) {
+      var col = Math.round((middle + (b.fx - middle) * 0.6) / colW + (Math.random() - 0.5) * 7);
+      col = Math.max(0, Math.min(cols - 1, col));
+      for (var roll = 0; roll < 40; roll++) {
+        var l = col > 0 ? heap[col - 1] : Infinity, rt = col < cols - 1 ? heap[col + 1] : Infinity;
+        if (Math.min(l, rt) >= heap[col] - 1) break;
+        col += l < rt || (l === rt && Math.random() < 0.5) ? -1 : 1;
+      }
+      b.px = col * colW + (Math.random() - 0.5) * 3;
+      b.py = H - size - 2 - heap[col] * rowH;
+      b.rank = heap[col]++;
+      b.fall = Math.sqrt(2 * Math.max(1, b.py - b.fy) / GRAVITY);
+      b.land = b.up + b.fall;
+    });
+    var tallest = Math.max.apply(null, heap) || 1;
+    var piled = Math.max.apply(null, bits.map(function (b) { return b.land; })) + 140;     // (all down, and seen lying there a moment)
+    var RISE = 440;
+    bits.forEach(function (b) {
+      b.go = piled + (1 - b.rank / tallest) * 140 + Math.random() * 140;      // (the top of the pile first)
+      b.out = b.go + RISE + 40 + b.late * 130 + Math.random() * 60;
+    });
+    var formed = piled + 140 + RISE;                 // about when the new cards' shapes are there
+    var over = Math.max.apply(null, bits.map(function (b) { return b.out; })) + 100;
+    // what is left of each old card: the part the edge hasn't got to yet
+    var oldRects = old.map(function (card) { return [card, card.getBoundingClientRect()]; });
+    function crumble(now) {
+      var edge = reach * now / ERODE;
+      oldRects.forEach(function (pair) {
+        var q = pair[1], shape = [[q.left, q.top], [q.right, q.top], [q.right, q.bottom], [q.left, q.bottom]], kept = [];
+        for (var k = 0; k < 4; k++) {
+          var a = shape[k], b = shape[(k + 1) % 4], da = far(a[0], a[1]) - edge, db = far(b[0], b[1]) - edge;
+          if (da >= 0) kept.push(a);
+          if ((da >= 0) !== (db >= 0)) { var m = da / (da - db); kept.push([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]); }
+        }
+        pair[0].style.clipPath = kept.length < 3 ? 'inset(50%)' : 'polygon(' + kept.map(function (p) { return (p[0] - q.left).toFixed(1) + 'px ' + (p[1] - q.top).toFixed(1) + 'px'; }).join(', ') + ')';
+      });
+    }
+    var began = performance.now(), swapped = false;
     (function draw() {
       if (run !== r) return;
       var now = performance.now() - began;
+      if (!swapped) crumble(now);
       pen.clearRect(0, 0, W, H);
       for (var i = 0; i < bits.length; i++) {
-        var b = bits[i];
+        var b = bits[i], x, y;
         if (now < b.up || now > b.out + 90) continue;
-        if (now > b.next) { b.glyph = code(); b.next = now + 50 + Math.random() * 110; }
-        var p = Math.min(1, Math.max(0, (now - b.go) / 360));
-        p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        var swing = Math.sin(p * Math.PI) * b.bend;
-        var x = b.fx + (b.tx - b.fx) * p + swing * 0.4, y = b.fy + (b.ty - b.fy) * p - Math.abs(swing) * 0.5;
-        pen.globalAlpha = (b.bright ? 0.85 : b.dim) * Math.min(1, (now - b.up) / 60) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
-        pen.fillStyle = b.bright ? '#9dffb0' : '#00d936';       // (a softer green than the page's own, so the swarm doesn't glare)
+        if (now < b.land) {                       // falling
+          var fell = now - b.up;
+          x = b.fx + (b.px - b.fx) * fell / b.fall;
+          y = b.fy + 0.5 * GRAVITY * fell * fell;
+        } else if (now < b.go) { x = b.px; y = b.py; }      // lying in the pile
+        else {                                    // rising to its place
+          var p = Math.min(1, (now - b.go) / RISE);
+          p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          x = b.px + (b.tx - b.px) * p + Math.sin(p * Math.PI) * b.bend * 0.4;
+          y = b.py + (b.ty - b.py) * p;
+        }
+        // (it scrambles on the move, and lies still in the pile)
+        if (now > b.next && (now < b.land || now > b.go)) { b.glyph = code(); b.next = now + 50 + Math.random() * 110; }
+        pen.globalAlpha = (b.bright ? 0.85 : b.dim) * Math.min(1, Math.max(0, (b.out + 90 - now) / 90));
+        pen.fillStyle = b.bright ? '#9dffb0' : '#00d936';       // (a softer green than the page's own, so they don't glare)
         pen.fillText(b.glyph, x, y);
       }
       r.frame = requestAnimationFrame(draw);
     })();
-    // the old cards scramble and go as the characters come up over them
+    // the old cards' words scramble as they crumble
     var oldTexts = [];
     old.forEach(function (card) { oldTexts = oldTexts.concat(textsOf(card)); card.classList.add('breaking'); });
     r.flicker = setInterval(function () {
       oldTexts.forEach(function (node) { node.nodeValue = mix(words.get(node), 0); });
     }, 60);
-    // the swap, out of sight under the characters in the air: the new cards
-    // are there, unseen and their words blank, till the characters settle
+    // the swap, once the old cards are all gone: the new ones are there,
+    // unseen and their words blank, till the pile has risen into them
+    var swapAt = ERODE + 90;
     r.timers.push(setTimeout(function () {
-      old.forEach(function (card) { card.classList.remove('breaking'); });
+      swapped = true;
+      old.forEach(function (card) { card.classList.remove('breaking'); card.style.clipPath = ''; });
       oldTexts.forEach(function (node) { node.nodeValue = words.get(node); });
       oldTexts = [];
+      clearInterval(r.flicker);
       show(true);
-      var head = document.querySelector('#' + shown + ' h2');
-      if (head) { var htext = head.getAttribute('data-text') || head.textContent, hn = 0; head.setAttribute('data-text', htext);
-        var ht = setInterval(function () { hn++; head.textContent = hn >= 10 ? htext : mix(htext, Math.round(htext.length * hn / 10)); if (hn >= 10) clearInterval(ht); }, 50); }
       var texts = [];
-      fresh.forEach(function (card, i) {
+      fresh.forEach(function (card) {
+        card.style.animationDelay = Math.round(formed - swapAt) + 'ms';
         card.classList.add('forming');
         textsOf(card).forEach(function (node) { texts.push(node); node.nodeValue = mix(words.get(node), 0, true); });
       });
       // as the characters go out: scrambled first, then the real words, left to right
       var step = 0, steps = 10;
       r.timers.push(setTimeout(function () {
-        clearInterval(r.flicker);
+        var head = document.querySelector('#' + shown + ' h2');
+        if (head) { var htext = head.getAttribute('data-text') || head.textContent, hn = 0; head.setAttribute('data-text', htext);
+          var ht = setInterval(function () { hn++; head.textContent = hn >= 10 ? htext : mix(htext, Math.round(htext.length * hn / 10)); if (hn >= 10) clearInterval(ht); }, 50); }
         r.flicker = setInterval(function () {
           step++;
           texts.forEach(function (node) { var text = words.get(node); node.nodeValue = mix(text, Math.round(text.length * step / steps)); });
           if (step >= steps) { clearInterval(r.flicker); restore(); }
         }, 40);
-      }, 400));
-    }, 280));
-    r.timers.push(setTimeout(finish, 1100));      // (whatever happens, all is put right)
+      }, formed - swapAt));
+    }, swapAt));
+    r.timers.push(setTimeout(finish, Math.max(over, formed + 450)));      // (whatever happens, all is put right)
   }
   function show(quietly) {              // the picked section on the screen, at once
     shown = want;

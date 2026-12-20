@@ -168,14 +168,13 @@ section + section { margin-top: 72px; }
   .tabs a[aria-selected="true"] { transform: translateX(4px); }
   .js body { padding-bottom: 150px; }     /* (so the end of the page isn't under them and the radio) */
 }
-/* Switching tabs (script.js): each card turns into a block of Matrix
-   characters, which swarm across and settle as the other section's cards;
-   those show through as the characters go. The characters are drawn on
-   this, laid over the page: */
+/* Switching tabs (script.js): the cards crumble into Matrix characters
+   from their top right corner (script.js cuts them away), the characters
+   fall into a pile at the bottom of the screen, and the pile rises into
+   the other section's cards, which show through as the characters go.
+   The characters are drawn on this, laid over the page: */
 .letters { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 36; pointer-events: none; }
-.card.breaking { opacity: 0; transition: opacity 0.2s ease-in 0.06s; }
-.card.breaking .shot img { filter: brightness(1.8) grayscale(1) sepia(1) hue-rotate(70deg) saturate(6); }
-.card.forming { animation: card-form 0.32s ease-out both; animation-delay: 400ms; }
+.card.forming { animation: card-form 0.32s ease-out both; }     /* (script.js says when: animation-delay) */
 @keyframes card-form { from { opacity: 0; } to { opacity: 1; } }
 .js #tools, .js.tab-tools #games { display: none; }
 .js.tab-tools #tools { display: block; }
