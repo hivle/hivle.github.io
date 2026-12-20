@@ -2364,10 +2364,10 @@ var leftDock = (function () {
   // going in, a knock, a tick, the loud "clack" of the latch, and a last
   // bright tick as it comes back out.
   function click(at, loud, bright) {
-    burst(at, 0.005, 'highpass', 3000, loud * (bright ? 3 : 1.5));
-    burst(at, 0.035, 'bandpass', bright ? 2400 : 900, loud * 6);       // (loud: a click is over so soon it has to be)
-    burst(at, 0.06, 'lowpass', 380, loud * (bright ? 1.2 : 3.5));
-    if (!bright) tone('sine', 130, 130, 0.07, loud * 0.9, at);         // (the cabinet's knock under it)
+    burst(at, 0.005, 'highpass', 3000, loud * (bright ? 1.4 : 0.7));
+    burst(at, 0.035, 'bandpass', bright ? 2400 : 900, loud * 2.8);       // (loud: a click is over so soon it has to be)
+    burst(at, 0.06, 'lowpass', 380, loud * (bright ? 0.6 : 1.8));
+    if (!bright) tone('sine', 130, 130, 0.07, loud * 0.5, at);         // (the cabinet's knock under it)
   }
   // The button itself, copied from the recording, part by part: the cap
   // scraping in (a soft, rattly "shk", a tenth of a second long), a small
@@ -2387,21 +2387,21 @@ var leftDock = (function () {
     hit.start(when);
   }
   function clunk() {
-    burst(0.1, 0.04, 'bandpass', 1500, 1.1);         // the scrape, in two rubs
-    burst(0.1, 0.04, 'bandpass', 400, 1.1);
-    burst(0.145, 0.06, 'bandpass', 1700, 1.8);
-    burst(0.145, 0.06, 'bandpass', 350, 1.6);
-    burst(0.31, 0.014, 'bandpass', 1450, 2);         // the tick
-    burst(0.31, 0.01, 'highpass', 4700, 1.2);
-    burst(0.51, 0.006, 'highpass', 2500, 2);         // the clack
-    burst(0.51, 0.05, 'bandpass', 1500, 5);
-    burst(0.51, 0.06, 'bandpass', 550, 6);
-    burst(0.51, 0.07, 'lowpass', 300, 4);
-    ring(0.51, 236, 12, 0.09, 40);
-    ring(0.51, 551, 14, 0.07, 40);
-    ring(0.51, 1528, 16, 0.05, 30);
-    burst(0.8, 0.02, 'bandpass', 7500, 2.6);         // the bright tick
-    burst(0.8, 0.018, 'bandpass', 4200, 1.3);
+    burst(0, 0.04, 'bandpass', 1500, 0.44);         // the scrape, in two rubs
+    burst(0, 0.04, 'bandpass', 400, 0.44);
+    burst(0.04, 0.06, 'bandpass', 1700, 0.72);
+    burst(0.04, 0.06, 'bandpass', 350, 0.64);
+    burst(0.1, 0.014, 'bandpass', 1450, 0.8);         // the tick
+    burst(0.1, 0.01, 'highpass', 4700, 0.48);
+    burst(0.17, 0.006, 'highpass', 2500, 0.8);         // the clack
+    burst(0.17, 0.05, 'bandpass', 1500, 2);
+    burst(0.17, 0.06, 'bandpass', 550, 2.4);
+    burst(0.17, 0.07, 'lowpass', 300, 1.6);
+    ring(0.17, 236, 12, 0.09, 16);
+    ring(0.17, 551, 14, 0.07, 16);
+    ring(0.17, 1528, 16, 0.05, 12);
+    burst(0.3, 0.02, 'bandpass', 7500, 1.04);         // the bright tick
+    burst(0.3, 0.018, 'bandpass', 4200, 0.52);
   }
   // The tube charging up, or letting go: little ticks and snaps of static on
   // the glass, count of them over seconds, from seconds from now.
@@ -2437,7 +2437,7 @@ var leftDock = (function () {
   // loudest at 120, 240, 300 and 360), a little louder as it starts,
   // steady, then cut off. Then the high voltage coming up: a click with a
   // breath of hiss after it, and a softer one later.
-  var DEGAUSS_AT = 1.05;
+  var DEGAUSS_AT = 0.8;
   function degauss(strength) {
     var now = audio.currentTime + DEGAUSS_AT, end = now + 0.68;
     var gain = audio.createGain(), rattle = audio.createOscillator(), shake = audio.createGain();
@@ -2500,7 +2500,7 @@ var leftDock = (function () {
       return;
     }
     whined = true;
-    now += 0.55;                                    // (once the switch has gone over)
+    now += 0.3;                                     // (once the switch has gone over)
     whine.frequency.setValueAtTime(15625, now);     // (the same pitch from the start, as the real thing: only its loudness settles)
     whineGain.gain.setValueAtTime(0.0001, now);
     whineGain.gain.exponentialRampToValueAtTime(0.012, now + 0.06);
