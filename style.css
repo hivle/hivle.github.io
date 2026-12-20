@@ -1046,6 +1046,9 @@ html.tv-out:not(.tv-leaving) #tv-logo { opacity: 0; transform: scale(1.8); point
 }
 #tv-room .tv-stage { grid-area: stage; justify-content: flex-start; gap: 10px; }
 #tv-room #chat { grid-area: chat; align-self: stretch; height: auto; min-height: 0; max-height: none; background: #020a04; box-shadow: 0 0 24px rgba(0, 255, 65, 0.25), 0 10px 30px rgba(0, 0, 0, 0.8); }
+/* (its messages never make it grow: it is as tall as the set, or a little
+   taller where the set is small, and scrolls inside) */
+#tv-room #chat { contain: size; min-height: min(360px, 100dvh - 140px); }
 #tv-room #chat-log { min-height: 0; }
 #tv-room .tv-bar {
   flex-wrap: wrap;
@@ -1075,14 +1078,14 @@ html.tv-in #tv-room {
   pointer-events: auto;
   background: rgba(0, 0, 0, 0.97);
 }
-html.tv-in .tv-window { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "stage chat"; align-items: stretch; gap: 20px; padding: 20px; }
+html.tv-in .tv-window { grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "chat stage"; align-items: stretch; gap: 20px; padding: 20px; height: 100dvh; box-sizing: border-box; }   /* (just the tab: the chat scrolls inside) */
 html.tv-in #tv-room .tv-stage { justify-content: center; }
 html.tv-in #tv-room .tv-bar { background: none; border: 0; }
 /* a phone or narrow window: the chat over the set (small), under it (big) */
 @media (max-width: 899px) {
   #tv-room { left: 8px; right: 8px; bottom: 74px; }
   .tv-window { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chat" "stage"; gap: 8px; }
-  #tv-room #chat { height: 26dvh; min-height: 150px; }
+  #tv-room #chat { height: 26dvh; min-height: 150px; contain: none; }
   html.tv-in .tv-window { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage" "chat"; gap: 10px; padding: 10px; }
   html.tv-in #tv-room #chat { height: auto; }
 }
