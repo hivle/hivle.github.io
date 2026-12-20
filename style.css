@@ -1320,9 +1320,6 @@ dialog.no-talk .player-talk, dialog.no-talk #player-talk-open { display: none; }
 #talk-log .mine .who { color: #b6ff3b; }
 #talk-log .typing { color: var(--dim); font-style: italic; }
 #talk-log:empty::before { content: "They watch your game and speak up when something happens. Say hi, or ask for a tip."; color: var(--dim); font-style: italic; }
-#talk-follow { margin: 0; padding: 4px 14px; font-size: 11px; color: var(--dim); border-top: 1px solid var(--dark); }
-#talk-follow[hidden] { display: none; }
-#talk-stop { padding: 0 4px; font: inherit; color: var(--green); background: none; border: 1px solid var(--dim); border-radius: 3px; cursor: pointer; }
 #talk-note { margin: 0; padding: 0 14px; font-size: 12px; color: #ff6b5e; }
 #talk-note:not(:empty) { padding: 4px 14px; }
 #talk-form { display: flex; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--dark); }

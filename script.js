@@ -225,23 +225,14 @@ var leftDock = (function () {
     if (queued) { var q = queued; queued = null; followAgain = false; talk(q[0], q[1]); return true; }
     return false;
   }
-  var followLine = document.getElementById('talk-follow');
-  function setFollowing(on) {
+  function setFollowing(on) {                // (no sign of it in the chat: it's done quietly)
     following = !!on;
-    followLine.hidden = !following;
-    followLine.firstChild.textContent = (talkWho.dataset.who || 'They') + ' is on it after every move.';
   }
   function followUp() {                     // a look at the game: what they say about it, if anything
     if (!dialog.open || document.hidden) return;
     if (talking) { followAgain = true; return; }    // (once this answer is in)
     talk('');
   }
-  document.getElementById('talk-stop').addEventListener('click', function () {
-    setFollowing(false);
-    if (!talking) talk('stop doing that after every move, thanks');
-    var frame = stage.querySelector('iframe');
-    if (frame) frame.focus();
-  });
   function gameOf(address) {
     var path = '';
     try { path = new URL(address, location.href).pathname.toLowerCase(); } catch (e) {}
@@ -367,18 +358,14 @@ var leftDock = (function () {
     if (Date.now() < waitUntil || queued) { talkNote.textContent = 'Slow down a little.'; return; }
     talkInput.value = '';
     talkNote.textContent = '';
-    if (talking) { queued = [text, talkLine(myName() || 'You', text, true)]; backToGame(); return; }   // (sent once they've answered)
+    if (talking) { queued = [text, talkLine(myName() || 'You', text, true)]; return; }   // (sent once they've answered)
     clearTimeout(remarkTimer);
     talk(text, talkLine(myName() || 'You', text, true));
-    backToGame();
   });
-  // The keyboard goes back to the game once something is sent, and keys the
-  // box has no use for while it's empty (arrows: undo and redo in chess,
-  // steering in Plane War...) are passed on to the game.
-  function backToGame() {
-    var frame = stage.querySelector('iframe');
-    if (frame && wide.matches) frame.focus();
-  }
+  // The keyboard stays in the box (letters typed there never reach the game:
+  // 's' is save in chess), but keys the box has no use for while it's empty
+  // (arrows: undo and redo in chess, steering in Plane War...) are passed on
+  // to the game, without moving the keyboard there.
   var PASS_ON = /^(Arrow(Up|Down|Left|Right)|PageUp|PageDown|Home|End)$/;
   talkInput.addEventListener('keydown', function (event) {
     var frame = stage.querySelector('iframe');
@@ -389,7 +376,6 @@ var leftDock = (function () {
     }
     if (talkInput.value || !frame || !PASS_ON.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
-    frame.focus();
     try {                                   // (the game is this site's own page, so it can be handed the key)
       var game = frame.contentWindow, target = game.document.activeElement || game.document.body;
       ['keydown', 'keyup'].forEach(function (type) {
