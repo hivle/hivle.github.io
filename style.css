@@ -751,7 +751,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   padding: 10px 24px 12px 10px;
   background: linear-gradient(160deg, #3a3b3d, #1c1d1f 45%, #111213);
   border: 1px solid #000;
-  border-radius: 12px 14px 14px 12px;
+  border-radius: 22px 26px 26px 22px;   /* (a moulded cabinet, well rounded) */
   touch-action: none;
   user-select: none;
   cursor: ns-resize;
@@ -989,7 +989,7 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
   align-items: center;
   gap: calc(8px * var(--k));
   padding: 12px 12px calc(10px * var(--k));
-  border-radius: 14px;
+  border-radius: calc(26px * var(--k));
 }
 #tv.centered .tv-panel, html.tv-app .tv-panel {
   flex-direction: row;

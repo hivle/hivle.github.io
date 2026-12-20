@@ -222,8 +222,9 @@ export class ChatRoom extends DurableObject {
     if (this.env.ANTHROPIC_API_KEY && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + QUIET + Math.random() * 60000);
     const log = (await this.ctx.storage.get('log')) || [];
     // (who the room's characters are, while they are on: see characters.js)
-    const regulars = this.env.ANTHROPIC_API_KEY ? await this.regulars() : [];
-    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), regulars }));
+    const characters = !!this.env.ANTHROPIC_API_KEY;   // (whether the key is set: never the key itself)
+    const regulars = characters ? await this.regulars() : [];
+    server.send(JSON.stringify({ type: 'hello', log, watching: this.watching(), regulars, characters, room: number }));
     this.everyone({ type: 'watching', watching: this.watching() });
     return new Response(null, { status: 101, webSocket: client });
   }
