@@ -1239,7 +1239,7 @@
   // and YouTube's button still clearing, or loading from nothing), the glass
   // shows snow and hisses, as an old set did until it locked on to a
   // station, rather than staying dark. Once the picture is clean it shows
-  // through the snow, which thins out over it. (Not for a wait of under a tenth of a second,
+  // through the snow, which thins out over it. (Not for a wait of under a third of a second,
   // nor while the set is still warming up, nor on the empty channel, which
   // has snow of its own.)
   var tuningSince = 0;
@@ -1248,7 +1248,7 @@
       !onAir.classList.contains('live') && !document.hidden;
     if (waiting) {
       if (!tuningSince) tuningSince = Date.now();
-      if (Date.now() - tuningSince >= 100 && !box.classList.contains('tuning')) {
+      if (Date.now() - tuningSince >= 300 && !box.classList.contains('tuning')) {
         // (flipped again while the snow was still clearing: it thickens back
         // up from where it had got to, rather than jumping, and keeps moving)
         thickFrom = box.classList.contains('tuned') ? thinning(performance.now()) : 1;
@@ -1271,7 +1271,9 @@
     // (see style.css); the hiss dies away with it.
     box.classList.add('tuned');
     tunedAt = performance.now();
-    glitch(5, 0.6, true);               // (the thick bar goes on rolling over the new picture for a while)
+    // (after a real wait in the snow, the thick bar rolls over the new
+    // picture for a while; not after a moment's snow on a channel flip)
+    if (tunedAt - thickAt > 1200) glitch(5, 0.6, true);
     if (hiss && hissGain && audio) {
       var at = audio.currentTime;
       hissGain.gain.cancelScheduledValues(at);
@@ -1281,7 +1283,10 @@
     clearTimeout(tunedTimer);
     tunedTimer = setTimeout(function () {
       box.classList.remove('tuned');
-      if (!box.classList.contains('tuning') && !box.classList.contains('snow')) { hissOn(false); grain(false); }
+      if (!box.classList.contains('tuning') && !box.classList.contains('snow')) {
+        hissOn(false);
+        if (!box.classList.contains('glitch')) grain(false);   // (the bar still rolling keeps its snow moving: see glitch)
+      }
     }, TUNE_IN + 100);
   }, 50);
   var TUNE_IN = 1400, tunedTimer = null;
@@ -1362,29 +1367,15 @@
       // (bad reception alone, see glitch: no snow but what it brings)
       var alone = !snowy(), left = alone ? 0 : thinning(time);
       var fz = box.classList.contains('glitch') && !box.classList.contains('snow') && !box.classList.contains('tuning') ? fuzz : 0;
-      // A thick bar of bad lines floats slowly up and down through the snow,
-      // as on a set with no station to hold on to: in it the noise is
-      // thicker and smeared along the lines. (Where it is, in heights of the
-      // glass, and half how tall. See barAt; as the picture locks in the
-      // same bar goes on over it for a few seconds, tearing it: see glitch.)
-      var bars = alone ? [] : [[barAt(time), BAR]];
+      // As a picture locks in, a thick bar of bad lines floats slowly up and
+      // down over it: in it the noise is thicker and smeared along the
+      // lines. (Where it is, in heights of the glass, and half how tall. See
+      // barAt; the same bar goes on for a few seconds, tearing the picture:
+      // see glitch. Plain snow, with no picture under it, has no bar.)
+      var bars = alone || left >= 1 ? [] : [[barAt(time), BAR]];
       if (left >= 1) {
         pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
         if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
-        bars.forEach(function (bar) {
-          var from = Math.round((bar[0] - bar[1]) * h), till = Math.round((bar[0] + bar[1]) * h);
-          for (var line = Math.max(0, from); line < Math.min(h, till); line++) {
-            var near = 1 - Math.abs((line - from) / (till - from) * 2 - 1);      // (thickest in its middle)
-            if (Math.random() > 0.35 + 0.6 * near) continue;
-            // a line of the snow pulled out sideways, eight times as long, and lighter or darker
-            pen.globalAlpha = 0.5 + 0.5 * near;
-            pen.drawImage(film, Math.random() * (film.width - w / 8) | 0, Math.random() * film.height | 0, w / 8, 1, 0, line, w, 1);
-            pen.globalAlpha = 0.28 * near;
-            pen.fillStyle = Math.random() < 0.7 ? '#fff' : '#000';
-            pen.fillRect(0, line, w, 1);
-          }
-          pen.globalAlpha = 1;
-        });
         return;
       }
       if (!sheet || sheet.width !== w) sheet = pen.createImageData(w, h);

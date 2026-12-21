@@ -22,7 +22,7 @@ const { BASE } = require('./lib/common');
     let snowy = false;
     for (let k = 0; k < 4 && !snowy; k++) {
       await pg.click('#tv-ch-up', { force: true });
-      await pg.waitForTimeout(250);
+      await pg.waitForTimeout(500);
       snowy = await pg.evaluate(() => /tuning/.test(document.getElementById('tv').className) && !document.querySelector('#tv-frame iframe.live'));
     }
     if (!snowy) { console.log('rep', rep, '(no snow seen: skipped)'); await ctx.close(); continue; }
