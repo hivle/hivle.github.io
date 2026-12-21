@@ -561,10 +561,10 @@
     'mTi5EaocGaY': 31, 'vQIepYIsAoY': 31, 'I9UABrsF8rI': 31
   };
   // The videos made in the old, square-ish 4:3 shape. They fill the screen as
-  // they are. Any other (16:9) video is cut down to its middle 4:3: for an old
-  // programme that is just the part between its black side bars. Either way
-  // only a sliver round the edge is lost, about what a real set lost. (Unless
-  // the video has black bars of its own: see PICTURE.)
+  // they are. Any other (16:9) video is shown as its real picture asks (see
+  // PICTURE and fitOf): an old programme between black side bars fills the
+  // screen with the part between them; a true widescreen one is shown whole,
+  // with dark above and below.
   var SQUARE = [
     'G0LWsL9UfAw', 'KogaICRbn7c', 'CYFma2IDwak', 'H7KNcfrhyzw', '8EI02Ijlcww', 'xQip9oKTRik', 'qHxPjNgleCA',
     'G5maAwDkf9E', '5myZofX55q8', 'O-5NIviSXV4', 'bzBhXz1bosk', 'OCy3hHCGpjA', 't7LLUvUZCOU', 'ztPWE4EKvb8',
@@ -653,9 +653,10 @@
   // Where a video's player sits behind the glass, in widths of the picture box
   // (.tv-picture, 1.18 times the glass): its frame w across, just as much as
   // its real picture needs to cover the glass and 1% past each edge, and moved
-  // so that the real picture's middle is the glass's. So any bars are cut off,
-  // and with them whatever of a wide picture is past the glass: a widescreen
-  // film loses its sides, as it did on a TV of the time. A picture almost
+  // so that the real picture's middle is the glass's. So any bars of the
+  // video's own are cut off. A widescreen picture isn't cut down to the
+  // glass, though: it is shown whole, with dark above and below it, as a
+  // square set showed one (see below). A picture almost
   // exactly 3:2 is an old 4:3 programme copied off tape and stretched out
   // wide, and one almost square a 4:3 one squeezed thin: those are put back
   // into shape instead (sx, how much the player is narrowed or widened).
@@ -666,7 +667,12 @@
     var x0 = b[0] / 100, y0 = b[1] / 100, x1 = b[2] / 100, y1 = b[3] / 100;
     var shape = wide * (x1 - x0) / (y1 - y0);
     var sx = wide < 1.5 && (shape > 1.44 && shape < 1.58 || shape > 0.95 && shape < 1.12) ? 4 / 3 / shape : 1;
-    var w = Math.max(GLASS_W / sx / (x1 - x0), GLASS_H * wide / (y1 - y0));
+    // A picture about 4:3 fills the glass. A wider one is shown as a set of
+    // the time showed widescreen: all of it across (up to 16:9: of a wider
+    // film still, the sides past that are lost), with dark above and below.
+    var seen = shape * sx;                               // (the picture's shape, once put right)
+    var across = GLASS_W / sx / (x1 - x0), down = GLASS_H * wide / (y1 - y0);
+    var w = seen < 1.45 ? Math.max(across, down) : Math.max(across, down * (4 / 3) / Math.min(seen, 16 / 9));
     return { wide: wide, sx: sx, w: w,
       left: 0.5 - sx * w * (x0 + x1) / 2,                  // (its left edge)
       middle: 0.375 - w / wide * ((y0 + y1) / 2 - 0.5) };  // (its middle, down; the glass's is 0.375)
@@ -1083,17 +1089,23 @@
   function listed(link) { return LENGTHS[videoId(link)] || 0; }
   var learned = {};          // the lengths YouTube gives for videos not listed (for their ends only)
   function lengthOf(link) { return listed(link) || learned[link] || 0; }
-  // A video's turn in the timetable: its length, less the last second.
-  // That last moment is where YouTube puts up its end screen, so the next
-  // video comes on just before it, at the very moment the timetable says.
-  function turnOf(link) { var length = listed(link); return length > 5 ? length - 1 : length; }
+  // A video's turn in the timetable: its length, less its tail. The last
+  // second is where YouTube puts up its end screen; before that, an upload
+  // of a show mostly ends on the uploader's own "subscribe" card, and a
+  // shorter video on a logo or a still, with YouTube's suggestions over
+  // them. So a show (ten minutes or more) is left 20 seconds before its
+  // end, a video of a few minutes 6 seconds before, and a short advert
+  // only at its last second: the next comes on at the very moment the
+  // timetable says.
+  function tailOf(length) { return length >= 600 ? 21 : length >= 150 ? 7 : length > 5 ? 1 : 0; }
+  function turnOf(link) { var length = listed(link); return length - tailOf(length); }
   // How long video i of channel c, t seconds in, has left of its turn: by
   // the timetable, unless the video itself is about to run out (it can be a
   // little ahead), or the timetable has it elsewhere. (One not listed: until
   // just before the end of the length YouTube gives.)
   function leftOf(c, i, t) {
     var link = CHANNELS[c][1][i], turn = turnOf(link);
-    if (!turn) { var length = lengthOf(link); return length > 5 ? length - 0.9 - t : Infinity; }
+    if (!turn) { var length = lengthOf(link); return length > 5 ? length - tailOf(length) + 0.1 - t : Infinity; }
     var w = onNow(c);
     return w.i === i ? Math.min(turn - w.t, turn - t + 0.75) : turn - t;
   }
@@ -1646,7 +1658,8 @@
     // out of sight (see the messages below), it has been playing on from
     // there since, long enough for anything YouTube put over it to have
     // gone. So it just comes on as the one before ends: no jump back now,
-    // nothing to wait for, no snow. (It is seen from a few seconds in.)
+    // nothing to wait for, no snow. (Idling since, it is seen from under a
+    // second in: its beginning.)
     // One that isn't there yet is sent to its start now, and comes on as a
     // channel just tuned to does, the snow covering the wait.
     var ready = next.state === 1 && !!next.rewound && next.readyAt && Date.now() - next.readyAt > 2800;
@@ -1656,6 +1669,7 @@
     liveT = -Infinity;
     liveMovedAt = ready ? Date.now() : 0;
     if (!ready) post(next.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+    post(next.frame, { event: 'command', func: 'setPlaybackRate', args: [1] });   // (it was idling: see the messages below)
     post(next.frame, { event: 'command', func: 'playVideo', args: [] });     // (in case it had run to its end meanwhile)
     next.frame.className = ready ? 'live' : '';
     if (ready) lightUp();
@@ -2062,6 +2076,9 @@
           standby.rewound = true;
           standby.readyAt = Date.now();
           post(standby.frame, { event: 'command', func: 'seekTo', args: [0, true] });
+          // (and it idles there, at a quarter of its speed, so that it is
+          // still at its very beginning when it comes on: see swapIn)
+          post(standby.frame, { event: 'command', func: 'setPlaybackRate', args: [0.25] });
         }
         if (ready && (left < TAKE_OVER || state === 0)) { swapIn(); return; }
         if (state === 0 && standby) { swapIn(); return; }   // (not quite ready: it shows once it plays)

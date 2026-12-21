@@ -237,10 +237,10 @@ var leftDock = (function () {
       var f = from[n % from.length], t = to[n % to.length], extra = n >= from.length;
       bits.push({
         fx: f.x, fy: f.y, tx: t.x, ty: t.y,
-        up: (extra ? 130 : f.late * 90) + Math.random() * 50,     // when it comes up
-        go: 160 + Math.random() * 90,                              // when it leaves
+        up: (extra ? 100 : f.late * 70) + Math.random() * 40,     // when it comes up
+        go: 120 + Math.random() * 70,                              // when it leaves
         bend: (Math.random() - 0.5) * 160,                          // how far its path swings out
-        out: 470 + t.late * 110 + Math.random() * 40,              // when it goes out
+        out: 370 + t.late * 90 + Math.random() * 30,              // when it goes out
         glyph: code(), next: Math.random() * 90, bright: Math.random() < 0.02,
         dim: 0.22 + 0.5 * Math.pow(Math.random(), 1.8)             // (some faint, a few strong: depth)
       });
@@ -254,7 +254,7 @@ var leftDock = (function () {
         var b = bits[i];
         if (now < b.up || now > b.out + 90) continue;
         if (now > b.next) { b.glyph = code(); b.next = now + 40 + Math.random() * 80; }
-        var p = Math.min(1, Math.max(0, (now - b.go) / 260));
+        var p = Math.min(1, Math.max(0, (now - b.go) / 210));
         p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         var swing = Math.sin(p * Math.PI) * b.bend;
         var x = b.fx + (b.tx - b.fx) * p + swing * 0.4, y = b.fy + (b.ty - b.fy) * p - Math.abs(swing) * 0.5;
@@ -293,10 +293,10 @@ var leftDock = (function () {
           step++;
           texts.forEach(function (node) { var text = words.get(node); node.nodeValue = mix(text, Math.round(text.length * step / steps)); });
           if (step >= steps) { clearInterval(r.flicker); restore(); }
-        }, 40);
-      }, 290));
-    }, 200));
-    r.timers.push(setTimeout(finish, 800));      // (whatever happens, all is put right)
+        }, 32);
+      }, 230));
+    }, 160));
+    r.timers.push(setTimeout(finish, 640));      // (whatever happens, all is put right)
   }
   function show(quietly) {              // the picked section on the screen, at once
     shown = want;

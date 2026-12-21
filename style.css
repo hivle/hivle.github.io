@@ -173,9 +173,9 @@ section + section { margin-top: 72px; }
    those show through as the characters go. The characters are drawn on
    this, laid over the page: */
 .letters { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 36; pointer-events: none; }
-.card.breaking { opacity: 0; transition: opacity 0.15s ease-in 0.04s; }
+.card.breaking { opacity: 0; transition: opacity 0.12s ease-in 0.03s; }
 .card.breaking .shot img { filter: brightness(1.8) grayscale(1) sepia(1) hue-rotate(70deg) saturate(6); }
-.card.forming { animation: card-form 0.24s ease-out both; animation-delay: 290ms; }
+.card.forming { animation: card-form 0.2s ease-out both; animation-delay: 230ms; }
 @keyframes card-form { from { opacity: 0; } to { opacity: 1; } }
 .js #tools, .js.tab-tools #games { display: none; }
 .js.tab-tools #tools { display: block; }
