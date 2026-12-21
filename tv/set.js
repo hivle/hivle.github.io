@@ -864,8 +864,11 @@
     var now = audio.currentTime, burst = noise(seconds + 0.05), soften = audio.createBiquadFilter(), gain = audio.createGain();
     soften.type = 'lowpass';
     soften.frequency.value = 4500;
+    // (up quickly, held level, and away at the end: a steady hiss, not one that wavers)
+    var rise = Math.min(0.12, seconds * 0.15), fall = Math.min(0.5, seconds * 0.3);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(loud * volume / 100, now + seconds * 0.15);
+    gain.gain.exponentialRampToValueAtTime(loud * volume / 100, now + rise);
+    gain.gain.setValueAtTime(loud * volume / 100, now + seconds - fall);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
     burst.connect(soften);
     soften.connect(gain);
@@ -1071,7 +1074,7 @@
     if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; }
     if (!yes || !sound()) return;
     try {
-      hiss = noise(1);
+      hiss = noise(6);                 // (long enough that the ear can't pick out the loop)
       hiss.loop = true;
       var soften = audio.createBiquadFilter();
       soften.type = 'lowpass';
@@ -1268,6 +1271,7 @@
     // (see style.css); the hiss dies away with it.
     box.classList.add('tuned');
     tunedAt = performance.now();
+    glitch(5, 0.6, true);               // (the thick bar goes on rolling over the new picture for a while)
     if (hiss && hissGain && audio) {
       var at = audio.currentTime;
       hissGain.gain.cancelScheduledValues(at);
@@ -1342,6 +1346,8 @@
     var t = (now - thickAt) / 200;
     return t >= 1 ? 1 : thickFrom + (1 - thickFrom) * Math.max(0, t);
   }
+  var BAR = 0.11;
+  function barAt(time) { return 0.5 + 0.42 * Math.sin(time / 1250); }   // (up and down the glass, about every 8 seconds)
   function grain(yes) {                 // keep the snow moving (it only shows when the styles say so)
     cancelAnimationFrame(snowFrame);
     snowFrame = 0;
@@ -1356,11 +1362,12 @@
       // (bad reception alone, see glitch: no snow but what it brings)
       var alone = !snowy(), left = alone ? 0 : thinning(time);
       var fz = box.classList.contains('glitch') && !box.classList.contains('snow') && !box.classList.contains('tuning') ? fuzz : 0;
-      // Bars of bad lines float through the snow, as on a set with no
-      // station to hold on to: a broad band drifting down and a narrower
-      // one drifting up, in which the noise is thicker and smeared along
-      // the lines. (Where each is, in heights of the glass, and how tall.)
-      var bars = alone ? [] : [[(time / 2900) % 1.3 - 0.15, 0.075], [1.12 - (time / 4700) % 1.25, 0.04]];
+      // A thick bar of bad lines floats slowly up and down through the snow,
+      // as on a set with no station to hold on to: in it the noise is
+      // thicker and smeared along the lines. (Where it is, in heights of the
+      // glass, and half how tall. See barAt; as the picture locks in the
+      // same bar goes on over it for a few seconds, tearing it: see glitch.)
+      var bars = alone ? [] : [[barAt(time), BAR]];
       if (left >= 1) {
         pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
         if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
@@ -1405,7 +1412,7 @@
           }
         }
         if (fz) {
-          var d = (yy / h - fuzzBand) / 0.06, band = Math.exp(-d * d / 2);
+          var d = (yy / h - fuzzBand) / fuzzWide, band = Math.exp(-d * d / 2);
           if (Math.random() < 0.012 * fz) band = 1.4;
           rowA = 255 * Math.min(1, fz * (0.3 + 1.2 * band));
           rowCut = 256 * Math.min(1, fz * 0.45 + band * 0.7);
@@ -1507,11 +1514,15 @@
       attrs.forEach(function (a) { el.setAttribute(a[0], a[1]); });
       return el;
     }
-    for (var n = 0; n < count; n++) {
+    // (two sets: the tear of bad reception, and "bar", the thick bar that
+    // rolls over a picture just tuned in: taller, zigzagging from side to
+    // side down its height, the rest of the picture all but still)
+    for (var m = 0; m < count * 2; m++) {
+      var bar = m >= count, n = m % count;
       var map = document.createElement('canvas'), ink, dots;
       // the tear drifts down the picture, from above the top to below the bottom
-      var tear = (n / count) * 1.3 - 0.15, half = 0.05 + 0.03 * Math.sin(n * 1.7 + phase * 6);
-      var flag = 0.45 + 0.35 * Math.sin((n / count + phase) * Math.PI * 4);
+      var tear = (n / count) * 1.3 - 0.15, half = bar ? BAR : 0.05 + 0.03 * Math.sin(n * 1.7 + phase * 6);
+      var flag = bar ? 0 : 0.45 + 0.35 * Math.sin((n / count + phase) * Math.PI * 4);
       map.width = 1;
       map.height = lines;
       ink = map.getContext('2d');
@@ -1519,12 +1530,16 @@
       for (var y = 0; y < lines; y++) {
         var at = y / lines, d = at - tear, push, lift = 0;
         push = flag * Math.exp(-at / 0.05)                                       // the top bends over
-          + 0.1 * Math.sin((at * 1.3 + n / count + phase) * Math.PI * 2);        // a slow sway
-        if (Math.abs(d) < half) {                                               // the tear: slanting further and further across
+          + (bar ? 0.02 : 0.1) * Math.sin((at * 1.3 + n / count + phase) * Math.PI * 2);   // a slow sway
+        if (Math.abs(d) < half && bar) {                                        // the bar: zigzagging, most in its middle
+          var in_ = (d + half) / (2 * half), zig = Math.abs(((y + n * 3) % 14) / 7 - 1) * 2 - 1;
+          push += Math.sin(in_ * Math.PI) * (0.55 * zig + 0.3 * (Math.random() * 2 - 1)) + 0.25 * in_;
+          lift = 0.3 * Math.sin(in_ * Math.PI);
+        } else if (Math.abs(d) < half) {                                        // the tear: slanting further and further across
           var in_ = (d + half) / (2 * half);
           push += 0.95 * in_ + 0.22 * (Math.random() * 2 - 1);
           lift = 0.5 * Math.sin(in_ * Math.PI);
-        } else if (d >= half) {
+        } else if (d >= half && !bar) {
           push += 0.3 * Math.exp(-(d - half) / 0.08);                           // and settling back under it
         }
         push += 0.05 * (Math.random() * 2 - 1);                                  // each line's own jitter (slight)
@@ -1533,7 +1548,7 @@
         dots.data[y * 4 + 3] = 255;
       }
       ink.putImageData(dots, 0, 0);
-      var filter = make('filter', [['id', 'tv-zig' + n], ['x', 0], ['y', 0], ['width', 1], ['height', 1], ['primitiveUnits', 'objectBoundingBox'], ['color-interpolation-filters', 'sRGB']]);
+      var filter = make('filter', [['id', (bar ? 'tv-bar' : 'tv-zig') + n], ['x', 0], ['y', 0], ['width', 1], ['height', 1], ['primitiveUnits', 'objectBoundingBox'], ['color-interpolation-filters', 'sRGB']]);
       var shift = make('feDisplacementMap', [['in', 'SourceGraphic'], ['in2', 'map'], ['scale', 0], ['xChannelSelector', 'R'], ['yChannelSelector', 'G'], ['result', 'torn']]);
       var ghost = make('feOffset', [['in', 'torn'], ['dx', 0], ['dy', 0], ['result', 'ghost']]);
       var both = make('feComposite', [['in', 'torn'], ['in2', 'ghost'], ['operator', 'arithmetic'], ['k1', 0], ['k2', 1], ['k3', 0], ['k4', 0], ['result', 'both']]);
@@ -1547,21 +1562,24 @@
       filter.appendChild(make('feColorMatrix', [['in', 'both'], ['type', 'matrix'], ['values', '0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0'], ['result', 'rest']]));
       filter.appendChild(make('feComposite', [['in', 'bled'], ['in2', 'rest'], ['operator', 'arithmetic'], ['k1', 0], ['k2', 1], ['k3', 1], ['k4', 0]]));
       defs.appendChild(filter);
-      zigs.push({ shift: shift, ghost: ghost, both: both, red: red, tear: tear });
+      (bar ? barZigs : zigs).push({ shift: shift, ghost: ghost, both: both, red: red, tear: tear });
     }
     zigzags = count;
   }
   // seconds: how long; strength: 0-1, how badly
-  var zigs = [], fuzz = 0, fuzzBand = 0, rollBar = null;
-  function glitch(seconds, strength) {
+  var zigs = [], barZigs = [], fuzz = 0, fuzzBand = 0, fuzzWide = 0.06, rollBar = null, barTill = 0;
+  // (bar: not a tear but the thick bar, floating up and down: see barAt)
+  function glitch(seconds, strength, bar) {
     if (calm || !on) return;
+    if (!bar && performance.now() < barTill) return;   // (the bar is rolling: left to it)
+    barTill = bar ? performance.now() + seconds * 1000 : 0;
     if (!zigzags) makeZigzags();
     cancelAnimationFrame(glitchRun);
     var start = performance.now(), last = 0, n = Math.random() * zigzags | 0, way = Math.random() < 0.5 ? 1 : -1;
     var level = 1, holdTill = 0;
     // a bad one, sometimes: the frame hold slips too, and the dark bar
     // between two frames rolls through the picture
-    var roll = strength > 0.5 && Math.random() < 0.4, rollFrom = Math.random() * 0.5;
+    var roll = !bar && strength > 0.5 && Math.random() < 0.4, rollFrom = Math.random() * 0.5;
     if (!rollBar) {
       rollBar = document.createElement('div');
       rollBar.style.cssText = 'position:absolute;left:0;right:0;height:8%;display:none;background:linear-gradient(transparent,rgba(0,0,0,.8) 35%,rgba(0,0,0,.8) 60%,rgba(255,255,255,.1) 72%,transparent)';
@@ -1569,7 +1587,7 @@
     }
     box.classList.add('glitch');          // snow in the picture with it (see the styles, and grain)
     grain(true);
-    swell(seconds, 0.05 * strength);
+    swell(seconds, (bar ? 0.03 : 0.05) * strength);
     (function run(now) {
       var k = (now - start) / (seconds * 1000);
       if (k >= 1) {
@@ -1587,13 +1605,15 @@
       // It comes in at once and dies away, in fits: the signal holds at one
       // level for a moment, then another, now and then nearly clean.
       if (now >= holdTill) {
-        level = Math.random() < 0.15 ? 0.15 : 0.45 + Math.random() * 0.55;
+        level = bar ? 0.75 + Math.random() * 0.25 : Math.random() < 0.15 ? 0.15 : 0.45 + Math.random() * 0.55;
         holdTill = now + 50 + Math.random() * 140;
       }
       var strong = strength * (k < 0.08 ? k / 0.08 : Math.pow(1 - (k - 0.08) / 0.92, 1.2)) * level;
-      var z = zigs[n];
+      if (bar) n = Math.max(0, Math.min(zigzags - 1, Math.round((barAt(now) + 0.15) / 1.3 * zigzags)));
+      var z = (bar ? barZigs : zigs)[n];
       fuzz = strong;
-      fuzzBand = z.tear;
+      fuzzBand = bar ? barAt(now) : z.tear;
+      fuzzWide = bar ? BAR * 0.6 : 0.06;
       rollBar.style.display = roll ? '' : 'none';
       if (roll) rollBar.style.top = (((rollFrom + k * 1.4) % 1.1) * 100 - 9) + '%';
       if (safari) return;
@@ -1606,7 +1626,7 @@
       z.both.setAttribute('k3', faint.toFixed(3));
       z.red.setAttribute('dx', (way * 0.012 * strong).toFixed(4));
       // weak, the colour goes first; the picture washes out and flutters
-      glitchLayer.style.backdropFilter = 'url(#tv-zig' + n + ') saturate(' + (1 - 0.8 * strong).toFixed(2) +
+      glitchLayer.style.backdropFilter = 'url(#tv-' + (bar ? 'bar' : 'zig') + n + ') saturate(' + (1 - 0.8 * strong).toFixed(2) +
         ') contrast(' + (1 - 0.3 * strong).toFixed(2) + ') brightness(' + (1 + strong * (Math.random() * 0.35 - 0.08)).toFixed(2) + ')';
     })(start);
   }

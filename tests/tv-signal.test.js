@@ -35,12 +35,13 @@ const state = (pg) => pg.evaluate(() => {
   }
   check(!!bad, 'a channel comes in poorly now and then');
   if (bad) {
-    check(/url\(["']?#tv-zig\d+["']?\)/.test(bad.filter), 'the picture is torn by a filter over it', bad.filter);
+    check(/url\(["']?#tv-(?:zig|bar)\d+["']?\)/.test(bad.filter), 'the picture is torn by a filter over it', bad.filter);
     check(/saturate\(0?\.\d+\)/.test(bad.filter), 'and its colour washed out', bad.filter);
     check(bad.blend === 'hard-light' && bad.opacity === '1', 'the snow with it is blended into the picture', [bad.blend, bad.opacity]);
     check(bad.inked > 0.01 && bad.inked < 0.95, 'some snow, not a sheet of it', bad.inked);
-    check(await until(async () => { const s = await state(pg); return !/glitch/.test(s.cls) && !s.filter; }, 4000), 'it clears completely within seconds');
+    check(await until(async () => { const s = await state(pg); return !/glitch/.test(s.cls) && !s.filter; }, 6500), 'it clears completely within seconds');
     check(await pg.evaluate(() => document.querySelectorAll('filter[id^="tv-zig"]').length) >= 12, 'a set of tear patterns, drawn once');
+    check(await pg.evaluate(() => document.querySelectorAll('filter[id^="tv-bar"]').length) >= 12, 'and a set for the thick rolling bar');
   }
   if (tuned) {
     check(tuned.blend === 'hard-light', 'locking in: the snow is blended into the picture', tuned.blend);
