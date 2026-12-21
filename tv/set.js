@@ -1476,8 +1476,22 @@
       // say, or the play/pause key on a keyboard or headphones.)
       if (lastState !== 3) tuning = true;
       // a moment's loading is allowed for before the picture goes dark
-      if (!hideTimer) hideTimer = setTimeout(function () { hideTimer = null; frame.classList.remove('live'); }, lastState === 3 ? 300 : 0);
+      if (!hideTimer) { note('picture hidden: player state ' + lastState); hideTimer = setTimeout(function () { hideTimer = null; frame.classList.remove('live'); }, lastState === 3 ? 300 : 0); }
     }
+  }
+  // For finding out why a picture was kept back: with "tvdebug" in the
+  // page's address, the reasons are listed in a corner of the page.
+  var debugBox = null;
+  function note(text) {
+    if (location.search.indexOf('tvdebug') < 0) return;
+    if (!debugBox) {
+      debugBox = document.createElement('pre');
+      debugBox.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;margin:0;padding:6px;background:rgba(0,0,0,.85);color:#9f9;font:12px/1.35 monospace;max-width:96vw;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(debugBox);
+    }
+    var lines = debugBox.textContent ? debugBox.textContent.split('\n') : [];
+    lines.push(new Date().toTimeString().slice(3, 8) + ' ' + text);
+    debugBox.textContent = lines.slice(-12).join('\n');
   }
   function comeIn() {                   // the picture of a channel just flipped to is up
     if (!flipGlitch) return;
@@ -1581,14 +1595,7 @@
     swell(seconds, (bar ? 0.03 : 0.05) * strength);
     (function run(now) {
       var k = (now - start) / (seconds * 1000);
-      if (k >= 1) {
-        glitchLayer.style.backdropFilter = '';
-        rollBar.style.display = 'none';
-        fuzz = 0;
-        box.classList.remove('glitch');
-        if (!snowy()) grain(false);
-        return;
-      }
+      if (k >= 1) { endGlitch(); return; }
       glitchRun = requestAnimationFrame(run);
       if (now - last < 30) return;        // about 30 changes a second
       last = now;
@@ -1620,6 +1627,15 @@
       glitchLayer.style.backdropFilter = 'url(#tv-' + (bar ? 'bar' : 'zig') + n + ') saturate(' + (1 - 0.8 * strong).toFixed(2) +
         ') contrast(' + (1 - 0.3 * strong).toFixed(2) + ') brightness(' + (1 + strong * (Math.random() * 0.35 - 0.08)).toFixed(2) + ')';
     })(start);
+  }
+  function endGlitch() {
+    cancelAnimationFrame(glitchRun);
+    barTill = 0;
+    glitchLayer.style.backdropFilter = '';
+    if (rollBar) rollBar.style.display = 'none';
+    fuzz = 0;
+    box.classList.remove('glitch');
+    if (!snowy()) grain(false);
   }
   // and out of nowhere, every few minutes, a moment of it while watching
   var strayTimer = null;
@@ -2018,7 +2034,21 @@
     playingSince = ready ? Date.now() - 2 * SETTLE : running ? (spot.unsettled ? Date.now() : spot.readyAt) : 0;
     tuning = !ready;
     onAir.className = ready ? 'live' : '';
-    if (ready) lightUp();
+    note('ch ' + (channel + 1) + (ready ? ' at once' : ' KEPT BACK') + ': state ' + spot.state + ', seen moving ' + (liveMovedAt ? Date.now() - liveMovedAt + ' ms ago' : 'never') +
+      ', playing for ' + (spot.readyAt ? Date.now() - spot.readyAt + ' ms' : 'unknown') + (spot.unsettled ? ', left in its snow' : '') + (recheck ? ', recheck' : '') + ', wait ' + settle());
+    if (ready) {
+      lightUp();
+      // Flipped to from snow (another channel still tuning in, or the empty
+      // one): the picture is there at once and the snow gone, as on a real
+      // set, with no thinning out and no bar.
+      clearTimeout(tunedTimer);
+      tuningSince = 0;
+      box.classList.remove('tuning');
+      box.classList.remove('tuned');
+      endGlitch();
+      hissOn(false);
+      grain(false);
+    }
     onAir.removeAttribute('aria-hidden');
     onAir.title = CHANNELS[channel][0];
     muted = false;
@@ -2196,6 +2226,7 @@
     else tune(true);
   }
   function tune(next) {                 // next: the channel is moving on to its next video
+    note('ch ' + (channel + 1) + ' loaded afresh' + (next ? ' (next video)' : ' (was not kept ready)'));
     clearTimeout(tuneTimer);
     clearTimeout(hideTimer);
     hideTimer = null;
