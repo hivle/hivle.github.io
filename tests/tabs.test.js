@@ -14,7 +14,7 @@ const tidy = (pg, tab) => pg.evaluate((tab) => document.querySelectorAll('.card.
     await sleep(1200);
     const before = await pg.evaluate(() => [...document.querySelectorAll('#tools .card h3')].map((h) => h.textContent));
     await pg.evaluate(() => document.getElementById('tab-tools').click());
-    await sleep(350);
+    await sleep(250);
     const mid = await pg.evaluate(() => {
       const c = document.querySelector('canvas.letters');
       if (!c) return null;
