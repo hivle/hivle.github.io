@@ -1981,6 +1981,7 @@
       if (next) next.frame.remove();
       return;
     }
+    var wasUp = frame.classList.contains('live');   // (asked before it is put out of sight: see unsettled, below)
     post(frame, { event: 'command', func: 'setVolume', args: [0] });
     frame.className = 'ahead';
     frame.setAttribute('aria-hidden', 'true');
@@ -1994,7 +1995,7 @@
     // still hid YouTube's button over it): its time out of sight isn't
     // counted on for that button to clear, so if it is come back to, the
     // snow covers it again for the full wait, counted from then.
-    var unsettled = !frame.classList.contains('live');
+    var unsettled = !wasUp;
     ahead[from] = { frame: frame, i: item, state: 1, readyAt: since, unsettled: unsettled, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
   }
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;

@@ -6,7 +6,7 @@ const { BASE } = require('./lib/common');
 (async () => {
   const b = await chromium.launch({ args: ['--site-per-process'] });
   let fails = 0;
-  for (let rep = 0; rep < 3; rep++) {
+  for (let rep = 0; rep < 5; rep++) {
     const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
     await ctx.route(/nightride|abacus/, (r) => r.abort());
     await ctx.route('https://www.youtube-nocookie.com/**', async (r) => {
@@ -27,6 +27,8 @@ const { BASE } = require('./lib/common');
     }
     if (!snowy) { console.log('rep', rep, '(no snow seen: skipped)'); await ctx.close(); continue; }
     await pg.waitForTimeout(800);
+    // (its picture came up in the meantime: then it wasn't left in its snow)
+    if (await pg.evaluate(() => !!document.querySelector('#tv-frame iframe.live'))) { console.log('rep', rep, '(its picture was up by then: skipped)'); await ctx.close(); continue; }
     await pg.click('#tv-ch-up', { force: true });
     await pg.waitForTimeout(1000);
     const back = Date.now();
