@@ -895,6 +895,8 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
    slips (a jerk sideways, the lines leaning), the frame jumps a little up
    and down, each time less, till it sits still */
 #tv.tuned #tv-frame { animation: tv-wobble 1.4s linear both; }
+/* (and now and then, shorter, as a channel flipped to catches: tv/set.js) */
+#tv.wobble:not(.tuned) #tv-frame { animation: tv-wobble 0.7s linear both; }
 @keyframes tv-wobble {
   0% { transform: translate(1%, -1.2%) skewX(-1.2deg); }
   5% { transform: translate(-0.8%, 0.8%) skewX(0.9deg); }

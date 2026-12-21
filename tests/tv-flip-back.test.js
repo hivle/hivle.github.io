@@ -1,12 +1,13 @@
-// A channel left while its snow was still up gets the full wait again when
-// flipped back to (so YouTube's button is never seen).
+// A channel left while its snow was still up: come back to soon, the snow
+// covers the rest of its wait (so YouTube's button is never seen); come back
+// to after that, its picture is there at once.
 const { chromium } = require('playwright');
 const { STUB } = require('./lib/youtube-stub');
 const { BASE } = require('./lib/common');
 (async () => {
   const b = await chromium.launch({ args: ['--site-per-process'] });
   let fails = 0;
-  for (let rep = 0; rep < 5; rep++) {
+  for (let rep = 0; rep < 6; rep++) {
     const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
     await ctx.route(/nightride|abacus/, (r) => r.abort());
     await ctx.route('https://www.youtube-nocookie.com/**', async (r) => {
@@ -30,14 +31,15 @@ const { BASE } = require('./lib/common');
     // (its picture came up in the meantime: then it wasn't left in its snow)
     if (await pg.evaluate(() => !!document.querySelector('#tv-frame iframe.live'))) { console.log('rep', rep, '(its picture was up by then: skipped)'); await ctx.close(); continue; }
     await pg.click('#tv-ch-up', { force: true });
-    await pg.waitForTimeout(1000);
+    const late = rep % 2 === 1;
+    await pg.waitForTimeout(late ? 7500 : 1000);
     const back = Date.now();
     await pg.click('#tv-ch-down', { force: true });
     await pg.waitForSelector('#tv-frame iframe.live', { timeout: 20000 });
     const took = Date.now() - back;
-    const ok = took >= 3700;
+    const ok = late ? took < 1000 : took >= 2700;
     if (!ok) fails++;
-    console.log((ok ? 'ok   ' : 'FAIL ') + 'rep ' + rep + ': back to the channel left in its snow: picture after ' + took + ' ms');
+    console.log((ok ? 'ok   ' : 'FAIL ') + 'rep ' + rep + ': back to the channel left in its snow ' + (late ? 'after a while' : 'at once') + ': picture after ' + took + ' ms');
     await ctx.close();
   }
   console.log(fails ? fails + ' failed' : 'done');

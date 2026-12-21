@@ -1493,7 +1493,16 @@
     lines.push(new Date().toTimeString().slice(3, 8) + ' ' + text);
     debugBox.textContent = lines.slice(-12).join('\n');
   }
+  var wobbleTimer = 0;
   function comeIn() {                   // the picture of a channel just flipped to is up
+    // now and then (about one flip in six) the picture wobbles as it catches
+    if (Date.now() > warmUntil && Math.random() < 0.16) {
+      box.classList.remove('wobble');
+      void box.offsetWidth;
+      box.classList.add('wobble');
+      clearTimeout(wobbleTimer);
+      wobbleTimer = setTimeout(function () { box.classList.remove('wobble'); }, 800);
+    }
     if (!flipGlitch) return;
     flipGlitch = false;
     if (Date.now() > warmUntil) glitch(0.35 + Math.random() * 0.4, 0.55 + Math.random() * 0.45);
@@ -1990,12 +1999,12 @@
     // back to soon, YouTube's button may still be fading over it (see
     // bringOn). One asked to go on again and not yet seen moving (see the
     // return to the page, below) isn't known to be playing at all.
-    var since = mustMove ? 0 : playingSince || Date.now();
     // Left before its picture was even up (flipped on from while the snow
-    // still hid YouTube's button over it): its time out of sight isn't
-    // counted on for that button to clear, so if it is come back to, the
-    // snow covers it again for the full wait, counted from then.
-    var unsettled = !wasUp;
+    // still hid YouTube's button over it): it counts from now, as one just
+    // started out of sight does, so come back to after that wait its
+    // picture is there at once, and sooner, the snow covers what is left.
+    var since = mustMove ? 0 : wasUp ? playingSince || Date.now() : Date.now();
+    var unsettled = false;
     ahead[from] = { frame: frame, i: item, state: 1, readyAt: since, unsettled: unsettled, changedAt: changedAt, fixedAt: stepFixAt, fixes: stepFixes, silent: muted, early: false, next: next, lastT: liveT, movedAt: liveMovedAt };
   }
   // soundAfter: milliseconds till its sound comes (rising) as the set is switched on;
