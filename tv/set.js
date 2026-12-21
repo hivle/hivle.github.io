@@ -1132,14 +1132,18 @@
   // entry). The next comes on at the very moment the timetable says.
   var OUTRO = {
     // (shows)
-    'k1j2ouzXTUE': 12, 'iSIP65HQ-iA': 30, 'Nlri-N9bt00': 13, 'UeOEug19cXk': 11, 'ErfNP8JylaY': 6, 'sA5PxGHqpTo': 8,
+    'k1j2ouzXTUE': 12, 'iSIP65HQ-iA': 30, 'Nlri-N9bt00': 13, 'UeOEug19cXk': 11, 'ErfNP8JylaY': 6, 'sA5PxGHqpTo': 18,
     'MB8_VWhxj8A': 8, 'rOpMFe0uYEY': 15, 'ATjwFQntE_Q': 12, 'FvqK8yhTXVg': 9, 'OSBtm2xN6Us': 56, 'mpPqW9_9Qrs': 4,
     'mkLOFaFkm6U': 42, '_0WF9Ovpw-4': 32, 'bkqVyfV9CHY': 42, 'W7eJGV8QWps': 5, '5fIHsLYzR7w': 37, 'MUxzf7qw1J0': 41,
     'Axn4mZhH2oQ': 36, 'SEnrzuRlOcY': 22, 'giox38cLTvA': 44, 'X3eyk2VcB3o': 8, 'ZSMfferQSFE': 77, 'mDCirt_bo0g': 37,
     'VJgNn_ZtwWo': 47, 'tHJUNueFjr8': 19, 'BJs2auMVm50': 38, 'BlbQnesGGFQ': 29, 'Nl1J7V-Jjhk': 5, '80watsoeojI': 27,
     'H1d_aEantvc': 27, 'z3hMX65Khtg': 55, 'h6LFdBPjbf4': 55, 'ObtS79k2NM4': 55, 'COr4zRFX0Gw': 55, 'PEUL-1_zGWI': 55,
-    '2ot9eV9DybI': 32, 'LrOjKw47Rsw': 29, 'jwAjPl1Q8Rk': 61, '3JHjd4bkKhw': 216, 'zGJh8VnHZGw': 12, '3lHLcaOvvfQ': 7,
-    'V1zdaC14Ok0': 9, 'TXNMvhjJQJ4': 6, 'ImJPF9IIJNQ': 16
+    '2ot9eV9DybI': 32, 'LrQjKw47Rsw': 29, 'jwAjPl1Q8Rk': 61, '3JHjd4bkKhw': 216, 'zGJh8VnHZGw': 12, '3lHLcaOvvfQ': 7,
+    'V1zdaC14Ok0': 9, 'TXNMvhjJQJ4': 6, 'ImJPF9IIJNQ': 16, '2NI9_0I3f-I': 15,
+    // (videos of a few minutes)
+    'vPAsZe_T4Lo': 10, 'WjkUiCYd-bM': 17, 'xconDALayoU': 18, 'OpUF8-daa2Q': 15, 'dJ7bfw2vR1Q': 9, 'CD-E-LDc384': 11,
+    '1O48_Q7F3D4': 35, 'zV7s4Dzq8wE': 12, 'XHQ9CPRfDsw': 11, '8uubih798tg': 11, 'CvHp7xJZ4_U': 9, 'HN89ZrnHFeM': 19,
+    'gkasyzx8aH4': 8, 'rSv1AaktoJM': 8, 'BddgVkX_e70': 4, 'qlti8Q-gU-Q': 6
   };
   function tailOf(link, length) { return OUTRO[videoId(link)] || (length > 5 ? 1 : 0); }
   function turnOf(link) { var length = listed(link); return length - tailOf(link, length); }
