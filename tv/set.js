@@ -650,12 +650,41 @@
     'p-9RwNUuaYM': [0.4, 5.6, 99.8, 94.4], 'uPW9LfGUpe4': [0, 0, 91, 83.1],
     'zWkPntBywsE': [3.3, 5.6, 98.1, 94.4], 'Wuwfe3DRJzE': [1.1, 0, 98.9, 98.3]
   };
+  // How much of a widescreen picture the set shows, and which part: the shape
+  // shown (1.33 fills the glass, the sides cut off; 1.56 cuts a little off
+  // each side and leaves thin dark bands; 1.78 is all of a 16:9 picture) and
+  // where across the picture the part shown is centred, in hundredths. Chosen
+  // video by video from its frames: a 4:3 programme uploaded between side
+  // bars fills the glass with the programme; a picture that keeps to its
+  // middle loses a little of its sides, about the part that matters; anything
+  // else, and every long widescreen show, is shown whole (no entry here).
+  var VIEW = {
+    'sdMA9WLFm0I': [1.56, 50], 'QtyjA_ko_YM': [1.33, 50], 'Oq5N8mP7y3Y': [1.33, 50], 'k1j2ouzXTUE': [1.33, 50], 'iSIP65HQ-iA': [1.33, 50],
+    'vPAsZe_T4Lo': [1.33, 50], 'isDAjb45xhw': [1.33, 50], 'Jli-cviuC2c': [1.33, 50], '4V7Mt_TcFjM': [1.33, 50], 'Nlri-N9bt00': [1.33, 50],
+    'rEzF0zLKI-Y': [1.33, 50], 'oVyE4vt9OQ0': [1.33, 43], 'dJ7bfw2vR1Q': [1.33, 50], 'xKTD_-Rsg-8': [1.33, 50], 'i7iQbBbMAFE': [1.33, 50],
+    '-UE7tXDKIus': [1.33, 50], 'JYIaWeVL1JM': [1.33, 50], 'GZaNqLYSgOU': [1.56, 50], 'CFTQD-NBBXw': [1.33, 50], 'hgdw3BsUfFE': [1.33, 50],
+    'U8b88US-6ts': [1.33, 50], 'V5UOC0C0x8Q': [1.33, 50], 'miuNXfJb8XE': [1.33, 50], 'XFkzRNyygfk': [1.33, 50], 'AkFqg5wAuFk': [1.33, 50],
+    'fxvkI9MTQw4': [1.33, 50], 'HEXWRTEbj1I': [1.56, 44], 'iPOmFUid3vA': [1.33, 50], 'JcF7W5eloYM': [1.33, 50], 'nwfCoKNI5hs': [1.33, 50],
+    'Z_-trti0GfM': [1.33, 50], 'mK4hweZRU0k': [1.56, 50], 'uuccepPeIXk': [1.33, 50], '6s4KXiXVFAI': [1.33, 50], 'vtTlr_AdGd0': [1.33, 50],
+    '0QXsxsAoers': [1.33, 50], 'mpPqW9_9Qrs': [1.33, 50], 'zV7s4Dzq8wE': [1.33, 50], 'tHJUNueFjr8': [1.33, 50], '80watsoeojI': [1.33, 50],
+    '2ilzidi_J8Q': [1.56, 50], 'XHQ9CPRfDsw': [1.56, 50], 'vEADPy6DYO0': [1.56, 50], 'm2cIQAAtFsk': [1.78, 41], 'BCBnw9j7qMk': [1.78, 42],
+    '7FlbnHrrLd8': [1.33, 50], 'cmQDIne3CLo': [1.56, 50], 'q6jBTxE4GsM': [1.56, 50], 'MhaVziFh1ws': [1.56, 50], 'lppU9HM2USI': [1.56, 50],
+    'BXsj26KH4jk': [1.56, 50], 'Efm4as5zedI': [1.33, 39], 'TBHIO60whNw': [1.33, 50], 'ePH5cEL98d8': [1.56, 50], 'lcpCapjKT9I': [1.56, 50],
+    '8uubih798tg': [1.56, 50], 'PeH_fzD5W8w': [1.33, 50], 'pFNl7YEAof0': [1.33, 62], 'CvHp7xJZ4_U': [1.78, 39], 'z3hMX65Khtg': [1.33, 50],
+    'h6LFdBPjbf4': [1.33, 50], 'ObtS79k2NM4': [1.33, 50], 'PEUL-1_zGWI': [1.33, 50], 'COr4zRFX0Gw': [1.33, 50], 'LrQjKw47Rsw': [1.33, 50],
+    '3JHjd4bkKhw': [1.33, 50], 'fdeVZHl9akU': [1.33, 50], 'iwhPkBHLdqE': [1.33, 50], '8sYP2Je444Y': [1.33, 50], 'TXNMvhjJQJ4': [1.33, 50],
+    'vy2h_XDyNw0': [1.33, 50], 'HDsCeC6f0zc': [1.56, 50], 'kkp885P2j_Q': [1.33, 50], 'eHR8hEIiSN4': [1.56, 50], 'yOgpvwmgngk': [1.33, 50],
+    'G9pdTZL8Qjo': [1.56, 50], '-7Ya_PNW56Q': [1.33, 50], 'PtLylTF7yAE': [1.56, 50], '-yNMiIpxKHI': [1.56, 50], '0csYYDUVnR8': [1.56, 50],
+    'qy7LP5j-13E': [1.33, 50], '9e9NYiWGgao': [1.33, 50], 'qDj27FAdr3w': [1.56, 50], 'LtsV2z89i8Y': [1.33, 50], 'Z_udnumDHw8': [1.33, 50],
+    'bmMObjpGRAQ': [1.33, 50], 'SbHL8-XkXMA': [1.33, 50], 'x7lbQf1zZ2A': [1.33, 50], 'I9UABrsF8rI': [1.33, 50]
+  };
   // Where a video's player sits behind the glass, in widths of the picture box
   // (.tv-picture, 1.18 times the glass): its frame w across, just as much as
   // its real picture needs to cover the glass and 1% past each edge, and moved
   // so that the real picture's middle is the glass's. So any bars of the
-  // video's own are cut off. A widescreen picture isn't cut down to the
-  // glass, though: it is shown whole, with dark above and below it, as a
+  // video's own are cut off. A widescreen picture isn't simply cut down to
+  // the glass, though: VIEW says how much of it is shown and which part, and
+  // without an entry it is shown whole, with dark above and below it, as a
   // square set showed one (see below). A picture almost
   // exactly 3:2 is an old 4:3 programme copied off tape and stretched out
   // wide, and one almost square a 4:3 one squeezed thin: those are put back
@@ -672,9 +701,13 @@
     // film still, the sides past that are lost), with dark above and below.
     var seen = shape * sx;                               // (the picture's shape, once put right)
     var across = GLASS_W / sx / (x1 - x0), down = GLASS_H * wide / (y1 - y0);
-    var w = seen < 1.45 ? Math.max(across, down) : Math.max(across, down * (4 / 3) / Math.min(seen, 16 / 9));
+    var view = VIEW[id] || [16 / 9, 50], show = Math.min(seen, view[0]);
+    var w = seen < 1.45 ? Math.max(across, down) : Math.max(across, down * (4 / 3) / show);
+    // (The part shown never runs past the picture's own edge.)
+    var half = 0.5 / 1.18 / (sx * w), at = x0 + (x1 - x0) * (seen < 1.45 ? 50 : view[1]) / 100;
+    at = half * 2 >= x1 - x0 ? (x0 + x1) / 2 : Math.max(x0 + half, Math.min(x1 - half, at));
     return { wide: wide, sx: sx, w: w,
-      left: 0.5 - sx * w * (x0 + x1) / 2,                  // (its left edge)
+      left: 0.5 - sx * w * at,                             // (its left edge)
       middle: 0.375 - w / wide * ((y0 + y1) / 2 - 0.5) };  // (its middle, down; the glass's is 0.375)
   }
   var box = document.getElementById('tv');
@@ -1090,22 +1123,33 @@
   var learned = {};          // the lengths YouTube gives for videos not listed (for their ends only)
   function lengthOf(link) { return listed(link) || learned[link] || 0; }
   // A video's turn in the timetable: its length, less its tail. The last
-  // second is where YouTube puts up its end screen; before that, an upload
-  // of a show mostly ends on the uploader's own "subscribe" card, and a
-  // shorter video on a logo or a still, with YouTube's suggestions over
-  // them. So a show (ten minutes or more) is left 20 seconds before its
-  // end, a video of a few minutes 6 seconds before, and a short advert
-  // only at its last second: the next comes on at the very moment the
-  // timetable says.
-  function tailOf(length) { return length >= 600 ? 21 : length >= 150 ? 7 : length > 5 ? 1 : 0; }
-  function turnOf(link) { var length = listed(link); return length - tailOf(length); }
+  // second is where YouTube puts up its end screen, so every video is left a
+  // second before its end. Some uploads carry an outro of their own after
+  // the programme: a "subscribe" or "thanks for watching" card, the
+  // uploader's logo, a cartoon's roll of credits, or just black. OUTRO gives,
+  // for each of those, how many seconds before its end it is left (found
+  // video by video from its last frames; a video without an outro has no
+  // entry). The next comes on at the very moment the timetable says.
+  var OUTRO = {
+    // (shows)
+    'k1j2ouzXTUE': 12, 'iSIP65HQ-iA': 30, 'Nlri-N9bt00': 13, 'UeOEug19cXk': 11, 'ErfNP8JylaY': 6, 'sA5PxGHqpTo': 8,
+    'MB8_VWhxj8A': 8, 'rOpMFe0uYEY': 15, 'ATjwFQntE_Q': 12, 'FvqK8yhTXVg': 9, 'OSBtm2xN6Us': 56, 'mpPqW9_9Qrs': 4,
+    'mkLOFaFkm6U': 42, '_0WF9Ovpw-4': 32, 'bkqVyfV9CHY': 42, 'W7eJGV8QWps': 5, '5fIHsLYzR7w': 37, 'MUxzf7qw1J0': 41,
+    'Axn4mZhH2oQ': 36, 'SEnrzuRlOcY': 22, 'giox38cLTvA': 44, 'X3eyk2VcB3o': 8, 'ZSMfferQSFE': 77, 'mDCirt_bo0g': 37,
+    'VJgNn_ZtwWo': 47, 'tHJUNueFjr8': 19, 'BJs2auMVm50': 38, 'BlbQnesGGFQ': 29, 'Nl1J7V-Jjhk': 5, '80watsoeojI': 27,
+    'H1d_aEantvc': 27, 'z3hMX65Khtg': 55, 'h6LFdBPjbf4': 55, 'ObtS79k2NM4': 55, 'COr4zRFX0Gw': 55, 'PEUL-1_zGWI': 55,
+    '2ot9eV9DybI': 32, 'LrOjKw47Rsw': 29, 'jwAjPl1Q8Rk': 61, '3JHjd4bkKhw': 216, 'zGJh8VnHZGw': 12, '3lHLcaOvvfQ': 7,
+    'V1zdaC14Ok0': 9, 'TXNMvhjJQJ4': 6, 'ImJPF9IIJNQ': 16
+  };
+  function tailOf(link, length) { return OUTRO[videoId(link)] || (length > 5 ? 1 : 0); }
+  function turnOf(link) { var length = listed(link); return length - tailOf(link, length); }
   // How long video i of channel c, t seconds in, has left of its turn: by
   // the timetable, unless the video itself is about to run out (it can be a
   // little ahead), or the timetable has it elsewhere. (One not listed: until
   // just before the end of the length YouTube gives.)
   function leftOf(c, i, t) {
     var link = CHANNELS[c][1][i], turn = turnOf(link);
-    if (!turn) { var length = lengthOf(link); return length > 5 ? length - tailOf(length) + 0.1 - t : Infinity; }
+    if (!turn) { var length = lengthOf(link); return length > 5 ? length - tailOf(link, length) + 0.1 - t : Infinity; }
     var w = onNow(c);
     return w.i === i ? Math.min(turn - w.t, turn - t + 0.75) : turn - t;
   }
