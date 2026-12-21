@@ -911,11 +911,12 @@ html[data-lock]:not([data-lock=""]):not(.js) footer { display: none; }
 }
 }
 @keyframes tv-signal {
-  0% { filter: contrast(0.5) brightness(1.2) saturate(0.2); }
-  25% { filter: contrast(0.6) brightness(1.18) saturate(0.4); }
-  32% { filter: contrast(0.52) brightness(1.2) saturate(0.3); }
-  55% { filter: contrast(0.78) brightness(1.1) saturate(0.7); }
-  100% { filter: none; }
+  /* (and soft, out of focus, sharpening as it comes) */
+  0% { filter: contrast(0.5) brightness(1.2) saturate(0.2) blur(2.2px); }
+  25% { filter: contrast(0.6) brightness(1.18) saturate(0.4) blur(1.4px); }
+  32% { filter: contrast(0.52) brightness(1.2) saturate(0.3) blur(1.9px); }
+  55% { filter: contrast(0.78) brightness(1.1) saturate(0.7) blur(0.8px); }
+  100% { filter: contrast(1) brightness(1) saturate(1) blur(0); }
 }
 #tv-glitch { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* over the picture: scan lines and the red-green-blue stripes of the tube

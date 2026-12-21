@@ -1313,9 +1313,28 @@
       // (bad reception alone, see glitch: no snow but what it brings)
       var alone = !snowy(), left = alone ? 0 : thinning(time);
       var fz = box.classList.contains('glitch') && !box.classList.contains('snow') && !box.classList.contains('tuning') ? fuzz : 0;
+      // Bars of bad lines float through the snow, as on a set with no
+      // station to hold on to: a broad band drifting down and a narrower
+      // one drifting up, in which the noise is thicker and smeared along
+      // the lines. (Where each is, in heights of the glass, and how tall.)
+      var bars = alone ? [] : [[(time / 2900) % 1.3 - 0.15, 0.075], [1.12 - (time / 4700) % 1.25, 0.04]];
       if (left >= 1) {
         pen.drawImage(film, x, y, w - x, h, 0, 0, w - x, h);
         if (x) pen.drawImage(film, 0, y, x, h, w - x, 0, x, h);
+        bars.forEach(function (bar) {
+          var from = Math.round((bar[0] - bar[1]) * h), till = Math.round((bar[0] + bar[1]) * h);
+          for (var line = Math.max(0, from); line < Math.min(h, till); line++) {
+            var near = 1 - Math.abs((line - from) / (till - from) * 2 - 1);      // (thickest in its middle)
+            if (Math.random() > 0.35 + 0.6 * near) continue;
+            // a line of the snow pulled out sideways, eight times as long, and lighter or darker
+            pen.globalAlpha = 0.5 + 0.5 * near;
+            pen.drawImage(film, Math.random() * (film.width - w / 8) | 0, Math.random() * film.height | 0, w / 8, 1, 0, line, w, 1);
+            pen.globalAlpha = 0.28 * near;
+            pen.fillStyle = Math.random() < 0.7 ? '#fff' : '#000';
+            pen.fillRect(0, line, w, 1);
+          }
+          pen.globalAlpha = 1;
+        });
         return;
       }
       if (!sheet || sheet.width !== w) sheet = pen.createImageData(w, h);
@@ -1330,7 +1349,18 @@
       var out = sheet.data, cut = (0.3 + 0.7 * left) * 256, o = 0;
       var strength = 215 * Math.pow(left, 0.8), tint = Math.max(0.08 * left, 0.3 * fz);   // (the snow itself is all but grey)
       for (var yy = 0; yy < h; yy++) {
-        var row = (y + yy) * w, rowCut = 0, rowA = 0;
+        var row = (y + yy) * w, rowCut = 0, rowA = 0, smear = 0;
+        // (a bar passing: more of the line is lost to snow, in dashes, the
+        // picture under it the fuzzier; it goes as the station locks in)
+        for (var k = 0; k < bars.length; k++) {
+          var off = (yy / h - bars[k][0]) / bars[k][1];
+          if (off > -1 && off < 1 && Math.random() < 0.4 + 0.6 * (1 - Math.abs(off))) {
+            var deep = (1 - Math.abs(off)) * Math.min(1, left * 1.7);
+            rowA = Math.max(rowA, 235 * deep);
+            rowCut = Math.max(rowCut, 256 * (0.25 + 0.6 * deep));
+            smear = 3;
+          }
+        }
         if (fz) {
           var d = (yy / h - fuzzBand) / 0.06, band = Math.exp(-d * d / 2);
           if (Math.random() < 0.012 * fz) band = 1.4;
@@ -1339,6 +1369,7 @@
         }
         for (var xx = 0; xx < w; xx++, o += 4) {
           var i = row + (xx + x < w ? xx + x : xx + x - w);
+          if (smear) i = row + (((xx >> smear) + x) % w);        // (pulled out along the line)
           var g = grey[i], c = (rank[i] - 128) * tint;
           out[o] = g + c;
           out[o + 1] = g - c * 0.5;
