@@ -20,7 +20,8 @@
       "/chess", "/chess/*", "/Chess", "/Chess/*",
       "/plane-war", "/plane-war/*",
       "/hurdle", "/hurdle/*",
-      "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*"
+      "/Flappy-Bird", "/Flappy-Bird/*", "/flappy-bird", "/flappy-bird/*",
+      "/backrooms", "/backrooms/*"
     ]
   },
   // The visitor count, the TV's chat rooms and where the TV's AIs are
@@ -33,6 +34,7 @@
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },
     { "binding": "HURDLE", "service": "hurdle" },
-    { "binding": "FLAPPY_BIRD", "service": "flappy-bird" }
+    { "binding": "FLAPPY_BIRD", "service": "flappy-bird" },
+    { "binding": "BACKROOMS", "service": "backrooms" }
   ]
 }

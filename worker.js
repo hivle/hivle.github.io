@@ -13,8 +13,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { NAMES, ROOMS, GAME_NAMES, isCharacterName, speak, coach } from './characters.js';
 export { Lounge } from './lounge.js';
 
-const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD' };
-const PATHS = { chess: 'chess', 'plane-war': 'plane-war', hurdle: 'hurdle', 'flappy-bird': 'Flappy-Bird' };   // (as the page links them)
+const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD', backrooms: 'BACKROOMS' };
+const PATHS = { chess: 'chess', 'plane-war': 'plane-war', hurdle: 'hurdle', 'flappy-bird': 'Flappy-Bird', backrooms: 'backrooms' };   // (as the page links them)
 const RELEASES = 'https://github.com/hivle/';
 const DOWNLOADS = {
   'chess-windows.zip': 'chess/releases/latest/download/Chess-windows.zip',
