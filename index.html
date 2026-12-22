@@ -414,22 +414,28 @@
 
         <article class="card">
           <div class="shot">
-            <img class="smooth" src="/assets/music-player-1.png" width="640" height="640" alt="Music player showing a grid of album covers">
-            <img class="smooth" src="/assets/music-player-2.png" width="640" height="640" alt="Now Playing view with album art and synced lyrics" loading="lazy">
-            <img class="smooth" src="/assets/music-player-3.png" width="640" height="640" alt="Song list grouped by album" loading="lazy">
-            <img class="smooth" src="/assets/music-player-4.png" width="640" height="640" alt="Album page with its cover and track list" loading="lazy">
-            <span class="tag">Windows app</span>
+            <img class="smooth" src="/assets/music-player-1.png" width="640" height="640" alt="WinPlayer in its dark look: album list, clock display with jumping bars">
+            <img class="smooth" src="/assets/music-player-2.png" width="640" height="640" alt="WinPlayer showing synced lyrics" loading="lazy">
+            <img class="smooth" src="/assets/music-player-3.png" width="640" height="640" alt="WinPlayer's song list in the dark look" loading="lazy">
+            <img class="smooth" src="/assets/music-player-4.png" width="640" height="640" alt="WinPlayer playing a playlist in the light look" loading="lazy">
+            <span class="tag">Desktop app</span>
           </div>
           <div class="body">
-            <h3>Music Player</h3>
-            <p>Windows music player with an album-art library, playlists, synced lyrics and a mini mode.</p>
+            <h3>WinPlayer</h3>
+            <p>A small, retro-looking music player for your own files: album library, playlists, synced lyrics, jumping bars and a mini mode. No ads, no account.</p>
             <ul class="chips" aria-label="Built with">
-              <li><svg class="ico"><use href="#i-cpp"/></svg>C++</li>
-              <li><svg class="ico"><use href="#i-windows"/></svg>Win32 / Direct2D</li>
-              <li><svg class="ico"><use href="#i-cmake"/></svg>CMake</li>
+              <li><svg class="ico"><use href="#i-rust"/></svg>Rust</li>
+              <li><svg class="ico"><use href="#i-actions"/></svg>GitHub Actions</li>
             </ul>
             <div class="buttons">
-              <a class="btn play" href="https://github.com/hivle/music_player/releases/latest/download/WinPlayer.exe"><svg class="ico os"><use href="#i-windows"/></svg>Download for Windows</a>
+              <details class="download">
+                <summary class="btn play">Download</summary>
+                <div class="menu">
+                  <a href="https://github.com/hivle/music_player/releases/latest/download/WinPlayer.exe" data-size="5 MB" data-os="win"><svg class="ico"><use href="#i-windows"/></svg>Windows</a>
+                  <a href="https://github.com/hivle/music_player/releases/latest/download/WinPlayer-macos.zip" data-size="7 MB" data-os="mac"><svg class="ico"><use href="#i-apple"/></svg>Mac</a>
+                  <a href="https://github.com/hivle/music_player/releases/latest/download/WinPlayer-linux-x86_64.tar.gz" data-size="5 MB" data-os="linux"><svg class="ico"><use href="#i-linux"/></svg>Linux</a>
+                </div>
+              </details>
             </div>
           </div>
         </article>

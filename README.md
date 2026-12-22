@@ -14,6 +14,8 @@ serves the files as they are.
   - `tv/set.js`: the TV itself (channels, picture, sound).
   - `tv/chat.js`: the chat of the channel the TV is on.
   - `lock.js`: the enter screen and the password lock.
+- `winplayer/`: the public download page of the music player WinPlayer. The app asks
+  `/download/winplayer-version.txt` (see `worker.js`) once a day whether it is out of date, and links here.
 - `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
   every deploy (`?v=...`), so nobody is left with an old copy.
