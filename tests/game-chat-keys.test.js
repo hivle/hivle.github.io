@@ -3,7 +3,8 @@
 const { chromium } = require('playwright');
 const { BASE } = require('./lib/common');
 const GAME = `<!doctype html><body style="background:#123;color:#fff">fake game<script>
-window.keys = []; addEventListener('keydown', e => keys.push(e.key));
+window.keys = []; window.late = []; addEventListener('keydown', e => keys.push(e.key));
+setTimeout(() => { addEventListener('keydown', e => late.push(e.key)); }, 600);   // (a game that starts listening once it has loaded)
 parent.postMessage({ type: 'game-event', game: 'chess', event: 'start', detail: { text: 'New game', state: 'FEN' } }, location.origin);
 </script></body>`;
 let fails = 0; const report = (ok, t) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + t); };
@@ -32,6 +33,8 @@ let fails = 0; const report = (ok, t) => { if (!ok) fails++; console.log((ok ? '
   report(!(await game.evaluate(() => keys)).includes('s'), 's after arrows stays in the box');
   await pg.waitForTimeout(3000);
   report(!(await pg.textContent('#player')).includes('after every move'), 'no "after every move" text in the player');
+  await game.click(); await pg.keyboard.press('w');
+  report((await game.evaluate(() => late)).includes('w'), 'keys reach a game that began listening late');
   report(!errs.length, 'no errors ' + errs.join(';'));
   console.log(fails ? fails + ' failed' : 'all passed');
   await b.close();
