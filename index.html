@@ -273,6 +273,38 @@
           </template>
         </article>
 
+        <article class="card">
+          <a class="shot" href="/stat/" data-play data-title="STAT" data-width="1120" data-height="630" data-size="10 MB" aria-label="Play STAT">
+            <img class="smooth" src="/assets/stat-1.jpg" width="600" height="600" alt="A run-down medical lab with teal tiles, a microscope on the bench and rain on the window">
+            <img class="smooth" src="/assets/stat-2.jpg" width="600" height="600" alt="Stained blood cells seen down a microscope" loading="lazy">
+            <img class="smooth" src="/assets/stat-3.jpg" width="600" height="600" alt="A gloved hand spreading a drop of blood along a glass slide" loading="lazy">
+            <span class="tag">Web game</span>
+            <span class="shot-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+          </a>
+          <div class="body">
+            <h3>STAT</h3>
+            <p>Run a grimy blood lab by hand: check the tube, make the slide, count the cells, send the report. Early version, on a keyboard and mouse.</p>
+            <ul class="chips" aria-label="Built with">
+              <li><svg class="ico"><use href="#i-ts"/></svg>TypeScript</li>
+              <li>Three.js</li>
+              <li>Rapier</li>
+              <li><svg class="ico"><use href="#i-vite"/></svg>Vite</li>
+            </ul>
+            <div class="buttons">
+              <a class="btn play" href="/stat/" data-play data-title="STAT" data-width="1120" data-height="630" data-size="10 MB"><svg class="ico"><use href="#i-play"/></svg><span class="play-label">Play</span></a>
+            </div>
+          </div>
+          <template class="controls">
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk (the mouse looks)</dd>
+            <dt><kbd>E</kbd></dt><dd>Start a job, accept, continue</dd>
+            <dt><svg class="ico" role="img" aria-label="Left click"><use href="#i-mouse-left"/></svg></dt><dd>Press, squeeze, pick up, throw</dd>
+            <dt><kbd>R</kbd></dt><dd>Reject a tube, or start again</dd>
+            <dt><kbd>1</kbd> to <kbd>6</kbd></dt><dd>Count a cell (the wheel focuses)</dd>
+            <dt><kbd>Q</kbd></dt><dd>Step back</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
+          </template>
+        </article>
+
         <!-- NEW GAME: copy this card, uncomment it and fill it in.
              Put the screenshot in /assets/. Delete any chip or button you don't
              need; for something that isn't a web game, also delete the "tag" and

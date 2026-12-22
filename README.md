@@ -18,6 +18,8 @@ serves the files as they are.
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
   every deploy (`?v=...`), so nobody is left with an old copy.
 - `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
+- `stat/`: the game STAT, already built (its source is not in this repo); replace the whole folder to
+  update it.
 - `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from
   Simple Icons (CC0).
 
@@ -25,5 +27,5 @@ Links are root-relative (`/chess/`, `/assets/...`), so they keep working under
 a custom domain.
 
 To preview locally: `python3 -m http.server` in this folder, then open
-http://localhost:8000. Games such as `/chess/` live in their own repos, so
+http://localhost:8000. Games such as `/chess/` live in their own repos (STAT, in `stat/`, is the exception), so
 Play only works on the real site.
