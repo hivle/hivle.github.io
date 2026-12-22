@@ -18,6 +18,9 @@ serves the files as they are.
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
   every deploy (`?v=...`), so nobody is left with an old copy.
 - `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
+- `yt-downloader/`: the public download page of YT Downloader. The app asks
+  `/download/yt-downloader-version.txt` (see `worker.js`) for the newest version, gets its updates from
+  `/download/`, and links here.
 - `stat/`: the game STAT, already built (its source is not in this repo); replace the whole folder to
   update it.
 - `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from

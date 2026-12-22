@@ -60,6 +60,7 @@ export default {
 
     if (first === 'download' && parts.length === 3) {
       const name = decodeURIComponent(parts[2]);
+      if (name === 'yt-downloader-version.txt') return ytDownloaderVersion();
       if (!DOWNLOADS[name]) {
         const missing = await env.ASSETS.fetch(new Request(new URL('/404.html', url), request));
         return new Response(missing.body, { status: 404, headers: missing.headers });
@@ -113,6 +114,16 @@ export default {
     }).on('script[src]', versioned('src')).on('link[rel="stylesheet"][href]', versioned('href')).transform(response);
   },
 };
+
+// What YT Downloader asks to find out whether it is out of date: the number of
+// its latest release and nothing else ("36"). Read from the release that the
+// downloads above come from, so the two always match.
+async function ytDownloaderVersion() {
+  const latest = await fetch(RELEASES + 'yt-downloader/releases/latest', { redirect: 'manual' });
+  const number = /\/releases\/tag\/rust-preview-(\d+)$/.exec(latest.headers.get('Location') || '');
+  if (!number) return new Response('Not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  return new Response(number[1] + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+}
 
 // ---- Beside a game: one of the AIs remarks on how it's going, or answers
 // the player, in a chat only they see (characters.js: coach). The page posts

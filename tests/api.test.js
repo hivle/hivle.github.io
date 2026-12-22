@@ -16,6 +16,14 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
   check(!left.length, 'every download button on the home page goes through /download/', left);
   for (const name of ['YtDownloader-windows.exe', 'YtDownloader-macos-arm64.zip', 'YtDownloader-linux-x64.tar.gz'])
     check(home.includes('href="/download/' + name + '"'), 'on the home page: /download/' + name);
+  // (YT Downloader's own page: public, and with nothing on it that says where the files really are)
+  const page = await fetch(BASE + '/yt-downloader/'), text = await page.text();
+  check(page.status === 200 && !/github|hivle/i.test(text), 'served: /yt-downloader/, with no GitHub address');
+  const buttons = [...text.matchAll(/href="\/download\/([^"]+)"/g)].map((m) => m[1]);
+  check(buttons.length === 3 && buttons.every((name) => home.includes('href="/download/' + name + '"')), 'its three downloads are the card\'s', buttons);
+  // (the number itself comes from GitHub: without a connection, a plain 502)
+  const version = await fetch(BASE + '/download/yt-downloader-version.txt'), number = await version.text();
+  check(version.status === 200 ? /^\d+\n$/.test(number) : version.status === 502 && version.headers.get('cache-control') === 'no-store', 'YT Downloader\'s newest version: a number, or not available', { status: version.status, number });
   // (every page's own files carry a version, so a browser never keeps an old copy: see the Worker)
   for (const path of ['/', '/tv/', '/lock/']) {
     const html = await (await fetch(BASE + path)).text();
