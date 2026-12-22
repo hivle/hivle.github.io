@@ -286,7 +286,9 @@
       var add = win.addEventListener;
       win.addEventListener = function (type) {
         if (type === 'beforeunload') return;
-        return add.apply(this, arguments);
+        // (called as plain addEventListener(...), "this" is this page's window, not the game's:
+        // the game's keys and mouse would be listened for out here, where they never come)
+        return add.apply(this === window ? win : this, arguments);
       };
       Object.defineProperty(win, 'onbeforeunload', {
         configurable: true,
