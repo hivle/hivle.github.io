@@ -10,6 +10,12 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
   const missing = await fetch(BASE + '/no-such-page');
   check(missing.status === 404 && /html/.test(missing.headers.get('content-type') || ''), 'a missing page: the 404 page');
   check((await fetch(BASE + '/download/not-a-file.zip')).status === 404, 'an unknown download: 404');
+  // (a button the Worker doesn't know keeps its release's own address: the two lists must say the same)
+  const home = (await (await fetch(BASE + '/')).text()).replace(/<!--[\s\S]*?-->/g, '');   // (without the template card)
+  const left = [...home.matchAll(/href="([^"]*\/releases\/[^"]*)"/g)].map((m) => m[1]);
+  check(!left.length, 'every download button on the home page goes through /download/', left);
+  for (const name of ['YtDownloader-windows.exe', 'YtDownloader-macos-arm64.zip', 'YtDownloader-linux-x64.tar.gz'])
+    check(home.includes('href="/download/' + name + '"'), 'on the home page: /download/' + name);
   // (every page's own files carry a version, so a browser never keeps an old copy: see the Worker)
   for (const path of ['/', '/tv/', '/lock/']) {
     const html = await (await fetch(BASE + path)).text();

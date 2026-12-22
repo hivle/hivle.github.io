@@ -21,9 +21,9 @@ const DOWNLOADS = {
   'chess-mac.zip': 'chess/releases/latest/download/Chess-mac.zip',
   'chess-linux.tar.gz': 'chess/releases/latest/download/Chess-linux.tar.gz',
   'WinPlayer.exe': 'music_player/releases/latest/download/WinPlayer.exe',
-  'YtDownloader-windows.exe': 'yt-downloader/releases/latest/download/YtDownloader-rust-windows.exe',
-  'YtDownloader-macos-arm64.zip': 'yt-downloader/releases/latest/download/YtDownloader-rust-macos-arm64.zip',
-  'YtDownloader-linux-x64.tar.gz': 'yt-downloader/releases/latest/download/YtDownloader-rust-linux-x64.tar.gz',
+  'YtDownloader-windows.exe': 'yt-downloader/releases/latest/download/YtDownloader.exe',
+  'YtDownloader-macos-arm64.zip': 'yt-downloader/releases/latest/download/YtDownloader-macOS.zip',
+  'YtDownloader-linux-x64.tar.gz': 'yt-downloader/releases/latest/download/YtDownloader-Linux.tar.gz',
 };
 
 let stamp = '';         // this version of the site, for its pages' scripts and stylesheets (see the end of fetch)
