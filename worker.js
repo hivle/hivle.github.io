@@ -11,6 +11,7 @@
 // a player company beside a game, at /api/play (see play below).
 import { DurableObject } from 'cloudflare:workers';
 import { NAMES, ROOMS, GAME_NAMES, isCharacterName, speak, coach } from './characters.js';
+import { retry } from './retry.js';
 export { Lounge } from './lounge.js';
 
 const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD', backrooms: 'BACKROOMS' };
@@ -65,8 +66,8 @@ export default {
         const missing = await env.ASSETS.fetch(new Request(new URL('/404.html', url), request));
         return new Response(missing.body, { status: 404, headers: missing.headers });
       }
-      const file = await fetch(RELEASES + DOWNLOADS[name], { redirect: 'follow' });
-      if (!file.ok) return new Response('This download is not available just now.', { status: 502 });
+      const file = await retry(() => fetch(RELEASES + DOWNLOADS[name], { redirect: 'follow' }));
+      if (!file || !file.ok) return new Response('This download is not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
       const headers = new Headers({
         'Content-Type': file.headers.get('Content-Type') || 'application/octet-stream',
         'Content-Disposition': `attachment; filename="${name}"`,
@@ -119,8 +120,8 @@ export default {
 // its latest release and nothing else ("36"). Read from the release that the
 // downloads above come from, so the two always match.
 async function ytDownloaderVersion() {
-  const latest = await fetch(RELEASES + 'yt-downloader/releases/latest', { redirect: 'manual' });
-  const number = /\/releases\/tag\/rust-preview-(\d+)$/.exec(latest.headers.get('Location') || '');
+  const numberOf = (answer) => /\/releases\/tag\/rust-preview-(\d+)$/.exec(answer && answer.headers.get('Location') || '');
+  const number = numberOf(await retry(() => fetch(RELEASES + 'yt-downloader/releases/latest', { redirect: 'manual' }), numberOf));
   if (!number) return new Response('Not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
   return new Response(number[1] + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
 }

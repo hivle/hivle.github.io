@@ -17,6 +17,7 @@ serves the files as they are.
 - `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
   every deploy (`?v=...`), so nobody is left with an old copy.
+- `retry.js`: asks GitHub again when a download fails for a moment.
 - `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
 - `yt-downloader/`: the public download page of YT Downloader. The app asks
   `/download/yt-downloader-version.txt` (see `worker.js`) for the newest version, gets its updates from

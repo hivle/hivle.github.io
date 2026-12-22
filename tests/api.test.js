@@ -5,7 +5,7 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
 (async () => {
   // ---- pages and what is kept private
   for (const path of ['/', '/tv/', '/lock/', '/script.js', '/games.js', '/game-chat.js', '/radio.js', '/lock.js', '/tv/set.js', '/tv/chat.js', '/style.css']) check((await fetch(BASE + path)).status === 200, 'served: ' + path);
-  for (const path of ['/worker.js', '/lounge.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore'])
+  for (const path of ['/worker.js', '/lounge.js', '/retry.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore'])
     check((await fetch(BASE + path)).status === 404, 'not served: ' + path);
   const missing = await fetch(BASE + '/no-such-page');
   check(missing.status === 404 && /html/.test(missing.headers.get('content-type') || ''), 'a missing page: the 404 page');
