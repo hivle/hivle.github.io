@@ -17,6 +17,7 @@ nothing is spent and no key is needed. YouTube is replaced by a stand-in player 
 | `chat-night.test.js` | AIs talking with nobody there; what's on is forgotten when the last visitor leaves |
 | `game-chat-*.test.js` | the chat beside a game: watching, order of lines, keys reaching the game |
 | `rests.test.js` | nothing works for nobody: slideshow pictures, a kept game, the TV's sound engine |
+| `game-missing.test.js` | a game that isn't there says so, and never opens the site inside the game window |
 | `game-scroll.test.js` | with a game open, the mouse wheel never moves the page behind it |
 | `tabs.test.js` | switching tabs: the Matrix-character animation |
 | `tv.test.js` | the TV: switching on, channels, handover between videos, no pause button |
