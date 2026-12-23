@@ -1117,6 +1117,10 @@ dialog {
 /* The player isn't opened "modal" (that would switch off the radio and TV
    too), so it is centred and given its dark backdrop here. */
 dialog[open] { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 20; }
+/* While a game is open the page behind it stays put: scrolling over a game
+   would otherwise move the page. (The gutter keeps the page from jumping
+   sideways when its scrollbar goes.) */
+html:has(#player[open]) { overflow: hidden; scrollbar-gutter: stable; }
 dialog[open]::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.9); }
 .player-main {
   position: relative;
