@@ -15,7 +15,9 @@ serves the files as they are.
   - `tv/chat.js`: the chat of the channel the TV is on.
   - `lock.js`: the enter screen and the password lock.
 - `winplayer/`: the public download page of the music player WinPlayer. The app asks
-  `/download/winplayer-version.txt` (see `worker.js`) once a day whether it is out of date, and links here.
+  `/download/winplayer-version.txt` (see `worker.js`) once a day whether it is out of date, and links here. On
+  Windows and Linux it also updates itself from `/download/`: `winplayer-version.js` tells it each
+  file's address, SHA-256 and size, from the release's own `version.txt`.
 - `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets by what is in
   them (`?v=...`), so browsers can keep them for a year and still never use an old copy. A new `.js` or

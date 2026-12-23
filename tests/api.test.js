@@ -5,7 +5,7 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
 (async () => {
   // ---- pages and what is kept private
   for (const path of ['/', '/tv/', '/lock/', '/winplayer/', '/script.js', '/games.js', '/game-chat.js', '/radio.js', '/lock.js', '/tv/set.js', '/tv/chat.js', '/style.css']) check((await fetch(BASE + path)).status === 200, 'served: ' + path);
-  for (const path of ['/worker.js', '/lounge.js', '/retry.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore', '/_headers'])
+  for (const path of ['/worker.js', '/lounge.js', '/retry.js', '/winplayer-version.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore', '/_headers'])
     check((await fetch(BASE + path)).status === 404, 'not served: ' + path);
   const missing = await fetch(BASE + '/no-such-page');
   check(missing.status === 404 && /html/.test(missing.headers.get('content-type') || ''), 'a missing page: the 404 page');
@@ -24,6 +24,8 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
   // (the number itself comes from GitHub: without a connection, a plain 502)
   const player = await (await fetch(BASE + '/winplayer/')).text();
   check(/\/download\/WinPlayer\.exe/.test(player) && !/github|hivle/i.test(player), '/winplayer/: no GitHub address');
+  const newest = await fetch(BASE + '/download/winplayer-version.txt'), told = await newest.text();
+  check(newest.status === 200 ? /^version=\d+(\.\d+)+\nurl=\S+\/winplayer\/\n/.test(told) && !/github|hivle|\.file=/i.test(told) : newest.status === 502 && newest.headers.get('cache-control') === 'no-store', 'WinPlayer\'s newest version: with no GitHub address, or not available', { status: newest.status, told });
   const version = await fetch(BASE + '/download/yt-downloader-version.txt'), number = await version.text();
   check(version.status === 200 ? /^\d+\n$/.test(number) : version.status === 502 && version.headers.get('cache-control') === 'no-store', 'YT Downloader\'s newest version: a number, or not available', { status: version.status, number });
   // (every page's own files carry a version, so a browser never keeps an old copy: see the Worker)

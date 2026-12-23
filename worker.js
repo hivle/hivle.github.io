@@ -12,6 +12,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NAMES, ROOMS, GAME_NAMES, isCharacterName, speak, coach } from './characters.js';
 import { retry } from './retry.js';
+import { versionFile } from './winplayer-version.js';
 export { Lounge } from './lounge.js';
 
 const GAMES = { chess: 'CHESS', 'plane-war': 'PLANE_WAR', hurdle: 'HURDLE', 'flappy-bird': 'FLAPPY_BIRD', backrooms: 'BACKROOMS' };
@@ -24,6 +25,7 @@ const DOWNLOADS = {
   'WinPlayer.exe': 'music_player/releases/latest/download/WinPlayer.exe',
   'WinPlayer-macos.zip': 'music_player/releases/latest/download/WinPlayer-macos.zip',
   'WinPlayer-linux-x86_64.tar.gz': 'music_player/releases/latest/download/WinPlayer-linux-x86_64.tar.gz',
+  'WinPlayer-linux-x86_64.AppImage': 'music_player/releases/latest/download/WinPlayer-linux-x86_64.AppImage',
   'YtDownloader-windows.exe': 'yt-downloader/releases/latest/download/YtDownloader.exe',
   'YtDownloader-macos-arm64.zip': 'yt-downloader/releases/latest/download/YtDownloader-macOS.zip',
   'YtDownloader-linux-x64.tar.gz': 'yt-downloader/releases/latest/download/YtDownloader-Linux.tar.gz',
@@ -154,13 +156,14 @@ async function ytDownloaderVersion() {
 }
 
 // What WinPlayer asks once a day: its newest version (the version.txt of its
-// latest release, so it always matches the downloads above) and the page its
-// "Download" link opens.
+// latest release, so it always matches the downloads above), the page its
+// "Download" link opens, and for each package it can install by itself where
+// it is, its SHA-256 and its size (winplayer-version.js).
 async function winplayerVersion(url) {
   const file = await retry(() => fetch(RELEASES + 'music_player/releases/latest/download/version.txt', { redirect: 'follow', signal: AbortSignal.timeout(2500) }));   // (the app waits 5 s at most: a stalled try is given up in time for another)
-  const version = file && file.ok && /^version=(\d+(?:\.\d+){1,3})\s*$/m.exec((await file.text()).slice(0, 4096));
-  if (!version) return new Response('Not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
-  return new Response(`version=${version[1]}\nurl=${url.origin}/winplayer/\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+  const answer = file && file.ok && versionFile(await file.text(), url.origin, DOWNLOADS);
+  if (!answer) return new Response('Not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  return new Response(answer, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
 }
 
 // ---- Beside a game: one of the AIs remarks on how it's going, or answers
