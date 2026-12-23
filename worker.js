@@ -157,7 +157,7 @@ async function ytDownloaderVersion() {
 // latest release, so it always matches the downloads above) and the page its
 // "Download" link opens.
 async function winplayerVersion(url) {
-  const file = await retry(() => fetch(RELEASES + 'music_player/releases/latest/download/version.txt', { redirect: 'follow' }));
+  const file = await retry(() => fetch(RELEASES + 'music_player/releases/latest/download/version.txt', { redirect: 'follow', signal: AbortSignal.timeout(2500) }));   // (the app waits 5 s at most: a stalled try is given up in time for another)
   const version = file && file.ok && /^version=(\d+(?:\.\d+){1,3})\s*$/m.exec((await file.text()).slice(0, 4096));
   if (!version) return new Response('Not available just now.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
   return new Response(`version=${version[1]}\nurl=${url.origin}/winplayer/\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
