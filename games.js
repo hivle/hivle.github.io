@@ -78,7 +78,14 @@
     // Ask the server for the game's page again before showing it, so a game
     // that was updated a moment ago isn't shown from the browser's old copy.
     var open = function () { if (frame.isConnected) { frame.src = url; watchSound(frame); } };
-    fetch(url, { cache: 'reload' }).then(open, open);
+    // A game that isn't there says so here: the site's own "not found" page
+    // would open the whole site again inside the game window.
+    fetch(url, { cache: 'reload' }).then(function (answer) {
+      if (answer.status !== 404) return open();
+      if (!frame.isConnected) return;
+      frame.remove();
+      note.textContent = 'This game isn\u2019t at this address (404).';
+    }, open);
     return frame;
   }
 
