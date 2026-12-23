@@ -786,22 +786,24 @@
   // Safari gets the colours only.
   var tube = 'contrast(1.2) saturate(1.3) brightness(1.08)';
   var safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-  try {
-    var map = document.createElement('canvas');
-    map.width = 320;
-    map.height = 240;
-    var ink = map.getContext('2d'), dots = ink.createImageData(320, 240);
-    for (var y = 0; y < 240; y++) for (var x = 0; x < 320; x++) {
-      var nx = (x + 0.5) / 160 - 1, ny = (y + 0.5) / 120 - 1, far = nx * nx + ny * ny, at = (y * 320 + x) * 4;
-      dots.data[at] = 127.5 + 127.5 * nx * far / 2;
-      dots.data[at + 1] = 127.5 + 127.5 * ny * far * 0.75 / 2;
-      dots.data[at + 2] = 0;
-      dots.data[at + 3] = 255;
-    }
-    ink.putImageData(dots, 0, 0);
-    document.getElementById('tv-map').setAttribute('href', map.toDataURL());
-    if (!safari) snow.style.filter = 'url(#tv-barrel)';
-  } catch (e) {}
+  function bend() {          // (made as the set is switched on: see power())
+    try {
+      var map = document.createElement('canvas');
+      map.width = 320;
+      map.height = 240;
+      var ink = map.getContext('2d'), dots = ink.createImageData(320, 240);
+      for (var y = 0; y < 240; y++) for (var x = 0; x < 320; x++) {
+        var nx = (x + 0.5) / 160 - 1, ny = (y + 0.5) / 120 - 1, far = nx * nx + ny * ny, at = (y * 320 + x) * 4;
+        dots.data[at] = 127.5 + 127.5 * nx * far / 2;
+        dots.data[at + 1] = 127.5 + 127.5 * ny * far * 0.75 / 2;
+        dots.data[at + 2] = 0;
+        dots.data[at + 3] = 255;
+      }
+      ink.putImageData(dots, 0, 0);
+      document.getElementById('tv-map').setAttribute('href', map.toDataURL());
+      if (!safari) snow.style.filter = 'url(#tv-barrel)';
+    } catch (e) {}
+  }
   picture.style.setProperty('--crt', tube);
   // The scan lines and the red, green and blue stripes over the picture
   // (see .tv-glass::after) are sized in whole pixels of the screen. Sized
@@ -838,13 +840,30 @@
       if (!audio) audio = new Context();
       if (audio.state === 'suspended') audio.resume();
     } catch (e) { return null; }
+    if (!on) restSoon();
     return audio;
+  }
+  // With the set off and every sound over, the sound engine rests. (Later
+  // than any sound already under way could end: the rest of one cut short
+  // here would be heard at the next switch-on.)
+  var restTimer = 0;
+  function restSoon() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(function () { if (!on && audio) audio.suspend(); }, 8000);
   }
   function noise(seconds) {
     var buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate), data = buffer.getChannelData(0);
     for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     var source = audio.createBufferSource();
     source.buffer = buffer;
+    return source;
+  }
+  var longNoise = null;      // six seconds of hiss, made once (long enough that the ear can't pick out the loop)
+  function hissing() {
+    if (!longNoise) longNoise = noise(6).buffer;
+    var source = audio.createBufferSource();
+    source.buffer = longNoise;
+    source.loop = true;
     return source;
   }
   function tone(type, from, to, seconds, loud, at) {    // one fading note that slides from one pitch to another (at: seconds from now)
@@ -861,7 +880,7 @@
   }
   function swell(seconds, loud) {                   // a soft hiss that comes and goes (poor reception)
     if (!sound() || !volume || !(loud > 0)) return;
-    var now = audio.currentTime, burst = noise(seconds + 0.05), soften = audio.createBiquadFilter(), gain = audio.createGain();
+    var now = audio.currentTime, burst = hissing(), soften = audio.createBiquadFilter(), gain = audio.createGain();
     soften.type = 'lowpass';
     soften.frequency.value = 4500;
     // (up quickly, held level, and away at the end: a steady hiss, not one that wavers)
@@ -873,7 +892,8 @@
     burst.connect(soften);
     soften.connect(gain);
     gain.connect(audio.destination);
-    burst.start(now);
+    burst.start(now, Math.random() * 5);
+    burst.stop(now + seconds + 0.05);
   }
   // a short burst of noise, at seconds from now, shaped by a filter: a click, a knock, a tick
   function burst(at, seconds, type, pitch, loud) {
@@ -1074,8 +1094,7 @@
     if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; }
     if (!yes || !sound()) return;
     try {
-      hiss = noise(6);                 // (long enough that the ear can't pick out the loop)
-      hiss.loop = true;
+      hiss = hissing();
       var soften = audio.createBiquadFilter();
       soften.type = 'lowpass';
       soften.frequency.value = 5000;
@@ -1087,7 +1106,7 @@
       hiss.connect(soften);
       soften.connect(hissGain);
       hissGain.connect(audio.destination);
-      hiss.start();
+      hiss.start(0, Math.random() * 5);
     } catch (e) { hiss = null; }
   }
 
@@ -1173,17 +1192,24 @@
     }
     return at;
   }
+  var plans = [];            // each channel's turns, worked out once (the lengths never change)
+  function planOf(c) {
+    if (!plans[c]) {
+      var turns = CHANNELS[c][1].map(turnOf);
+      plans[c] = { turns: turns, total: turns.reduce(function (a, b) { return a + b; }, 0) };
+    }
+    return plans[c];
+  }
   // What is on a channel (this one unless another is given), now or at the
   // moment given: { i: video in the list, t: seconds in }
   function onNow(c, when) {
     if (c === undefined) c = channel;
-    var links = CHANNELS[c][1], total = 0, k;
-    for (k = 0; k < links.length; k++) total += turnOf(links[k]);
+    var turns = planOf(c).turns, total = planOf(c).total, k;
     if (!(total > 0)) return { i: 0, t: 0 };       // (nothing listed: a live stream, say)
     var t = (((when === undefined ? clock() : when) - EPOCH) / 1000) % total;
     if (t < 0) t += total;
-    for (k = 0; k < links.length; k++) {
-      var length = turnOf(links[k]);
+    for (k = 0; k < turns.length; k++) {
+      var length = turns[k];
       if (t < length) break;
       t -= length;
     }
@@ -1242,8 +1268,14 @@
   // through the snow, which thins out over it. (Not for a wait of under a third of a second,
   // nor while the set is still warming up, nor on the empty channel, which
   // has snow of its own.)
-  var tuningSince = 0;
-  setInterval(function () {
+  var tuningSince = 0, tuneTick = 0;
+  function watchTuning() { if (!tuneTick) tuneTick = setInterval(tuneCheck, 50); }   // (only while the set is on)
+  function tuneCheck() {
+    if (!on && !box.classList.contains('tuning')) {
+      clearInterval(tuneTick);
+      tuneTick = tuningSince = 0;
+      return;
+    }
     var waiting = on && box.classList.contains('lit') && !box.classList.contains('snow') && !!onAir &&
       !onAir.classList.contains('live') && !document.hidden;
     if (waiting) {
@@ -1288,7 +1320,7 @@
         if (!box.classList.contains('glitch')) grain(false);   // (the bar still rolling keeps its snow moving: see glitch)
       }
     }, TUNE_IN + 100);
-  }, 50);
+  }
   var TUNE_IN = 1400, tunedTimer = null;
   // (snow is still wanted while a channel tunes in, or its snow clears)
   function snowy() { return ['snow', 'tuning', 'tuned'].some(function (c) { return box.classList.contains(c); }); }
@@ -1357,7 +1389,7 @@
     cancelAnimationFrame(snowFrame);
     snowFrame = 0;
     if (!yes) return;
-    if (!film) makeFilm();
+    if (!film) { makeFilm(); bend(); }
     lastSnow = 0;
     (function draw(time) {
       snowFrame = requestAnimationFrame(draw);
@@ -2499,6 +2531,11 @@
       // the other channels: straight away if this one was going already, otherwise once it has got going
       arrangeAhead(undefined, going || waiting ? 300 : 2500);
       strays();
+      watchTuning();
+      // What the snow and the zigzags are drawn with takes a moment to make:
+      // done once the set has glided into place, with the glass still dark.
+      setTimeout(function () { if (on && !film) { makeFilm(); bend(); } }, 750);
+      setTimeout(function () { if (on && !zigzags && !calm && !safari) makeZigzags(); }, 850);
       return;
     }
     clearTimeout(strayTimer);
@@ -2509,7 +2546,7 @@
     // that hadn't lit yet stays dark)
     box.style.setProperty('--off-from', box.classList.contains('lit') ? getComputedStyle(picture).opacity : '0');
     if (!quiet) powerSound(false);
-    else whineStop();                   // (put away without a sound: the whistle goes too)
+    else { whineStop(); restSoon(); }   // (put away without a sound: the whistle goes too)
     show();
     box.classList.remove('lit');
     box.classList.add('closing');

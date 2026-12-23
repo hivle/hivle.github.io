@@ -15,7 +15,6 @@ window.gameChat = function (dialog, stage, wide, showGuide, helpButton) {
   // this browser. On a phone the chat opens over the game (the Chat button,
   // which lights up when something new is said).
   var TALK_GAMES = ['chess', 'plane-war', 'hurdle', 'flappy-bird'];
-  var talkBox = document.getElementById('player-talk');
   var talkLog = document.getElementById('talk-log');
   var talkWho = document.getElementById('talk-who');
   var talkNote = document.getElementById('talk-note');

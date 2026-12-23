@@ -105,8 +105,9 @@ var leftDock = (function () {
   resize();
   window.addEventListener('resize', resize);
   setInterval(function () {
-    var player = document.getElementById('player');
+    var player = document.getElementById('player'), root = document.documentElement.classList;
     if (document.hidden || (player && player.open)) return;
+    if (root.contains('tv-in') && !root.contains('tv-leaving')) return;   // (the big TV covers it)
     draw();
   }, 60);
 })();
@@ -438,7 +439,14 @@ var leftDock = (function () {
     }
     function start() {
       if (timer) return;
-      timer = setInterval(function () { show((current + 1) % slides.length); }, reduce ? 3000 : 1500);
+      // (the pictures after the first are only fetched now: data-src in index.html)
+      slides.forEach(function (slide) {
+        if (slide.dataset.src) { slide.src = slide.dataset.src; slide.removeAttribute('data-src'); }
+      });
+      timer = setInterval(function () {
+        var next = (current + 1) % slides.length;
+        if (slides[next].complete) show(next);     // (still on its way: the one showing stays)
+      }, reduce ? 3000 : 1500);
     }
     function stop() {
       clearInterval(timer);

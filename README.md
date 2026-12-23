@@ -15,8 +15,9 @@ serves the files as they are.
   - `tv/chat.js`: the chat of the channel the TV is on.
   - `lock.js`: the enter screen and the password lock.
 - `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
-  and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
-  every deploy (`?v=...`), so nobody is left with an old copy.
+  and the visitor count. The Worker also numbers the pages' scripts and stylesheets by what is in
+  them (`?v=...`), so browsers can keep them for a year and still never use an old copy. A new `.js` or
+  `.css` file goes in `FILES` in `worker.js` and `run_worker_first` in `wrangler.jsonc`.
 - `retry.js`: asks GitHub again when a download fails for a moment.
 - `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
 - `yt-downloader/`: the public download page of YT Downloader. The app asks

@@ -5,7 +5,7 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
 (async () => {
   // ---- pages and what is kept private
   for (const path of ['/', '/tv/', '/lock/', '/script.js', '/games.js', '/game-chat.js', '/radio.js', '/lock.js', '/tv/set.js', '/tv/chat.js', '/style.css']) check((await fetch(BASE + path)).status === 200, 'served: ' + path);
-  for (const path of ['/worker.js', '/lounge.js', '/retry.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore'])
+  for (const path of ['/worker.js', '/lounge.js', '/retry.js', '/characters.js', '/wrangler.jsonc', '/package.json', '/tests/run.js', '/tests/lib/stub-api.js', '/.dev.vars', '/.gitignore', '/_headers'])
     check((await fetch(BASE + path)).status === 404, 'not served: ' + path);
   const missing = await fetch(BASE + '/no-such-page');
   check(missing.status === 404 && /html/.test(missing.headers.get('content-type') || ''), 'a missing page: the 404 page');
@@ -29,7 +29,10 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
     const html = await (await fetch(BASE + path)).text();
     const own = [...html.matchAll(/(?:src|href)="((?:\.\.\/|\/)?[\w\/.-]+\.(?:js|css))(\?v=[\w.-]+)?"/g)];
     check(own.length >= 2 && own.every((m) => m[2]), path + ': every script and stylesheet has a version', own.filter((m) => !m[2]).map((m) => m[1]));
-    check(new Set(own.map((m) => m[2])).size === 1, path + ': one version for all of them', [...new Set(own.map((m) => m[2]))]);
+    for (const [, file, v] of own) {
+      const kept = async (at) => /immutable/.test((await fetch(BASE + at)).headers.get('cache-control') || '');
+      check(await kept(file + v) && !(await kept(file + '?v=wrong')) && !(await kept(file)), path + ': ' + file + ' is kept by the browser, under its own number only', v);
+    }
   }
 
   // ---- the visitor count

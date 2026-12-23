@@ -108,7 +108,7 @@ function report(ok, text) { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL
   // tab back quickly
   await pg.click('#tab-tools'); await pg.waitForTimeout(80); await pg.click('#tab-games'); await pg.waitForTimeout(900);
   await pg.waitForTimeout(1000);
-  report(await pg.evaluate(() => document.querySelectorAll('.card.breaking, .card.forming, .letters').length === 0 && getComputedStyle(document.getElementById('games')).display === 'block' && [...document.querySelectorAll('#games h3')].map(h => h.textContent).join('|') === 'Chess|Plane War|Flappy Bird|Hurdle|Room Tone'), 'tab picked back at once: games shown, words right');
+  report(await pg.evaluate(() => document.querySelectorAll('.card.breaking, .card.forming, .letters').length === 0 && getComputedStyle(document.getElementById('games')).display === 'block' && [...document.querySelectorAll('#games h3')].map(h => h.textContent).join('|') === 'Chess|Plane War|Flappy Bird|Hurdle|Room Tone|STAT'), 'tab picked back at once: games shown, words right');
   report(pg.errors.length === 0, 'edge cases: no errors ' + pg.errors.join(' / '));
   await M.ctx.close();
   }

@@ -27,7 +27,23 @@ const DOWNLOADS = {
   'YtDownloader-linux-x64.tar.gz': 'yt-downloader/releases/latest/download/YtDownloader-Linux.tar.gz',
 };
 
-let stamp = '';         // this version of the site, for its pages' scripts and stylesheets (see the end of fetch)
+// The pages' own scripts and stylesheets, each numbered by what is in it
+// (?v=..., from the ETag Cloudflare gives a file: a new one only when the file
+// changes). So browsers may keep them for a year without asking again. (A new
+// file goes here and in run_worker_first in wrangler.jsonc; one left out
+// still works, but is asked about on every visit.)
+const FILES = ['/style.css', '/script.js', '/games.js', '/game-chat.js', '/radio.js', '/lock.js', '/tv/tv.css', '/tv/set.js', '/tv/chat.js'];
+const markOf = (response) => (response.headers.get('ETag') || '').replace(/^W\//, '').replace(/[^\w]/g, '').slice(0, 10);
+let marks = null;       // (once found; never kept while still being looked up: a look-up ends with the visit that began it)
+async function marksOf(env, url) {
+  const all = {};
+  await Promise.all(FILES.map(async (file) => {
+    const mark = markOf(await env.ASSETS.fetch(new Request(new URL(file, url), { method: 'HEAD' })));
+    if (mark) all[file] = mark;
+  }));
+  return all;
+}
+let stamp = '';         // this version of the site: for a file whose own number isn't known
 
 export default {
   async fetch(request, env) {
@@ -41,7 +57,6 @@ export default {
       if (request.method !== 'GET' && request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
       const counter = env.COUNTER.get(env.COUNTER.idFromName('visitors'));
       const value = request.method === 'POST' ? await counter.hit(request.headers.get('CF-Connecting-IP') || '') : await counter.read();
-      if (value === null) return Response.json({ error: 'not ready' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       return Response.json({ value }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
@@ -92,19 +107,28 @@ export default {
     // The site's own files. On a page, the download buttons are pointed at
     // this site's own /download/ addresses (the page itself still has the
     // releases' own, for wherever else it is served).
-    // And each page's own scripts and stylesheets are given the number of
-    // this version of the site (?v=...), a new one with every deploy, so a
-    // browser never goes on using a copy it kept from before. (The numbers
-    // written in the pages themselves are only what they'd have without
-    // this Worker.)
-    const response = await env.ASSETS.fetch(request);
+    // And each page's own scripts and stylesheets are given their numbers
+    // (?v=..., see FILES), so a browser never goes on using a copy it kept
+    // from before. (The numbers written in the pages themselves are only
+    // what they'd have without this Worker.)
+    const file = /\.(?:js|css)$/.test(url.pathname);
+    const [response, known] = await Promise.all([env.ASSETS.fetch(request), file ? null : marks || marksOf(env, url).catch(() => ({}))]);
+    if (known && !marks && Object.keys(known).length === FILES.length) marks = known;
+    if (file) {
+      // (kept for a year only when asked for by the number it has now)
+      const asked = url.searchParams.get('v');
+      if (response.status !== 200 || !asked || asked !== markOf(response)) return response;
+      const kept = new Response(response.body, response);
+      kept.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return kept;
+    }
     if (!(response.headers.get('Content-Type') || '').includes('text/html')) return response;
     if (!stamp) stamp = String(env.VERSION && env.VERSION.id || '').replace(/[^\w]/g, '').slice(0, 10) || Date.now().toString(36);
     const versioned = (attribute) => ({
       element(el) {
         const at = el.getAttribute(attribute) || '';
         const own = /^(?!\/\/)(?![a-z][a-z0-9+.-]*:)([^?#]+\.(?:js|css))(?:\?[^#]*)?$/i.exec(at);   // (a file of this site's own)
-        if (own) el.setAttribute(attribute, own[1] + '?v=' + stamp);
+        if (own) el.setAttribute(attribute, own[1] + '?v=' + (known[own[1]] || stamp));
       },
     });
     return new HTMLRewriter().on('a[href^="' + RELEASES + '"]', {
@@ -242,27 +266,9 @@ async function play(request, env) {
 
 // The visitor count, in Cloudflare's own storage (a Durable Object: one copy
 // of the number, so two visitors at once can't both write the same count).
-// The first time, it starts from the count the old counting service had, so
-// the number carries on; until that is read it answers null (no counter shown).
-const OLD_COUNT = 'https://abacus.jasoncameron.dev/get/hivle-github-io/visitors';
 
 export class Counter extends DurableObject {
-  async start() {
-    let value = await this.ctx.storage.get('visits');
-    if (typeof value === 'number') return value;
-    try {
-      const old = await fetch(OLD_COUNT);
-      const data = old.ok ? await old.json() : null;
-      if (!data || typeof data.value !== 'number') return null;
-      // (another request may have started it meanwhile)
-      value = await this.ctx.storage.get('visits');
-      if (typeof value === 'number') return value;
-      await this.ctx.storage.put('visits', data.value);
-      return data.value;
-    } catch (e) {
-      return null;
-    }
-  }
+  async start() { return (await this.ctx.storage.get('visits')) || 0; }
   async read() {
     return this.start();
   }
@@ -271,7 +277,6 @@ export class Counter extends DurableObject {
   // turned back into it, and all of them are dropped when the day is over.)
   async hit(address) {
     const value = await this.start();
-    if (value === null) return null;
     if (address) {
       const day = new Date().toISOString().slice(0, 10);
       let today = await this.ctx.storage.get('today');
@@ -456,6 +461,18 @@ export class ChatRoom extends DurableObject {
     let word;
     try { word = JSON.parse(data); } catch (e) { return; }
     if (word && word.type === 'now') return this.showing(ws, word);
+    // (its tab put out of sight for a while, or looked at again: then one of the AIs may speak up soon)
+    if (word && word.type === 'away') {
+      const mine = ws.deserializeAttachment() || { last: 0, recent: [], said: '' };
+      const was = !!mine.away;
+      mine.away = word.away === true;
+      ws.serializeAttachment(mine);
+      if (was && !mine.away && this.env.ANTHROPIC_API_KEY) {
+        const alarm = await this.ctx.storage.getAlarm(), soon = Date.now() + 20000 + Math.random() * 25000;
+        if (!alarm || alarm > soon) await this.ctx.storage.setAlarm(soon);
+      }
+      return;
+    }
     if (!word || word.type !== 'say') return;
     const refuse = (why, wait) => ws.send(JSON.stringify({ type: 'refused', why, wait }));   // wait: ms till they may send again
 
@@ -642,6 +659,8 @@ export class ChatRoom extends DurableObject {
     if (!this.env.ANTHROPIC_API_KEY || !this.people()) return;   // (no one: it waits for the next to join)
     try {
       await this.tellLounge();          // (still here: keeps the AIs wandering, and this room's count fresh)
+      // (only tabs nobody has looked at for a while, see tv/chat.js: nothing is said to them)
+      if (this.ctx.getWebSockets().every((ws) => (ws.deserializeAttachment() || {}).away)) return;
       const log = (await this.ctx.storage.get('log')) || [];
       const last = log[log.length - 1];
       const visitor = [...log].reverse().find((m) => !m.bot);
