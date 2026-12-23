@@ -110,7 +110,7 @@
     clearInterval(slider);
     slider = null;
     if (open && !still && tooLong()) {
-      slider = setInterval(function () { slide++; draw(); }, 60);
+      slider = setInterval(function () { if (document.hidden || !open) return; slide++; draw(); }, 60);
     }
     draw();
   }
@@ -201,7 +201,7 @@
   function eqOn(yes) {
     clearInterval(eqTimer);
     eqTimer = null;
-    if (yes && !still) eqTimer = setInterval(function () { if (!document.hidden) dance(); }, 80);
+    if (yes && !still) eqTimer = setInterval(function () { if (!document.hidden && open) dance(); }, 80);
   }
 
   function start() {

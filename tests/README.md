@@ -12,9 +12,11 @@ nothing is spent and no key is needed. YouTube is replaced by a stand-in player 
 | `unit.test.mjs` | the AIs' days, sleep hours and prompts; the code's own small rules |
 | `api.test.js` | pages and files are served, version numbers, visitor count, game chat limits |
 | `chat.test.js` | the TV chat: joining, talking, limits, an AI answering |
+| `chat-away.test.js` | a TV tab forgotten in the background isn't talked to |
 | `chat-idle.test.js` | an AI speaking up when the room has gone quiet |
 | `chat-night.test.js` | AIs talking with nobody there; what's on is forgotten when the last visitor leaves |
 | `game-chat-*.test.js` | the chat beside a game: watching, order of lines, keys reaching the game |
+| `rests.test.js` | nothing works for nobody: slideshow pictures, a kept game, the TV's sound engine |
 | `tabs.test.js` | switching tabs: the Matrix-character animation |
 | `tv.test.js` | the TV: switching on, channels, handover between videos, no pause button |
 | `tv-flip-back.test.js` | flipping away and back while a channel locks in |

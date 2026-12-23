@@ -1,0 +1,5 @@
+# Screenshots and icons: used again for an hour without asking. (Not longer:
+# this counts for a missing picture's 404 too. To replace a picture, give it a
+# new file name, so it shows at once.)
+/assets/*
+  Cache-Control: public, max-age=3600

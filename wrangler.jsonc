@@ -16,7 +16,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
-      "/", "/index.html", "/tv", "/tv/", "/tv/index.html", "/lock", "/lock/", "/lock/index.html", "/download/*", "/api/*",
+      "/", "/index.html", "/tv", "/tv/*", "/style.css", "/script.js", "/games.js", "/game-chat.js", "/radio.js", "/lock.js", "/lock", "/lock/", "/lock/index.html", "/download/*", "/api/*",
       "/chess", "/chess/*", "/Chess", "/Chess/*",
       "/plane-war", "/plane-war/*",
       "/hurdle", "/hurdle/*",
@@ -26,7 +26,7 @@
   },
   // The visitor count, the TV's chat rooms and where the TV's AIs are
   // (Counter and ChatRoom in worker.js, Lounge in lounge.js)
-  // (which version of the site this is: its pages' scripts and stylesheets are numbered by it)
+  // (which version of the site this is: for numbering a page's script or stylesheet that has no number of its own)
   "version_metadata": { "binding": "VERSION" },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "ChatRoom" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }],

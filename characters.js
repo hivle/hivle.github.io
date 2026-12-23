@@ -308,7 +308,8 @@ async function written(env, system, content, effort) {
       output_config: { effort: effort || 'low' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system,
+      // (the instructions are the same every time: kept ready by the API for a few minutes, so they cost far less when asked again)
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content }],
     });
   } catch (e) {

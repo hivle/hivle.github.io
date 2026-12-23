@@ -17,9 +17,14 @@ serves the files as they are.
 - `winplayer/`: the public download page of the music player WinPlayer. The app asks
   `/download/winplayer-version.txt` (see `worker.js`) once a day whether it is out of date, and links here.
 - `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
-  and the visitor count. The Worker also numbers the pages' scripts and stylesheets afresh with
-  every deploy (`?v=...`), so nobody is left with an old copy.
+  and the visitor count. The Worker also numbers the pages' scripts and stylesheets by what is in
+  them (`?v=...`), so browsers can keep them for a year and still never use an old copy. A new `.js` or
+  `.css` file goes in `FILES` in `worker.js` and `run_worker_first` in `wrangler.jsonc`.
+- `retry.js`: asks GitHub again when a download fails for a moment.
 - `tests/`: the tests. `node tests/run.js` runs them all (see `tests/README.md`).
+- `yt-downloader/`: the public download page of YT Downloader. The app asks
+  `/download/yt-downloader-version.txt` (see `worker.js`) for the newest version, gets its updates from
+  `/download/`, and links here.
 - `stat/`: the game STAT, already built (its source is not in this repo); replace the whole folder to
   update it.
 - `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from

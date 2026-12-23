@@ -2,6 +2,7 @@
 // directly: no site or browser needed.
 import { createRequire } from 'module';
 import { NAMES, CAST, LIKES, ROOMS, LIFE, GAME_LIKES, GAME_NAMES, asleep, dayOf, songOf, isCharacterName } from '../characters.js';
+import { retry } from '../retry.js';
 import fs from 'fs';
 const require = createRequire(import.meta.url);
 const { check, done } = require('./lib/common');
@@ -52,4 +53,14 @@ check(isCharacterName('gus') && isCharacterName('DIAL TONE') && !isCharacterName
 const page = ['script.js', 'games.js', 'game-chat.js', 'radio.js', 'lock.js', 'tv/set.js', 'tv/chat.js'].filter((f) => fs.existsSync(new URL('../' + f, import.meta.url))).map((f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
 for (const r of Object.values(ROOMS)) check(page.includes("'" + r.name.split(',')[0]) || page.includes('"' + r.name.split(',')[0]), `channel "${r.name}" is on the TV too`);
 check(Object.keys(CAST).length === 6, 'six of them');
+// a download asked for again when GitHub fails for a moment (retry.js)
+{
+  const asked = async (answers) => { let n = 0; const got = await retry(async () => { const a = answers[Math.min(n++, answers.length - 1)]; if (a === 'throws') throw new Error('no connection'); return new Response('x', { status: a }); }, undefined, [1, 1]); return [got && got.status, n].join(' after '); };
+  check(await asked([200]) === '200 after 1', 'retry: a good answer is asked for once');
+  check(await asked([502, 200]) === '200 after 2', 'retry: one failure, then good');
+  check(await asked(['throws', 503, 200]) === '200 after 3', 'retry: no answer, a failure, then good');
+  check(await asked([502]) === '502 after 3', 'retry: gives up after three');
+  check(await asked(['throws']) === ' after 3', 'retry: nothing at all, no error thrown');
+}
+
 done();

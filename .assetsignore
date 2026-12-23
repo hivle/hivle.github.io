@@ -13,6 +13,7 @@ package.json
 package-lock.json
 characters.js
 lounge.js
+retry.js
 .dev.vars
 .gitignore
 tests

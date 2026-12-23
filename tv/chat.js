@@ -156,6 +156,17 @@
     if (socket) { socket.onclose = null; socket.close(); socket = null; }
     watching.textContent = '';
   }
+  // A tab left in the background for 20 minutes says so, and the AIs stop
+  // talking to it until it is looked at again (see alarm in worker.js).
+  var away = false, awayTimer = null;
+  function tellAway() { if (socket && socket.readyState === 1) socket.send(JSON.stringify({ type: 'away', away: away })); }
+  function lookedAway() {
+    clearTimeout(awayTimer);
+    if (document.hidden) awayTimer = setTimeout(function () { away = true; tellAway(); }, 1200000);
+    else if (away) { away = false; tellAway(); }
+  }
+  document.addEventListener('visibilitychange', lookedAway);
+  lookedAway();
   function join(number) {
     leave();
     room = number;
@@ -174,6 +185,7 @@
         log.scrollTop = log.scrollHeight;
         toldOn = '';
         tellOn();
+        if (away) tellAway();
         clearInterval(onTimer);
         onTimer = setInterval(tellOn, 15000);
       } else if (word.type === 'message') message(word.message);

@@ -68,6 +68,8 @@
     var old = stage.querySelector('iframe');
     if (old) old.remove();
     hooked = [];
+    held = [];
+    moved = {};
     var frame = document.createElement('iframe');
     frame.dataset.game = url;
     frame.title = name || 'Game';
@@ -216,6 +218,9 @@
   function level() {
     return soundOn && dialog.open ? volume : 0;
   }
+  // A game closed but kept (paused) stops drawing: the frames it asks for
+  // wait here till it is resumed.
+  var held = [], heldId = 0, moved = {};   // (moved: the numbers they got once let go)
   var hooked = [];        // game windows whose sound we control
 
   function applySound() {
@@ -235,6 +240,16 @@
     win.__media = [];
     hooked.push(win);
     quietLeave(win);
+    var raf = win.requestAnimationFrame, caf = win.cancelAnimationFrame;
+    win.requestAnimationFrame = function (f) {
+      if (dialog.open) return raf.call(win, f);
+      held.push({ id: --heldId, win: win, raf: raf, f: f });
+      return heldId;
+    };
+    win.cancelAnimationFrame = function (id) {
+      held = held.filter(function (h) { return h.id !== id; });
+      caf.call(win, id < 0 ? moved[id] || 0 : id);
+    };
     // Web Audio: anything connected to the speakers goes through our gain instead
     var connect = win.AudioNode && win.AudioNode.prototype.connect;
     if (connect) {
@@ -347,6 +362,8 @@
       away = frame.dataset.game;
       frame.remove();                    // (the game saves once more as it goes)
       hooked = [];
+      held = [];
+      moved = {};
       markKept(false);
       dialog.close();
     }, 0);
@@ -367,6 +384,8 @@
   }
   function openPlayer() {
     if (!dialog.open) dialog.show();
+    moved = {};
+    held.splice(0).forEach(function (h) { try { moved[h.id] = h.raf.call(h.win, h.f); } catch (e) {} });
     behind(true);
     document.dispatchEvent(new Event('player-open'));      // the radio and TV step aside
   }
@@ -415,6 +434,8 @@
       if (link.href === away) away = null;
       else if (frame) frame.remove();
       hooked = [];
+      held = [];
+      moved = {};
       markKept(!!stage.querySelector('iframe') && !dialog.open);
       toast.textContent = (link.dataset.title || 'Game') + ' discarded.';
       toast.classList.add('show');

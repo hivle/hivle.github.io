@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- YT Downloader's download page, open to everyone (the home page is not):
+     the app's "Open download page" button comes here. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Downloader</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A small, simple video downloader for Windows, Mac and Linux.">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #9fe8b0; font: 16px/1.55 ui-monospace, Consolas, Menlo, monospace; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { margin: 0 0 8px; color: #00ff41; font-size: 30px; }
+  p { margin: 0 0 16px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+  .buttons a { flex: 1 1 170px; padding: 12px 14px; border: 1px solid #00a82b; border-radius: 4px; color: #00ff41; text-align: center; text-decoration: none; }
+  .buttons a:hover, .buttons a:focus-visible { background: #00ff41; color: #000; }
+  .buttons small { display: block; opacity: .75; }
+  img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border: 1px solid #0a4d1c; border-radius: 4px; }
+  h2 { margin: 32px 0 8px; color: #00ff41; font-size: 18px; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>YT Downloader</h1>
+  <p>Copy a video link, or grab it from your browser on Windows and Mac, and save it as video or audio at the quality you choose. Works with YouTube and many other sites. No installer, no ads, no account.</p>
+  <div class="buttons">
+    <a href="/download/YtDownloader-windows.exe">Windows<small>10 or 11, 12 MB</small></a>
+    <a href="/download/YtDownloader-macos-arm64.zip">Mac<small>M1 or newer, 7 MB</small></a>
+    <a href="/download/YtDownloader-linux-x64.tar.gz">Linux<small>64-bit, 9 MB</small></a>
+  </div>
+  <img src="/assets/yt-downloader-page.webp" width="440" height="500" alt="YT Downloader: a link box, Download and Grab from browser buttons, and a finished download">
+  <h2>Updating</h2>
+  <p>Close YT Downloader and put the new file in place of the old one. Your settings and downloads list stay.</p>
+  <h2>First start</h2>
+  <ul>
+    <li>The first time it opens, it downloads the tools it needs (about 100 MB). You need an internet connection for that.</li>
+    <li><b>Windows</b> may say "Windows protected your PC", because the file is not signed. Choose More info, then Run anyway.</li>
+    <li><b>Mac:</b> unpack it and drag YT Downloader into Applications. If macOS refuses to open it, go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+    <li><b>Linux:</b> unpack it and run ./yt-downloader.</li>
+  </ul>
+  <h2>Please note</h2>
+  <p>Only download videos you have the right to download.</p>
+</main>
+</body>
+</html>
