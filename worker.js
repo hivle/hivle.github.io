@@ -22,6 +22,7 @@ const DOWNLOADS = {
   'chess-windows.zip': 'chess/releases/latest/download/Chess-windows.zip',
   'chess-mac.zip': 'chess/releases/latest/download/Chess-mac.zip',
   'chess-linux.tar.gz': 'chess/releases/latest/download/Chess-linux.tar.gz',
+  'RedditArchiver.zip': 'reddit-history-manager/archive/refs/heads/main.zip',
   'WinPlayer.exe': 'music_player/releases/latest/download/WinPlayer.exe',
   'WinPlayer-macos.zip': 'music_player/releases/latest/download/WinPlayer-macos.zip',
   'WinPlayer-linux-x86_64.tar.gz': 'music_player/releases/latest/download/WinPlayer-linux-x86_64.tar.gz',

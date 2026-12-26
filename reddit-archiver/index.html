@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Reddit Archiver's own page, open to everyone (the home page is not); shown
+     in a window on the home page (data-window there). -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reddit Archiver</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Back up, edit or delete your own Reddit posts and comments. A Chrome extension.">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #9fe8b0; font: 16px/1.55 ui-monospace, Consolas, Menlo, monospace; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { margin: 0 0 8px; color: #00ff41; font-size: 30px; }
+  p { margin: 0 0 16px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+  .buttons a { flex: 1 1 170px; padding: 12px 14px; border: 1px solid #00a82b; border-radius: 4px; color: #00ff41; text-align: center; text-decoration: none; }
+  .buttons a:hover, .buttons a:focus-visible { background: #00ff41; color: #000; }
+  .buttons small { display: block; opacity: .75; }
+  img { display: block; width: 100%; height: auto; border: 1px solid #0a4d1c; border-radius: 4px; }
+  h2 { margin: 32px 0 8px; color: #00ff41; font-size: 18px; }
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+  code { color: #00ff41; }
+  /* shown in a window on the home page (script.js there) */
+  .in-window { color-scheme: dark; }
+  .in-window h1 { display: none; }
+  .in-window main { padding: 20px 18px 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reddit Archiver</h1>
+  <p>Back up your own Reddit posts and comments, with images, videos and whole threads, then edit or delete many at once. A free extension for Chrome, Edge, Brave and other browsers built on Chromium. It uses your normal Reddit login: no API key.</p>
+  <div class="buttons">
+    <a href="/download/RedditArchiver.zip">Download ZIP<small>Chrome extension, under 1 MB</small></a>
+  </div>
+  <img src="/assets/reddit-1.webp" width="640" height="640" alt="Reddit Archiver after a scan: a list of posts and comments with filters">
+  <h2>Installing</h2>
+  <ol>
+    <li>Download the ZIP and unzip it. Keep the folder: the browser runs the extension from it.</li>
+    <li>In Chrome, open <code>chrome://extensions</code>.</li>
+    <li>Turn on <b>Developer mode</b> (top right).</li>
+    <li>Click <b>Load unpacked</b> and pick the <code>extension</code> folder inside the unzipped one.</li>
+  </ol>
+  <h2>Using it</h2>
+  <ol>
+    <li>Log in on reddit.com as usual.</li>
+    <li>Click the extension's icon, then <b>Open the app</b>.</li>
+    <li>Scan, pick what you want, then back it up, edit it or delete it. Keep the app's tab open while it works.</li>
+  </ol>
+  <h2>Good to know</h2>
+  <ul>
+    <li>Backups are saved in <code>reddit-backups</code> in your Downloads folder: as a web page, a ZIP, a spreadsheet or data.</li>
+    <li>Before every edit or delete, it backs up those posts and comments by itself.</li>
+    <li>Edits and deletes on Reddit can't be undone.</li>
+    <li>It only talks to Reddit, and to Imgur and Giphy for images. Nothing is sent anywhere else.</li>
+    <li>Reddit lists only your newest 1000 or so posts and comments. For more, the app can read the data export Reddit gives you.</li>
+  </ul>
+  <h2>Updating</h2>
+  <p>Download the ZIP again, replace the old folder, and click the reload arrow on the extension's card in <code>chrome://extensions</code>.</p>
+</main>
+</body>
+</html>

@@ -22,6 +22,12 @@ const { BASE, check, done, play, randomId, asked, promptOf, sleep } = require('.
   const buttons = [...text.matchAll(/href="\/download\/([^"]+)"/g)].map((m) => m[1]);
   check(buttons.length === 3 && buttons.every((name) => home.includes('href="/download/' + name + '"')), 'its three downloads are the card\'s', buttons);
   // (the number itself comes from GitHub: without a connection, a plain 502)
+  for (const [path, file] of [['/reddit-archiver/', 'RedditArchiver.zip'], ['/chess-desktop/', 'chess-windows.zip']]) {
+    const page = await (await fetch(BASE + path)).text(), zip = await fetch(BASE + '/download/' + file, { headers: { Range: 'bytes=0-3' } });
+    const first = zip.body && (await zip.body.getReader().read()).value;
+    check(page.includes('/download/' + file) && !/github|hivle/i.test(page), path + ': no GitHub address');
+    check(zip.ok && first && first[0] === 0x50 && first[1] === 0x4b, file + ' is a real ZIP', zip.status);
+  }
   const player = await (await fetch(BASE + '/winplayer/')).text();
   check(/\/download\/WinPlayer\.exe/.test(player) && !/github|hivle/i.test(player), '/winplayer/: no GitHub address');
   const newest = await fetch(BASE + '/download/winplayer-version.txt'), told = await newest.text();

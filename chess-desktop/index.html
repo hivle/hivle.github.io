@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- The desktop version of Chess (the game itself, in the browser, is /chess/).
+     Open to everyone; shown in a window on the home page (data-window there). -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess for desktop</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Chess against an AI, with game review and saved games, for Windows, Mac and Linux.">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #9fe8b0; font: 16px/1.55 ui-monospace, Consolas, Menlo, monospace; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { margin: 0 0 8px; color: #00ff41; font-size: 30px; }
+  p { margin: 0 0 16px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+  .buttons a { flex: 1 1 170px; padding: 12px 14px; border: 1px solid #00a82b; border-radius: 4px; color: #00ff41; text-align: center; text-decoration: none; }
+  .buttons a:hover, .buttons a:focus-visible { background: #00ff41; color: #000; }
+  .buttons small { display: block; opacity: .75; }
+  img { display: block; width: 100%; height: auto; border: 1px solid #0a4d1c; border-radius: 4px; }
+  h2 { margin: 32px 0 8px; color: #00ff41; font-size: 18px; }
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+  code { color: #00ff41; }
+  /* shown in a window on the home page (script.js there) */
+  .in-window { color-scheme: dark; }
+  .in-window h1 { display: none; }
+  .in-window main { padding: 20px 18px 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chess for desktop</h1>
+  <p>The same game as in the browser, as a program of its own that works offline: an AI with six levels, from beginner to strong club player, two-player games, clocks, saved games and a review of every move.</p>
+  <div class="buttons">
+    <a href="/download/chess-windows.zip">Windows<small>15 MB</small></a>
+    <a href="/download/chess-mac.zip">Mac<small>M1 or newer, 14 MB</small></a>
+    <a href="/download/chess-linux.tar.gz">Linux<small>64-bit, 29 MB</small></a>
+  </div>
+  <img src="/assets/chess.webp" width="600" height="600" alt="Chess game against the AI, with a selected bishop and its possible moves highlighted">
+  <h2>First start</h2>
+  <ul>
+    <li><b>Windows:</b> unzip it and open Chess.exe. It may say "Windows protected your PC", because the file is not signed. Choose More info, then Run anyway.</li>
+    <li><b>Mac:</b> unzip it and drag Chess into Applications. If macOS refuses to open it, go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+    <li><b>Linux:</b> unpack it and run ./Chess.</li>
+  </ul>
+  <h2>Saved games</h2>
+  <p>Press S during a game to save it. Saves are ordinary PGN files, which other chess programs can open too. They are in a folder called saved_games: next to the program on Windows and Linux, in Documents on a Mac.</p>
+  <h2>Updating</h2>
+  <p>Close Chess and put the new file in place of the old one, in the same folder. Your saved games stay.</p>
+</main>
+</body>
+</html>

@@ -1470,7 +1470,7 @@ html.tv-out:not(.tv-leaving) #tv-logo span { animation: none; }
     line-clamp: 3;
     overflow: hidden;
   }
-  .body .chips, .body .steps, .buttons .download, .buttons .download-one { display: none; }
+  .body .chips, .body .steps, .buttons .download, .buttons .download-one, .buttons a[data-window] { display: none; }
   .buttons { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 0; }
   .buttons .btn.play { flex: none; padding: 9px 14px; }
   /* Tools are computer programs: no Play button, just a note. */

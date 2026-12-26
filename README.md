@@ -27,6 +27,8 @@ serves the files as they are.
 - `yt-downloader/`: the public download page of YT Downloader. The app asks
   `/download/yt-downloader-version.txt` (see `worker.js`) for the newest version, gets its updates from
   `/download/`, and links here.
+- `reddit-archiver/`, `chess-desktop/`: the public pages of Reddit Archiver and of Chess as a program.
+  These four pages open in a window on the home page: any link there with `data-window="its name"`.
 - `stat/`: the game STAT, already built (its source is not in this repo); replace the whole folder to
   update it.
 - `assets/`: screenshots and icon. Tech logos (inside `index.html`) are from

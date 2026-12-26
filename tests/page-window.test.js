@@ -19,12 +19,17 @@ const { BASE, check, done } = require('./lib/common');
       return { title: document.getElementById('page-window-title').textContent, links: f.contentDocument.querySelectorAll('a[href^="/download/"]').length,
         fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, sideways: p.scrollWidth > p.clientWidth };
     });
-    for (const [name, href] of [['YT Downloader', '/yt-downloader/'], ['WinPlayer', '/winplayer/']]) {
-      for (const link of size === 'phone' ? ['a.shot'] : ['a.shot', 'a.btn']) {
+    for (const [name, href, files] of [['YT Downloader', '/yt-downloader/', 3], ['Reddit Archiver', '/reddit-archiver/', 1], ['WinPlayer', '/winplayer/', 3], ['Chess for desktop', '/chess-desktop/', 3]]) {
+      const game = href === '/chess-desktop/';          // (its picture starts the game: only the Info button, and not on a phone)
+      if (game && size === 'phone') continue;
+      if (game) { await pg.evaluate(() => { location.hash = '#games'; }); await pg.waitForTimeout(2500); }
+      for (const link of size === 'phone' ? ['a.shot'] : game ? ['a.btn'] : ['a.shot', 'a.btn']) {
+        if (process.env.SHOTS && link === 'a.btn') await pg.screenshot({ path: `${process.env.SHOTS}/card-${name.split(' ')[0]}.png` });
         await pg.click(`${link}[href="${href}"]`);
         await pg.waitForSelector('#page-window iframe.ready', { timeout: 6000 }).catch(() => {});
+        if (process.env.SHOTS) await pg.waitForTimeout(300);
         const s = await shown();
-        check(s && s.title === name && s.links === 3 && s.fits && !s.sideways && new URL(pg.url()).pathname === '/', `${size}: ${name} (${link}): in a window, its three downloads there, the site still behind it`, s);
+        check(s && s.title === name && s.links === files && s.fits && !s.sideways && new URL(pg.url()).pathname === '/', `${size}: ${name} (${link}): in a window, its downloads there, the site still behind it`, s);
         if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/win-${size}-${name.split(' ')[0]}.png` });
         if (link === 'a.shot') {
           await pg.frameLocator('#page-window iframe').locator('h2').first().click();     // (the keyboard in the page)
@@ -34,6 +39,7 @@ const { BASE, check, done } = require('./lib/common');
         check(await pg.evaluate(() => !document.getElementById('page-window').open && !document.querySelector('#page-window iframe')), `${size}: ${link === 'a.shot' ? 'Esc' : 'X'} closes it, the page dropped`);
       }
     }
+    if (size === 'computer') { await pg.evaluate(() => { location.hash = '#tools'; }); await pg.waitForTimeout(2500); }
     await pg.click('a.shot[href="/winplayer/"]');
     await pg.mouse.click(4, 400);
     await pg.waitForTimeout(200);
