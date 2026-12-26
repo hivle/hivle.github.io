@@ -366,12 +366,12 @@
       <div class="grid">
 
         <article class="card">
-          <div class="shot">
+          <a class="shot" href="/yt-downloader/" data-window="YT Downloader" aria-label="About YT Downloader">
             <img class="smooth" src="/assets/yt-downloader.webp" width="500" height="500" alt="YT Downloader on Windows: a link box, Download and Grab from browser buttons, and a finished download">
             <img class="smooth" data-src="/assets/yt-downloader-2.webp" width="500" height="500" alt="YT Downloader on macOS">
             <img class="smooth" data-src="/assets/yt-downloader-3.webp" width="500" height="500" alt="YT Downloader on Linux">
             <span class="tag">Desktop app</span>
-          </div>
+          </a>
           <div class="body">
             <h3>YT Downloader</h3>
             <p>A small window for yt-dlp: paste a video link, or grab it from your browser, and save it as video or audio at the quality you choose. Several downloads run at once, and it keeps yt-dlp up to date by itself.</p>
@@ -391,6 +391,7 @@
                   <a href="https://github.com/hivle/yt-downloader/releases/latest/download/YtDownloader-Linux.tar.gz" data-size="9 MB" data-os="linux"><svg class="ico"><use href="#i-linux"/></svg>Linux</a>
                 </div>
               </details>
+              <a class="btn" href="/yt-downloader/" data-window="YT Downloader">Info</a>
             </div>
           </div>
         </article>
@@ -428,13 +429,13 @@
         </article>
 
         <article class="card">
-          <div class="shot">
+          <a class="shot" href="/winplayer/" data-window="WinPlayer" aria-label="About WinPlayer">
             <img class="smooth" src="/assets/winplayer-1.webp" width="640" height="640" alt="WinPlayer in its dark look: album list, clock display with jumping bars">
             <img class="smooth" data-src="/assets/winplayer-2.webp" width="640" height="640" alt="WinPlayer showing synced lyrics">
             <img class="smooth" data-src="/assets/winplayer-3.webp" width="640" height="640" alt="WinPlayer's song list in the dark look">
             <img class="smooth" data-src="/assets/winplayer-4.webp" width="640" height="640" alt="WinPlayer playing a playlist in the light look">
             <span class="tag">Desktop app</span>
-          </div>
+          </a>
           <div class="body">
             <h3>WinPlayer</h3>
             <p>A small, retro-looking music player for your own files: album library, playlists, synced lyrics, jumping bars and a mini mode. No ads, no account.</p>
@@ -451,6 +452,7 @@
                   <a href="https://github.com/hivle/music_player/releases/latest/download/WinPlayer-linux-x86_64.tar.gz" data-size="5 MB" data-os="linux"><svg class="ico"><use href="#i-linux"/></svg>Linux</a>
                 </div>
               </details>
+              <a class="btn" href="/winplayer/" data-window="WinPlayer">Info</a>
             </div>
           </div>
         </article>
@@ -459,6 +461,8 @@
              Put the screenshot in /assets/. Delete any chip or button you don't need.
              Several img lines in the "shot" box become a slideshow while the mouse is on the card.
              (On every picture after the first write data-src instead of src: it is only fetched then.)
+             If it has a page of its own (like /winplayer/), copy the "shot" link and Info button from
+             WinPlayer's card: data-window opens that page in a window here.
         <article class="card">
           <div class="shot">
             <img src="/assets/TOOL.png" width="600" height="600" alt="Describe the screenshot">
@@ -661,6 +665,15 @@
 
   <!-- The game player. The iframe is only created when Play is clicked, and is
        kept (hidden) when the player is closed so the game can be carried on. -->
+  <!-- A program's own page (data-window on its card), shown in a window over
+       this one (script.js). Without scripts the card is a link to the page. -->
+  <dialog id="page-window" aria-labelledby="page-window-title">
+    <div class="player-bar">
+      <strong id="page-window-title"></strong>
+      <button type="button" class="btn" id="page-window-close" aria-label="Close">X</button>
+    </div>
+  </dialog>
+
   <dialog id="player" aria-labelledby="player-title">
     <!-- The game window. The controls guide is drawn as its own panel beside it. -->
     <div class="player-main">

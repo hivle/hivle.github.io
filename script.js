@@ -498,3 +498,39 @@ var leftDock = (function () {
   } else timer = setTimeout(type, 600);
   document.getElementById('prompt').addEventListener('click', function () { if (timer) finish(); });
 })();
+
+// A program's own page (/yt-downloader/, /winplayer/) opens in a window over
+// this one instead of leaving it: any link with data-window="its name". The
+// page is the same one its address shows; it is only loaded when asked for
+// and dropped again when the window closes.
+(function () {
+  var dialog = document.getElementById('page-window');
+  if (!dialog || !dialog.showModal) return;      // (very old browser: they stay plain links)
+  var title = document.getElementById('page-window-title'), frame = null;
+  function escape(event) { if (event.key === 'Escape') dialog.close(); }
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest && event.target.closest('a[data-window]');
+    if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (dialog.open) return;
+    title.textContent = link.dataset.window;
+    var mine = frame = document.createElement('iframe');
+    mine.title = link.dataset.window;
+    mine.addEventListener('load', function () {
+      if (mine !== frame) return;
+      var page = mine.contentDocument;
+      if (page && page.body) {
+        page.documentElement.classList.add('in-window');   // (its own heading goes: the bar has it)
+        page.addEventListener('keydown', escape);          // (Esc, with the keyboard in the page)
+        mine.style.height = page.documentElement.scrollHeight + 'px';
+      }
+      mine.classList.add('ready');
+    });
+    mine.src = link.getAttribute('href');
+    dialog.appendChild(mine);
+    dialog.showModal();
+  });
+  document.getElementById('page-window-close').addEventListener('click', function () { dialog.close(); });
+  dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });   // (beside the window)
+  dialog.addEventListener('close', function () { if (frame) frame.remove(); frame = null; });
+})();

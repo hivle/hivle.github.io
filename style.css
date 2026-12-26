@@ -1122,6 +1122,15 @@ dialog[open] { position: fixed; inset: 0; margin: auto; height: fit-content; z-i
    sideways when its scrollbar goes.) */
 html:has(#player[open]) { overflow: hidden; scrollbar-gutter: stable; }
 dialog[open]::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.9); }
+/* A program's own page in a window over this one (script.js): a title bar
+   and the page, as tall as the page is, up to the height of the screen. */
+#page-window { width: min(720px, 100vw - 24px); min-width: 0; padding: 0; background: #000; border: 1px solid var(--green); box-shadow: 0 0 40px rgba(0, 255, 65, 0.5); }
+#page-window::before { content: none; }
+#page-window::backdrop { background: rgba(0, 0, 0, 0.8); }
+#page-window .player-bar { cursor: default; touch-action: auto; border-bottom: 1px solid var(--dark); }
+#page-window iframe { display: block; width: 100%; height: 60dvh; max-height: calc(100dvh - 80px); border: 0; opacity: 0; transition: opacity 0.15s; }
+#page-window iframe.ready { opacity: 1; }
+html:has(#page-window[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .player-main {
   position: relative;
   display: grid;
