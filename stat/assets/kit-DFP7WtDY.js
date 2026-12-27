@@ -1,0 +1,1 @@
+var e={light:1700,prairie:2100,sun:2500};export{e as t};
