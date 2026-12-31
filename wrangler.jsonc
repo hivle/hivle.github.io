@@ -27,8 +27,8 @@
   // (which version of the site this is: for numbering a page's script or stylesheet that has no number of its own)
   "version_metadata": { "binding": "VERSION" },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "TV_CHAT", "class_name": "Room" }] },
-  // (v4: the AI characters are gone; the old rooms and all they had stored are deleted with them)
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["Room"] }],
+  // (v5: the AI characters' store and the old chat rooms, deleted with all they held)
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["Room"] }, { "tag": "v5", "deleted_classes": ["ChatRoom", "Lounge"] }],
   "services": [
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },

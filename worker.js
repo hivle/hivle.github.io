@@ -294,8 +294,3 @@ export class Room extends DurableObject {
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }
 }
-
-// (the old chat rooms and the AI characters' own store: nothing uses them any
-// more; they go, with all they held, in the next deploy)
-export class ChatRoom extends DurableObject { async alarm() {} }
-export class Lounge extends DurableObject { async alarm() {} }
