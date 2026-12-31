@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Runs the site's tests. It starts the site on this machine (wrangler dev,
-// with fresh, empty storage) and a stand-in for Anthropic's API (so nothing
-// is spent and no key is needed), runs each *.test.* file in this folder,
+// with fresh, empty storage), runs each *.test.* file in this folder,
 // and stops what it started.
 //
 //   node tests/run.js              every test
@@ -14,9 +13,9 @@ const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 
 const here = __dirname, root = path.join(here, '..');
-const PORT = +process.env.PORT || 8793, STUB_PORT = +process.env.STUB_PORT || 8199;
+const PORT = +process.env.PORT || 8793;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-tests-'));
-const env = Object.assign({}, process.env, { BASE: 'http://127.0.0.1:' + PORT, STUB_PORT: String(STUB_PORT), STUB_LOG: path.join(tmp, 'stub-api.log') });
+const env = Object.assign({}, process.env, { BASE: 'http://127.0.0.1:' + PORT });
 const local = path.join(here, 'node_modules', '.bin', 'wrangler');
 const wrangler = process.env.WRANGLER || (fs.existsSync(local) ? local : 'npx');
 const started = [];
@@ -39,12 +38,8 @@ async function waitFor(port, what, seconds) {
   const only = process.argv.slice(2);
   const tests = fs.readdirSync(here).filter((f) => /\.test\.m?js$/.test(f) && (!only.length || only.some((o) => f.includes(o)))).sort();
   if (!tests.length) { console.log('no tests match'); process.exit(1); }
-  if (await up(PORT) || await up(STUB_PORT)) { console.log(`Something is already running on port ${PORT} or ${STUB_PORT}: stop it, or set PORT / STUB_PORT.`); process.exit(1); }
-  start(process.execPath, [path.join(here, 'lib', 'stub-api.js')], 'stub.out');
-  // (TEST_SPEED: the AIs' slow clocks, like "nobody for half an hour", run this many times faster)
-  start(wrangler, [...(wrangler === 'npx' ? ['wrangler'] : []), 'dev', '--port', String(PORT), '--persist-to', path.join(tmp, 'state'),
-    '--var', 'ANTHROPIC_API_KEY:test-key', '--var', 'ANTHROPIC_BASE_URL:http://127.0.0.1:' + STUB_PORT, '--var', 'TEST_SPEED:120'], 'site.out');
-  await waitFor(STUB_PORT, 'the stand-in API', 15);
+  if (await up(PORT)) { console.log(`Something is already running on port ${PORT}: stop it, or set PORT.`); process.exit(1); }
+  start(wrangler, [...(wrangler === 'npx' ? ['wrangler'] : []), 'dev', '--port', String(PORT), '--persist-to', path.join(tmp, 'state')], 'site.out');
   await waitFor(PORT, 'the site', 60);
   const results = [];
   for (const test of tests) {

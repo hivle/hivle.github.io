@@ -48,7 +48,6 @@
     if (!frame || frame.dataset.game !== link.href) {
       frame = loadGame(link.href, link.dataset.title);
     }
-    talkFor(link.href);
 
     var silent = card && card.dataset.sound === 'none';
     soundButton.hidden = silent;
@@ -130,12 +129,9 @@
   function showGuide(on) {
     dialog.classList.toggle('show-guide', on);
     helpButton.setAttribute('aria-pressed', on);
-    if (on && !wide.matches) showTalk(false);   // (one sheet over the game at a time)
   }
 
-  // The chat beside the game is in game-chat.js (loaded before this file).
-  var chat = window.gameChat(dialog, stage, wide, showGuide, helpButton);
-  var talkFor = chat.talkFor, showTalk = chat.showTalk;
+  try { localStorage.removeItem('playId'); } catch (e) {}      // (left by the chat games once had)
   var guideWanted = true;
   try { guideWanted = localStorage.getItem('playerGuide') !== 'off'; } catch (e) {}
   helpButton.addEventListener('click', function () {

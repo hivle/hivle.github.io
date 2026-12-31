@@ -80,34 +80,10 @@
     who.className = 'who';
     who.textContent = m.name;
     line.appendChild(who);
-    if (m.bot) {                          // one of the AIs who live in the channel (worker.js);
-      line.classList.add('bot');          // no badge: the line under the header says some are AIs
-      typing(m.name, true);
-    }
     line.appendChild(document.createTextNode(m.text));
-    if (m.name === name && !m.bot) line.classList.add('mine');
+    if (m.name === name) line.classList.add('mine');
     line.title = new Date(m.at).toLocaleTimeString();
     add(line);
-  }
-  // "Gus is typing...", while one of the AIs writes
-  function typing(who, done) {
-    [].forEach.call(log.querySelectorAll('.typing'), function (l) { if (l.dataset.who === who) l.remove(); });
-    if (done) return;
-    var line = document.createElement('li');
-    line.className = 'quiet typing';
-    line.dataset.who = who;
-    line.textContent = who + ' is typing...';
-    add(line);
-  }
-  // what's on, told to the room when it changes (for the AIs)
-  var toldOn = '', onTimer = null;
-  function tellOn() {
-    var on = window.tvWhatsOn && window.tvWhatsOn();
-    if (!on || !on.video || !socket || socket.readyState !== 1) return;
-    var key = on.video + (on.advert ? '+' : '');
-    if (key === toldOn) return;
-    toldOn = key;
-    socket.send(JSON.stringify({ type: 'now', video: on.video, advert: on.advert, t: on.t, length: on.length }));
   }
   function tell(text) {                   // a short note under the chat (a refusal, say)
     note.textContent = text;
@@ -152,21 +128,9 @@
 
   function leave() {
     clearTimeout(retryTimer);
-    clearInterval(onTimer);
     if (socket) { socket.onclose = null; socket.close(); socket = null; }
     watching.textContent = '';
   }
-  // A tab left in the background for 20 minutes says so, and the AIs stop
-  // talking to it until it is looked at again (see alarm in worker.js).
-  var away = false, awayTimer = null;
-  function tellAway() { if (socket && socket.readyState === 1) socket.send(JSON.stringify({ type: 'away', away: away })); }
-  function lookedAway() {
-    clearTimeout(awayTimer);
-    if (document.hidden) awayTimer = setTimeout(function () { away = true; tellAway(); }, 1200000);
-    else if (away) { away = false; tellAway(); }
-  }
-  document.addEventListener('visibilitychange', lookedAway);
-  lookedAway();
   function join(number) {
     leave();
     room = number;
@@ -183,13 +147,7 @@
         if (!word.log.length) say('No one has said anything on this channel yet.');
         count(word.watching);
         log.scrollTop = log.scrollHeight;
-        toldOn = '';
-        tellOn();
-        if (away) tellAway();
-        clearInterval(onTimer);
-        onTimer = setInterval(tellOn, 15000);
       } else if (word.type === 'message') message(word.message);
-      else if (word.type === 'typing') typing(word.name, word.done);
       else if (word.type === 'watching') count(word.watching);
       else if (word.type === 'refused') {
         if (word.wait) { hold(word.wait); if (!textBox.value) textBox.value = lastSent; }   // (kept, to send when it may)

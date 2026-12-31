@@ -644,7 +644,6 @@
         <span id="chat-channel">CH --</span>
         <span id="chat-watching"></span>
       </header>
-      <p class="chat-ais">some regulars here are AIs</p>
       <ol id="chat-log" aria-live="polite"></ol>
       <p id="chat-note" role="status"></p>
       <form id="chat-form" autocomplete="off">
@@ -690,20 +689,6 @@
       <div id="player-stage">
         <p id="player-note"></p>
       </div>
-      <!-- One of the AIs from the TV keeping the player company: remarks on
-           the game, and answers (script.js, worker.js: play). Only this
-           player sees it. A column of its own left of the game on a
-           computer; on a phone it opens over the game with the Chat button. -->
-      <section class="player-talk" id="player-talk" aria-label="Chat beside the game">
-        <h2>Chat<span id="talk-who"></span></h2>
-        <p class="talk-ais">one of the AIs from the TV keeps you company</p>
-        <ol id="talk-log" aria-live="polite"></ol>
-        <p id="talk-note" role="status"></p>
-        <form id="talk-form" autocomplete="off">
-          <input id="talk-input" maxlength="200" placeholder="say something, ask for a tip" aria-label="Message">
-          <button type="submit" class="btn">Send</button>
-        </form>
-      </section>
       <!-- Beside the game on a computer; on a phone the guide opens over the
            game and the buttons sit under it. -->
       <div class="player-side" id="player-side">
@@ -723,7 +708,6 @@
           </div>
           <div class="set-row" id="player-actions">
             <button type="button" class="btn" id="player-help" aria-pressed="false">Controls</button>
-            <button type="button" class="btn" id="player-talk-open" aria-pressed="false">Chat</button>
             <button type="button" class="btn" id="player-restart">Restart</button>
             <button type="button" class="btn" id="player-full">Fullscreen</button>
           </div>
@@ -735,7 +719,6 @@
   <!-- Short message shown when a game is kept -->
   <div id="toast" role="status"></div>
 
-  <script src="/game-chat.js?v=64"></script>
   <script src="/games.js?v=64"></script>
   <script src="/script.js?v=64"></script>
   <script src="/radio.js?v=64"></script>

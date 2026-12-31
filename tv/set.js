@@ -2420,15 +2420,6 @@
     window.tvNow = { number: channel + 1, name: CHANNELS[channel][0], on: on };   // (for a script loaded after this one)
     document.dispatchEvent(new CustomEvent('tv-channel', { detail: window.tvNow }));
   }
-  // What the set is showing just now, for the chat's characters (tv/chat.js):
-  // { video, advert }, or null while it is off or on an empty channel
-  var ADVERTS = KIDS_ADS.concat(TEEN_ADS);
-  window.tvWhatsOn = function () {
-    if (!on || !CHANNELS.length || !CHANNELS[channel][1].length) return null;
-    var now = onNow(), link = CHANNELS[channel][1][now.i];
-    // (t: how far in it is, of length seconds: for which still of it to show them)
-    return { video: videoId(link), advert: ADVERTS.indexOf(link) >= 0, t: Math.round(now.t), length: lengthOf(link) };
-  };
   var backTimer = null;
   document.addEventListener('visibilitychange', function () {
     // (out of sight the other channels are let go; back on the page they

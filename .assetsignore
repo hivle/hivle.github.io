@@ -11,8 +11,6 @@ TODO.md
 worker.js
 package.json
 package-lock.json
-characters.js
-lounge.js
 retry.js
 winplayer-version.js
 .dev.vars

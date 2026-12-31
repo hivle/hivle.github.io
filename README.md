@@ -9,7 +9,6 @@ serves the files as they are.
 - The page's JavaScript, one file per part:
   - `script.js`: the falling-code background, the tabs, the visitor count and other small things.
   - `games.js`: "Play" opens a game in a pop-up, loading it only on click.
-  - `game-chat.js`: the AI chat beside a game.
   - `radio.js`: the radio.
   - `tv/set.js`: the TV itself (channels, picture, sound).
   - `tv/chat.js`: the chat of the channel the TV is on.
@@ -18,7 +17,7 @@ serves the files as they are.
   `/download/winplayer-version.txt` (see `worker.js`) once a day whether it is out of date, and links here. On
   Windows and Linux it also updates itself from `/download/`: `winplayer-version.js` tells it each
   file's address, SHA-256 and size, from the release's own `version.txt`.
-- `worker.js`, `lounge.js`, `characters.js`: the server side (a Cloudflare Worker): the chats, the AIs
+- `worker.js`: the server side (a Cloudflare Worker): the TV's chat rooms
   and the visitor count. The Worker also numbers the pages' scripts and stylesheets by what is in
   them (`?v=...`), so browsers can keep them for a year and still never use an old copy. A new `.js` or
   `.css` file goes in `FILES` in `worker.js` and `run_worker_first` in `wrangler.jsonc`.

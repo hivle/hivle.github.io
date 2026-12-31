@@ -8,15 +8,14 @@
   "name": "personal-site",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  // (variables set in Cloudflare's dashboard are kept when this deploys;
-  // secrets, such as ANTHROPIC_API_KEY for the TV's AIs, always are)
+  // (variables set in Cloudflare's dashboard are kept when this deploys)
   "keep_vars": true,
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
-      "/", "/index.html", "/tv", "/tv/*", "/style.css", "/script.js", "/games.js", "/game-chat.js", "/radio.js", "/lock.js", "/lock", "/lock/", "/lock/index.html", "/download/*", "/api/*",
+      "/", "/index.html", "/tv", "/tv/*", "/style.css", "/script.js", "/games.js", "/radio.js", "/lock.js", "/lock", "/lock/", "/lock/index.html", "/download/*", "/api/*",
       "/chess", "/chess/*", "/Chess", "/Chess/*",
       "/plane-war", "/plane-war/*",
       "/hurdle", "/hurdle/*",
@@ -24,12 +23,12 @@
       "/backrooms", "/backrooms/*"
     ]
   },
-  // The visitor count, the TV's chat rooms and where the TV's AIs are
-  // (Counter and ChatRoom in worker.js, Lounge in lounge.js)
+  // The visitor count and the TV's chat rooms (Counter and Room in worker.js)
   // (which version of the site this is: for numbering a page's script or stylesheet that has no number of its own)
   "version_metadata": { "binding": "VERSION" },
-  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "ChatRoom" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }, { "name": "CHAT", "class_name": "Room" }] },
+  // (v4: the AI characters are gone; the old rooms and all they had stored are deleted with them)
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }, { "tag": "v2", "new_sqlite_classes": ["ChatRoom"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "deleted_classes": ["ChatRoom", "Lounge"], "new_sqlite_classes": ["Room"] }],
   "services": [
     { "binding": "CHESS", "service": "chess" },
     { "binding": "PLANE_WAR", "service": "plane-war" },
