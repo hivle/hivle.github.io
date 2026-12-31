@@ -67,7 +67,7 @@ export default {
       const number = +chat[1];
       if (number < 1 || number > CHANNELS) return new Response('No such channel', { status: 404 });   // (the TV's channels only)
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
-      const room = env.CHAT.get(env.CHAT.idFromName('channel-' + number));
+      const room = env.TV_CHAT.get(env.TV_CHAT.idFromName('channel-' + number));
       return room.fetch(request);
     }
 
@@ -294,3 +294,8 @@ export class Room extends DurableObject {
     this.everyone({ type: 'watching', watching: this.watching(ws) }, ws);
   }
 }
+
+// (the old chat rooms and the AI characters' own store: nothing uses them any
+// more; they go, with all they held, in the next deploy)
+export class ChatRoom extends DurableObject { async alarm() {} }
+export class Lounge extends DurableObject { async alarm() {} }
